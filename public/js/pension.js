@@ -124,7 +124,7 @@ export function crearPension({ $, numero, sueldo, gastos, supuestos }) {
 
     $("pension-titulo").textContent = J.derecho ? `Tu pensión sería de ${e0(J.mes)} al mes` : "Todavía faltan años cotizados";
     $("pension-texto").textContent = J.derecho
-      ? `En 14 pagas y en euros de hoy. Te jubilarías en ${d.este + Math.round(J.m / 12)}, con ${edadTexto(J.retiro)} y ${edadTexto(J.total)} cotizados. Netos serían unos ${e0(neto)} al mes, repartidos en 12, el ${N0.format((neto / N.mes) * 100)} % de lo que cobras hoy.`
+      ? `En 14 pagas y en euros de hoy. Te jubilarías en ${d.este + Math.round(J.m / 12)}, con ${edadTexto(J.retiro)} y ${edadTexto(J.total)} cotizados. Netos serían unos ${e0(neto)} al mes, repartidos en 12, el ${N0.format((neto / N.mes) * 100)} % de lo que cobras hoy.${neto / N.mes > 0.92 ? " Sale tan alta porque supone toda la vida cotizada y porque la pensión no paga Seguridad Social." : ""}`
       : `Hacen falta 15 años cotizados y llegarías con ${edadTexto(J.total)}. Mientras tanto existe la pensión no contributiva, de ${e0(CUANTIAS.noContributiva)} al mes en 2027, para quien tiene pocos ingresos.`;
     $("pension-aviso").textContent = J.puede ? (J.completada && J.derecho ? "Tu cálculo queda por debajo de la pensión mínima, así que se completa hasta ella si no tienes otros ingresos altos." : "") : J.total < 35 ? "Para jubilarte antes por decisión propia necesitas 35 años cotizados. Con estos datos no podrías." : "No se puede adelantar si la pensión queda por debajo de la mínima. Con estos datos no podrías.";
     $("pension-aviso").hidden = !$("pension-aviso").textContent;

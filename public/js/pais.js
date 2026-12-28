@@ -26,14 +26,14 @@ export function crearPais({ $, D }) {
     const pon = (k, t, serie, formato, texto, ue) => serie?.length > 1 && L.push({ k, t, serie, formato, texto, ue });
     if (E) {
       pon("pib", "Crecimiento de la economía", E.pib.es, pc, "Cuánto ha crecido el PIB en un año, descontando la subida de los precios.", E.pib.ue);
-      pon("paro", "Paro", E.paro.es, pc, "Personas sin empleo de cada 100 que trabajan o buscan trabajo.", E.paro.ue);
+      pon("paro", "Paro", E.paro.es, pc, "Personas sin empleo de cada 100 que trabajan o buscan trabajo. Es el dato de Eurostat, que puede variar unas décimas del que da el INE.", E.paro.ue);
       pon("jovenes", "Paro de menores de 25", E.jovenes.es, pc, "De cada 100 jóvenes que trabajan o buscan trabajo, cuántos no lo encuentran.", E.jovenes.ue);
       pon("precios", "Subida de los precios", E.precios.es, pc, "IPC armonizado: la medida que permite comparar países. Por eso puede variar un poco del IPC español.", E.precios.ue);
-      pon("vivienda", "Subida de la vivienda", E.vivienda.es, pc, "Cuánto ha subido en un año el precio de compra.", E.vivienda.ue);
+      pon("vivienda", "Subida de la vivienda", E.vivienda.es, pc, "Cuánto ha subido en un año el precio de compra, según Eurostat. El Ministerio de Vivienda usa tasaciones y le sale algo distinto.", E.vivienda.ue);
     }
     if (P) {
       const anual = media4(P.sueldo).map(([t, v]) => [t, v * 12]);
-      pon("sueldo", "Sueldo medio bruto al año", anual, eur, "Media de los últimos cuatro trimestres, con pagas extra y contando las jornadas parciales.");
+      pon("sueldo", "Sueldo medio bruto al año", anual, eur, "Media de los últimos cuatro trimestres, con pagas extra y contando las jornadas parciales. Sale de la encuesta a empresas del INE, distinta de la que usa «Compárate», y por eso no coincide.");
       const I = D.ipc?.partidas.general.indice;
       if (I) {
         const indice = (t) => {

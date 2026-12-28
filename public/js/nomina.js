@@ -273,10 +273,10 @@ ${r.empresa.length ? `<h3>Lo que paga la empresa por ti</h3><p>No sale de tu sue
     const caja = $("renta");
     if (!N.bruto || !dec) {
       $("renta-titulo").textContent = "La declaración de la renta";
-      $("renta-texto").textContent = N.bruto ? `${nombres[c]} tiene su propio IRPF y no está en este cálculo.` : "Escribe tu sueldo arriba para estimarla.";
+      $("renta-texto").textContent = N.bruto ? `${c === "País Vasco" ? "El País Vasco" : nombres[c]} tiene su propio IRPF y no está en este cálculo. Lo que ves arriba son los tramos del resto de España.` : "Escribe tu sueldo arriba para estimarla.";
     } else {
       const d = N.irpf - dec.total;
-      $("renta-titulo").textContent = Math.abs(d) < 5 ? "La declaración saldría casi a cero" : d > 0 ? `Hacienda te devolvería ${e0(d)}` : `Tendrías que pagar ${e0(-d)}`;
+      $("renta-titulo").textContent = Math.abs(d) < 5 ? "La declaración saldría casi a cero" : d > 0 ? `Hacienda te devolvería ${e0(d)}` : N.bruto <= 22000 ? "Normalmente no tendrías que hacerla" : `Tendrías que pagar ${e0(-d)}`;
       $("renta-texto").textContent = `En ${nombres[c]} te corresponden ${e0(dec.total)} de IRPF por ${N.perfil.anio} y te habrían retenido ${e0(N.irpf)}. ${d < -5 && N.bruto <= 22000 ? "Con un solo pagador y menos de 22.000 €, normalmente no estás obligado a presentarla, así que no tendrías que pagarlo. " : ""}Es una estimación, no un borrador de Hacienda. No cuenta otras rentas ni deducciones por alquiler, hijos, donativos o plan de pensiones, que pueden bajar el impuesto.${N.perfil.situacion < 3 ? " Hacerla en conjunto con tu familia también puede bajarlo." : ""}${NUEVAS[N.perfil.anio].includes(c) ? ` Ya cuenta con la rebaja que aprobó ${nombres[c]} en diciembre de 2026, pendiente de salir en su boletín oficial.` : N.perfil.anio > 2026 && c.startsWith("Madrid") ? " No incluye la rebaja de medio punto anunciada para 2027, porque aún no es ley." : ""}`;
     }
     caja.hidden = !N.bruto;
@@ -286,7 +286,7 @@ ${r.empresa.length ? `<h3>Lo que paga la empresa por ti</h3><p>No sale de tu sue
       .sort((a, b) => a[1] - b[1]);
     const comunes = l.filter(([k]) => !esCiudad(k));
     const max = l.at(-1)[1] || 1;
-    $("comparar-titulo").textContent = `Entre comunidades hay hasta ${e0(comunes.at(-1)[1] - comunes[0][1])} al año de diferencia`;
+    $("comparar-titulo").textContent = comunes.at(-1)[1] - comunes[0][1] < 1 ? "En todas las comunidades pagarías lo mismo" : `Entre comunidades hay hasta ${e0(comunes.at(-1)[1] - comunes[0][1])} al año de diferencia`;
     $("comparar-texto").textContent = `IRPF que pagarías con tu sueldo y tu situación. La que menos, ${nombres[comunes[0][0]]}; la que más, ${nombres[comunes.at(-1)[0]]}. Ceuta y Melilla tienen una deducción especial del 60 %. País Vasco y Navarra no están, porque tienen su propio impuesto.`;
     pon($("comparar"), l.map(([k, v]) => `<div class="mas${k === c ? " tuya" : ""}"><div>${nombres[k]}</div><b>${e0(v)}</b><span><i style="width:${Math.max(0, (v / max) * 100)}%"></i></span></div>`).join(""));
   }

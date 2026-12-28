@@ -104,7 +104,7 @@ export function crearSociedad({ $, D, sueldo, otros, comunidad, nombres, alquile
     const sec = n("sector");
     if (sec) con(sec, S.sectores.find(([t]) => t === sec)?.[1], f2);
     sin("Jornada completa", S.jornada["Jornada a tiempo completo"], f);
-    const p = Math.round(filas[0][2]);
+    const p = Math.floor(filas[0][2]);
     const quien = { todos: "personas con sueldo", mujeres: "mujeres con sueldo", hombres: "hombres con sueldo" }[sexo];
     $("compara-titulo").textContent = b ? `Ganas más que ${p} de cada 100 ${quien}` : "¿Cobras más o menos que los demás?";
     $("compara-texto").textContent = b
@@ -118,7 +118,7 @@ export function crearSociedad({ $, D, sueldo, otros, comunidad, nombres, alquile
     }).join("");
     $("gente").setAttribute("aria-label", $("compara-titulo").textContent);
     $("tabla-compara").innerHTML = `<table><thead><tr><th scope="col">Comparado con</th><th scope="col">Sueldo medio</th><th scope="col">Tú</th><th scope="col">Ganas más que</th></tr></thead><tbody>${filas
-      .map(([t, m, q]) => `<tr><th scope="row">${limpio(t)}</th><td>${e0(m)}</td><td>${b ? `${b >= m ? "+" : "−"}${N0.format(Math.abs(b / m - 1) * 100)}\u00a0%` : "–"}</td><td>${b && q != null ? `el ${N0.format(q)}\u00a0%` : "–"}</td></tr>`)
+      .map(([t, m, q]) => `<tr><th scope="row">${limpio(t)}</th><td>${e0(m)}</td><td>${b ? `${b >= m ? "+" : "−"}${N0.format(Math.abs(b / m - 1) * 100)}\u00a0%` : "–"}</td><td>${b && q != null ? `el ${N0.format(Math.floor(q))}\u00a0%` : "–"}</td></tr>`)
       .join("")}</tbody></table>`;
     $("compara-nota").textContent = `Datos del INE de ${S.anio}, y de ${S.anioDetalle} para estudios y sectores, actualizados con lo que han subido los sueldos desde entonces. Incluyen las jornadas parciales. El puesto es una estimación.`;
   }

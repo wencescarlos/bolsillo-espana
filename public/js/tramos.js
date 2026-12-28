@@ -116,10 +116,10 @@ export function crearTramos({ $, nombres, numero }) {
     const desde = 14000;
     const tope = Math.max(80000, Math.min(N.bruto * 1.25, 400000));
     const medio = (b) => (total(b) / b) * 100;
-    const margen = (b) => ((total(b + 250) - total(b - 250)) / 500) * 100;
+    const margen = (b) => total(b + 100) - total(b);
     const m = margen(N.bruto);
     $("margen-titulo").textContent = `De tus próximos 100 €, ${e0(Math.max(0, m))} serían de IRPF`;
-    $("margen-texto").textContent = `De media pagas el ${pc(medio(N.bruto))}, pero cada euro nuevo cae en tu tramo más alto. ${N.bruto > 15000 && N.bruto < 24500 && m > 30 ? "En los sueldos bajos la línea verde sube mucho porque las ayudas se van retirando poco a poco. " : ""}Aun así, ganar más siempre te deja más dinero.`;
+    $("margen-texto").textContent = medio(N.bruto) < 0.05 ? "Con tu sueldo la declaración sale a cero. Si ganas algo más, empezarás a pagar poco a poco, y siempre te quedará más dinero." : `En la declaración pagas de media el ${pc(medio(N.bruto))}${Math.abs(medio(N.bruto) - N.tipo) > 0.2 ? `, que no es igual que el ${pc(N.tipo)} de la nómina,` : ","} pero cada euro nuevo cae en tu tramo más alto. ${N.bruto > 15000 && N.bruto < 24500 && m > 30 ? "En los sueldos bajos la línea verde sube mucho porque las ayudas se van retirando poco a poco. " : ""}Aun así, ganar más siempre te deja más dinero.`;
     if (!W) return;
     const n = 160;
     const L = Array.from({ length: n + 1 }, (_, i) => desde + ((tope - desde) * i) / n);
@@ -146,6 +146,8 @@ export function crearTramos({ $, nombres, numero }) {
     const l = rebajas(N.bruto, N.perfil, c);
     $("rebajas-caja").hidden = !l.length;
     if (!l.length) return;
+    $("rebajas-nota").textContent = l[0][1] < 0.5 ? "Con este sueldo la declaración ya sale a cero, así que nada puede bajarla más." : "Lo que cambiaría tu impuesto del año con cada situación, una a una.";
+    if (l[0][1] < 0.5) return pon($("rebajas"), "");
     const max = Math.max(l[0][1], 1);
     pon($("rebajas"), l.map(([t, v, x]) => `<div class="mas"><div>${t}<small>${x}</small></div><b>${v > 0.5 ? `−${e0(v)}` : "0 €"}</b><span><i style="width:${(v / max) * 100}%"></i></span></div>`).join(""));
   }

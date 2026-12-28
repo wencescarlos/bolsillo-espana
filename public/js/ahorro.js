@@ -51,7 +51,7 @@ export function crearAhorro({ $, D, numero, sueldo, gastos, medias, otros, entra
     const f = L.at(-1);
     $("anios-valor").textContent = `${anios} ${anios === 1 ? "año" : "años"}`;
     $("futuro-titulo").textContent = `En ${anios} ${anios === 1 ? "año" : "años"} tendrías ${e0(f.saldo)}`;
-    $("futuro-texto").textContent = `Guardando ${e0(aporta)} al mes, y contando lo que ya tienes, habrías puesto ${e0(f.puesto)}${f.saldo - f.puesto > 1 ? ` y ganado ${e0(f.saldo - f.puesto)} de intereses` : ""}. Con una inflación del ${pc(inflacion)}, podrías comprar lo que hoy compras con ${e0(f.real)}. Es una cuenta, no una garantía: los intereses cambian y pagan impuestos.`;
+    $("futuro-texto").textContent = `Guardando ${e0(aporta)} al mes, y contando lo que ya tienes, habrías puesto ${e0(f.puesto)}${f.saldo - f.puesto > 1 ? ` y ganado ${e0(f.saldo - f.puesto)} de intereses` : ""}. Con una inflación del ${pc(inflacion)}, podrías comprar lo que hoy compras con ${e0(f.real)}. Es una cuenta sencilla, sin impuestos y guardando siempre lo mismo. En «Tu futuro» tienes otra más completa, y por eso no coinciden.`;
     const svg = $("futuro");
     const W = svg.clientWidth;
     const H = svg.clientHeight;

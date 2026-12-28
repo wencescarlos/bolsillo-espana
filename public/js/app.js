@@ -88,6 +88,8 @@ let mios = new Set();
 let medias = null;
 let cargado = false;
 let proporcion = 1;
+let antesMio = false;
+let personasMias = false;
 
 const radio = (n) => document.querySelector(`input[name="${n}"]:checked`).value;
 const perfil = () => ({
@@ -250,8 +252,8 @@ function pintarEnergia() {
   if (D.butano) {
     const [a, b] = D.butano.precios.slice(-2);
     const u = b ?? a;
-    const bot = (x) => x.kilo * 12.5 * 1.21;
-    h += `<div class="precio"><h3>Bombona de butano de 12,5 kg</h3><b>${eur2(bot(u))}</b><p>Precio máximo con IVA del 21 %, sin contar el impuesto de hidrocarburos. Publicado en el BOE el ${diaLargo(u.publicado)}.${b ? ` En la revisión anterior, ${eur2(bot(a))}.` : ""}</p></div>`;
+    const bot = (x) => Math.min((x.kilo * 12.5 + 0.1875) * 1.21, x.publicado < "2027-07-01" ? 19.55 : Infinity);
+    h += `<div class="precio"><h3>Bombona de butano de 12,5 kg</h3><b>${eur2(bot(u))}</b><p>Precio máximo con impuestos en la Península y Baleares. Publicado en el BOE el ${diaLargo(u.publicado)}.${b ? ` En la revisión anterior, ${eur2(bot(a))}.` : ""}</p></div>`;
   }
   if (D.carburantes) {
     const e = D.carburantes.lugares["España"];
@@ -268,12 +270,14 @@ function pintarPoder() {
   const a = $("anio-antes").value;
   const deAnio = I.filter(([m]) => m.startsWith(a));
   const antes = deAnio.reduce((s, x) => s + x[1], 0) / deAnio.length;
+  const pagaIgual = Math.round((N.bruto * antes) / I.at(-1)[1] / 100) * 100;
+  if (!antesMio && document.activeElement !== $("sueldo-antes")) $("sueldo-antes").value = n0.format(pagaIgual);
   const s = numero($("sueldo-antes").value);
   const hoy = (s * I.at(-1)[1]) / antes;
   const dif = N.bruto - hoy;
   const p = hoy ? (dif / hoy) * 100 : 0;
-  $("poder-titulo").textContent = !s || !N.bruto ? "¿Ganas más o menos que antes?" : Math.abs(p) < 0.5 ? `Ganas lo mismo que en ${a}` : dif > 0 ? `Has ganado un ${pct(p)} desde ${a}` : `Has perdido un ${pct(-p)} desde ${a}`;
-  $("poder-texto").textContent = s ? `Para comprar lo mismo que con ${eur(s)} en ${a} harían falta ${eur(hoy)} hoy. ${!N.bruto ? "Escribe tu sueldo arriba para comparar." : `Tu sueldo bruto es de ${eur(N.bruto)}: ${dif >= 0 ? `${eur(dif)} por encima` : `${eur(-dif)} por debajo`}.`}` : "";
+  $("poder-titulo").textContent = !antesMio && N.bruto ? `Tus ${eur(N.bruto)} de hoy eran como ${eur(pagaIgual)} en ${a}` : !s || !N.bruto ? "¿Ganas más o menos que antes?" : Math.abs(p) < 0.5 ? `Ganas lo mismo que en ${a}` : dif > 0 ? `Has ganado un ${pct(p)} desde ${a}` : `Has perdido un ${pct(-p)} desde ${a}`;
+  $("poder-texto").textContent = !antesMio && N.bruto ? `Los dos sueldos compran lo mismo. Escribe lo que ganabas en ${a} y te digo si has mejorado.` : s ? `Para comprar lo mismo que con ${eur(s)} en ${a} harían falta ${eur(hoy)} hoy. ${!N.bruto ? "Escribe tu sueldo arriba para comparar." : `Tu sueldo bruto es de ${eur(N.bruto)}: ${dif >= 0 ? `${eur(dif)} por encima` : `${eur(-dif)} por debajo`}.`}` : "";
   const puntos = I.filter(([m]) => m >= `${a}-01`).map(([m, v]) => [m, (s * v) / antes]);
   $("poder-grafica").setAttribute("aria-label", "Sueldo bruto que haría falta cada mes para comprar lo mismo");
   if (s) lineas($("poder-grafica"), { puntos, formato: eur, color: "#a84600" });
@@ -301,7 +305,7 @@ function pintarHipoteca() {
     : !N.mes
       ? "Escribe tu sueldo arriba para saber si puedes pagarla."
       : parte <= 30
-        ? `Es el ${pct(parte)} de tu sueldo neto. Entra en el límite del 30 al 35 % que suelen pedir los bancos.`
+        ? `Es el ${pct(parte)} de tu sueldo neto. Queda por debajo del tope del 30 al 35 % que suelen poner los bancos.`
         : parte <= 35
           ? `Es el ${pct(parte)} de tu sueldo neto. Está en el límite del 30 al 35 % que suelen pedir los bancos.`
           : `Es el ${pct(parte)} de tu sueldo neto. Pasa del 35 % que suelen poner como tope los bancos.`;
@@ -431,7 +435,7 @@ function guardar() {
   try {
     if (!$("recordar").checked) return localStorage.removeItem(CLAVE);
     const campos = Object.fromEntries([...document.querySelectorAll("input[id]:not([type=checkbox]),select[id]")].map((x) => [x.id, x.value]));
-    localStorage.setItem(CLAVE, JSON.stringify({ campos, radios: Object.fromEntries(["modo", "pagas", "anio"].map((n) => [n, radio(n)])), casa, proporcion, mios: [...mios] }));
+    localStorage.setItem(CLAVE, JSON.stringify({ campos, radios: Object.fromEntries(["modo", "pagas", "anio"].map((n) => [n, radio(n)])), casa, proporcion, antesMio, personasMias, mios: [...mios] }));
   } catch {}
 }
 
@@ -444,6 +448,8 @@ function recuperar() {
     simulador.recuperar(s.campos);
     pension.recuperar(s.campos);
     proporcion = s.proporcion ?? 1;
+    antesMio = s.antesMio ?? false;
+    personasMias = s.personasMias ?? true;
     for (const [k, v] of Object.entries(s.campos)) if ($(k)) $(k).value = v;
     for (const [n, v] of Object.entries(s.radios)) {
       const x = document.querySelector(`input[name="${n}"][value="${v}"]`);
@@ -512,6 +518,9 @@ document.addEventListener("input", (e) => {
   }
   if (e.target.id?.startsWith("g-")) mios.add(e.target.id.slice(2));
   if (e.target.id === "clase") $("interes").value = e.target.value === "variable" ? "0,6" : "3";
+  if (e.target.id === "sueldo-antes") antesMio = e.target.value.trim() !== "";
+  if (e.target.id === "personas") personasMias = true;
+  if (["hijos", "situacion"].includes(e.target.id) && !personasMias) $("personas").value = Math.min(5, 1 + +$("hijos").value + ($("situacion").value === "2" ? 1 : 0));
   if (e.target.name === "pagas") proporcion = 1;
   if (e.target.closest?.("#extras")) $("usar-texto").textContent = "";
   if (e.target.name === "modo" && N) $("cantidad").value = e.target.value === "neto" ? n0.format(N.paga) : n0.format(N.bruto);
