@@ -363,7 +363,15 @@ export async function hacerInforme({ $, medir, completo, elegidos }) {
   for (const [t, l] of datos.capitulos) hoja.capitulo(t, l);
   if (completo) hoja.capitulo("Fuentes y límites", [{ tipo: "lista", l: datos.fuentes }, { tipo: "nota", t: "Este informe se ha creado en tu dispositivo con los datos que has escrito y no se ha enviado a ningún sitio. Los cálculos son una estimación: tu convenio, tu contrato y tus deducciones pueden cambiarlos. No sustituye a la nómina, a la declaración ni al consejo de un profesional." }]);
   hoja.pies();
-  return { archivo: await pdf.terminar(`${completo ? "Informe" : "Resumen"} de Bolsillo España, ${hoy}`), paginas: pdf.cuantas() };
+  return { archivo: pdf.terminar(`${completo ? "Informe" : "Resumen"} de Bolsillo España, ${hoy}`, `${completo ? "informe" : "resumen"}-bolsillo-espana.pdf`), paginas: pdf.cuantas() };
+}
+
+function sePuedeCompartir(f) {
+  try {
+    return !!navigator.canShare?.({ files: [f] });
+  } catch {
+    return false;
+  }
 }
 
 export function crearInforme({ $, medir }) {
@@ -391,16 +399,15 @@ export function crearInforme({ $, medir }) {
       const completo = esCompleto();
       const { archivo, paginas } = await hacerInforme({ $, medir, completo, elegidos: [...lista.querySelectorAll(":checked")].map((x) => x.value) });
       if (direccion) URL.revokeObjectURL(direccion);
-      const nombre = `${completo ? "informe" : "resumen"}-bolsillo-espana.pdf`;
-      fichero = new File([archivo], nombre, { type: "application/pdf" });
+      fichero = archivo;
       direccion = URL.createObjectURL(fichero);
       $("informe-guardar").href = direccion;
-      $("informe-guardar").download = nombre;
-      $("informe-compartir").hidden = !navigator.canShare?.({ files: [fichero] });
+      $("informe-guardar").download = fichero.name;
+      $("informe-compartir").hidden = !sePuedeCompartir(fichero);
       $("informe-listo").hidden = false;
       $("informe-estado").textContent = `Tu informe está listo: ${paginas === 1 ? "1 página" : `${paginas} páginas`}.`;
-    } catch {
-      $("informe-estado").textContent = "No se ha podido crear el PDF. Comprueba tu conexión y vuelve a intentarlo.";
+    } catch (e) {
+      $("informe-estado").textContent = `No se ha podido crear el PDF. Recarga la página y prueba otra vez. Detalle del fallo: ${e?.name ?? "error"}, ${e?.message ?? e}`;
     }
     boton.disabled = false;
   });

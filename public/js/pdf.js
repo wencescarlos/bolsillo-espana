@@ -12,18 +12,21 @@ function rgb(c) {
 }
 const color = (c, op) => `${rgb(c).map((x) => n(x)).join(" ")} ${op}\n`;
 
-async function comprimir(datos) {
-  if (!globalThis.CompressionStream) return [datos, ""];
-  const f = new Blob([datos]).stream().pipeThrough(new CompressionStream("deflate"));
-  return [new Uint8Array(await new Response(f).arrayBuffer()), "/Filter/FlateDecode"];
-}
-
 const latin = (t) => Uint8Array.from(t, (c) => c.charCodeAt(0));
 
 export async function crearPdf(ruta = "fuentes/") {
+  const trae = async (f) => {
+    const r = await fetch(ruta + f);
+    if (!r.ok) throw new Error(`${f}: ${r.status}`);
+    return r;
+  };
   const [medidas, ...letras] = await Promise.all([
-    fetch(`${ruta}informe.json`).then((r) => r.json()),
-    ...["normal", "fuerte"].map((f) => fetch(`${ruta}informe-${f}.ttf`).then((r) => r.arrayBuffer())),
+    trae("informe.json").then((r) => r.json()),
+    ...["normal", "fuerte"].map((f) =>
+      trae(`informe-${f}.ttf`)
+        .then((r) => r.arrayBuffer())
+        .then((d) => new Uint8Array(d), () => null),
+    ),
   ]);
   const paginas = [];
   const opacidades = [1];
@@ -80,7 +83,7 @@ export async function crearPdf(ruta = "fuentes/") {
     raya(x1, y1, x2, y2, c, grosor = 0.7) {
       pdf.trazo([["m", x1, y1], ["l", x2, y2]], { borde: c, grosor });
     },
-    async terminar(titulo) {
+    terminar(titulo, nombre) {
       const objetos = [];
       const pon = (cabeza, datos) => objetos.push([cabeza, datos]);
       const de = 3 + 6;
@@ -90,17 +93,23 @@ export async function crearPdf(ruta = "fuentes/") {
       for (const [i, k] of ["normal", "fuerte"].entries()) {
         const m = medidas[k];
         const base = 3 + i * 3;
-        const [d, filtro] = await comprimir(new Uint8Array(letras[i]));
+        const d = letras[i];
+        if (!d) {
+          pon(`<</Type/Font/Subtype/Type1/BaseFont/Helvetica${i ? "-Bold" : ""}/Encoding/WinAnsiEncoding>>`);
+          pon("null");
+          pon("null");
+          continue;
+        }
         pon(`<</Type/Font/Subtype/TrueType/BaseFont/BOLSIL+Archivo-${k}/FirstChar 32/LastChar 255/Widths[${m.anchos.join(" ")}]/FontDescriptor ${base + 1} 0 R/Encoding/WinAnsiEncoding>>`);
         pon(`<</Type/FontDescriptor/FontName/BOLSIL+Archivo-${k}/Flags 32/FontBBox[${m.caja.join(" ")}]/ItalicAngle 0/Ascent ${m.sube}/Descent ${m.baja}/CapHeight 690/StemV ${i ? 140 : 80}/FontFile2 ${base + 2} 0 R>>`);
-        pon(`<</Length ${d.length}/Length1 ${letras[i].byteLength}${filtro}>>`, d);
+        pon(`<</Length ${d.length}/Length1 ${d.length}>>`, d);
       }
       pon(`<</Title<${utf16}>/Creator(Bolsillo)>>`);
       const estados = opacidades.map((o, i) => `/O${i}<</ca ${n(o)}/CA ${n(o)}>>`).join("");
       for (const [i, l] of paginas.entries()) {
-        const [d, filtro] = await comprimir(latin(l.join("")));
+        const d = latin(l.join(""));
         pon(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${ANCHO} ${ALTO}]/Resources<</Font<</N 3 0 R/F 6 0 R>>/ExtGState<<${estados}>>>>/Contents ${de + 2 + i * 2} 0 R>>`);
-        pon(`<</Length ${d.length}${filtro}>>`, d);
+        pon(`<</Length ${d.length}>>`, d);
       }
       const partes = [latin("%PDF-1.5\n%\u00e2\u00e3\u00cf\u00d3\n")];
       let largo = partes[0].length;
@@ -121,7 +130,7 @@ export async function crearPdf(ruta = "fuentes/") {
       });
       const tabla = largo;
       mete(latin(`xref\n0 ${objetos.length + 1}\n0000000000 65535 f \n${sitios.map((s) => `${String(s).padStart(10, "0")} 00000 n \n`).join("")}trailer\n<</Size ${objetos.length + 1}/Root 1 0 R/Info 9 0 R>>\nstartxref\n${tabla}\n%%EOF`));
-      return new Blob(partes, { type: "application/pdf" });
+      return new File(partes, nombre, { type: "application/pdf" });
     },
   };
   return pdf;
