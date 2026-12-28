@@ -278,6 +278,16 @@ footer p{margin:0}
 .botones a{display:grid;place-items:center;text-decoration:none;min-height:50px}
 .informe .grafica,.informe .flujo{width:680px!important;height:270px;max-width:none}
 .informe .flujo{height:225px}
+.plan{padding:12px 0;border-bottom:1px solid #3d606b}
+.plan>label{display:grid;gap:6px;font-weight:600}
+.plan>.campos{padding:14px 0 6px}
+.plan>.campos label{font-weight:400}
+.avisos{list-style:none;margin:18px 0 0;padding:0;max-width:68ch}
+.avisos li{border-left:4px solid var(--butano);padding:2px 0 2px 14px;margin-top:12px}
+.oscura .datos dt{color:#c3d3d6}
+.tablas{margin-top:34px;border-top:1px solid #3d606b;border-bottom:1px solid #3d606b}
+.tablas th small{display:block;font-weight:400;font-size:14px;color:#c3d3d6}
+.tablas .tabla{margin:0 0 18px}
 @media(max-width:860px){.lienzo{grid-template-columns:1fr}.lados{grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}}
 @media(max-width:640px){.columnas{columns:1}.recibo{margin-inline:-8px;padding:18px 14px}.total b{font-size:25px}#tabla-tramos table,#tabla-anios table{font-size:15px}#tabla-tramos th,#tabla-tramos td,#tabla-anios th,#tabla-anios td{padding-right:5px}#mapa{width:calc(100% + 24px);margin-inline:-12px}#mapa text{font-size:34px}.indicadores{grid-template-columns:1fr 1fr}.indicadores b{font-size:23px}.indicadores button{padding:11px 12px}.provincia{margin-inline:-10px;padding:18px 12px}.provincia table{font-size:15px}.provincia td{white-space:normal}.provincia th,.provincia td{padding-inline:5px;overflow-wrap:anywhere}section{padding-block:48px}.resultado{grid-template-columns:1fr}.tira span{padding:0 13px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}

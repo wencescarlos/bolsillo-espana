@@ -2,6 +2,7 @@ import { REGLAS, nomina, recibo, brutoDesdePaga } from "./fiscal.js";
 import { declaracion, esCiudad } from "./renta.js";
 import { crearNomina } from "./nomina.js";
 import { crearPagas } from "./pagas.js";
+import { crearSimulador } from "./simulador.js";
 import { crearInforme } from "./informe.js";
 import { crearDespido } from "./despido.js";
 import { crearCarrera, pintarFlujo } from "./flujo.js";
@@ -275,7 +276,7 @@ function pintarHipoteca() {
   const propio = numero($("interes").value);
   const tipo = variable ? eu + propio : propio;
   const precio = numero($("precio").value);
-  const entrada = numero($("entrada").value);
+  const entrada = numero($("aporte").value);
   const capital = Math.max(0, precio - entrada);
   const anios = Math.max(1, Math.min(40, +$("plazo").value || 30));
   const r = resumen(capital, tipo, anios);
@@ -383,6 +384,22 @@ const pintarAhorro = crearAhorro({
   },
 });
 
+const cesta = (cambios) => orientativos(D, { personas: +$("personas").value, ingresos: N.mes + otros(), comunidad: $("comunidad").value, casa: "pagada", auto: $("auto").value, calor: $("calor").value, ...cambios });
+const simulador = crearSimulador({
+  $,
+  numero,
+  sueldo: () => N,
+  gastos,
+  otros,
+  tipoCasa: () => casa,
+  mantener: () => cesta({})?.casa ?? 60,
+  costeHijo: () => {
+    const suma = (r) => Object.entries(r).reduce((a, [k, v]) => (k === "casa" ? a : a + v), 0);
+    const personas = Math.min(4, +$("personas").value);
+    return D.hogares ? Math.round((suma(cesta({ personas: personas + 1 })) - suma(cesta({ personas }))) / 10) * 10 : 250;
+  },
+});
+
 const sociedad = crearSociedad({
   $,
   D,
@@ -407,6 +424,7 @@ function recuperar() {
     if (!s) return;
     casa = s.casa ?? casa;
     sociedad.recuperar(s.campos);
+    simulador.recuperar(s.campos);
     proporcion = s.proporcion ?? 1;
     for (const [k, v] of Object.entries(s.campos)) if ($(k)) $(k).value = v;
     for (const [n, v] of Object.entries(s.radios)) {
@@ -423,6 +441,7 @@ function todo() {
   ajustarGastos();
   pintarReparto();
   pintarAhorro();
+  simulador.pintar();
   pintarNomina();
   pintarPagas();
   despido.pintar();

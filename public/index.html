@@ -70,7 +70,7 @@
     <p class="aviso" id="foral" hidden></p>
   </div>
 </header>
-<nav class="indice" aria-label="Secciones"><div class="ancho"><a href="#sueldo">Tu sueldo</a><a href="#ahorro">Ahorro</a><a href="#nomina">Nómina</a><a href="#compara">Compárate</a><a href="#extras">Pagas extra</a><a href="#despido">Despido</a><a href="#irpf">IRPF</a><a href="#estado">Impuestos</a><a href="#territorio">Mapa</a><a href="#municipio">Tu municipio</a><a href="#vida">Cómo se vive</a><a href="#poblacion">Población</a><a href="#pais">España</a><a href="#gastos">Tu inflación</a><a href="#precios">Precios</a><a href="#energia">Energía</a><a href="#subida-alquiler">Alquiler</a><a href="#hipoteca">Hipoteca</a><a href="#informe">Informe PDF</a></div></nav>
+<nav class="indice" aria-label="Secciones"><div class="ancho"><a href="#sueldo">Tu sueldo</a><a href="#ahorro">Ahorro</a><a href="#simulador">Tu futuro</a><a href="#nomina">Nómina</a><a href="#compara">Compárate</a><a href="#extras">Pagas extra</a><a href="#despido">Despido</a><a href="#irpf">IRPF</a><a href="#estado">Impuestos</a><a href="#territorio">Mapa</a><a href="#municipio">Tu municipio</a><a href="#vida">Cómo se vive</a><a href="#poblacion">Población</a><a href="#pais">España</a><a href="#gastos">Tu inflación</a><a href="#precios">Precios</a><a href="#energia">Energía</a><a href="#subida-alquiler">Alquiler</a><a href="#hipoteca">Hipoteca</a><a href="#informe">Informe PDF</a></div></nav>
 <main>
   <section class="ancho" id="reparto">
     <h2>A dónde va cada euro</h2>
@@ -123,6 +123,62 @@
     <svg id="futuro" class="grafica" role="img"></svg>
     <ul class="leyenda corta"><li><i style="background:#17765a"></i>Lo que pones</li><li><i style="background:#f47b20"></i>Intereses</li><li><i style="background:#13262d"></i>Lo que valdría hoy</li></ul>
   </section>
+
+  <section class="oscura" id="simulador"><div class="ancho">
+    <h2 id="simulador-titulo">Tu futuro, año a año</h2>
+    <p id="simulador-texto" aria-live="polite"></p>
+    <label class="mando" for="sim-anios"><span>Mirar a <b id="sim-anios-valor"></b></span><input id="sim-anios" type="range" min="1" max="40" value="20"></label>
+    <div id="sim-datos">
+      <svg id="sim-grafica" class="grafica alta" role="img"></svg>
+      <ul class="leyenda corta" id="sim-leyenda"></ul>
+      <ul class="avisos" id="sim-avisos"></ul>
+      <div class="provincia">
+        <div class="control"><button type="button" class="volver" id="sim-boton">Reproducir</button><b id="sim-cuando"></b><input id="sim-anio" type="range" min="1" max="20" value="20" aria-label="Año que quieres ver"></div>
+        <div class="barra baja" id="sim-barra" role="img"></div>
+        <ul class="leyenda corta"><li><i style="background:#2f6f9f"></i>Vivienda</li><li><i style="background:#17765a"></i>Otros gastos</li><li><i style="background:#f47b20"></i>Ahorro</li></ul>
+        <dl class="datos" id="sim-tarjeta"></dl>
+        <p class="nota" id="sim-hechos"></p>
+      </div>
+    </div>
+    <div class="dos aparte">
+      <div>
+        <h3>Tus planes</h3>
+        <p class="nota">Todos los importes, en euros de hoy.</p>
+        <div class="plan">
+          <label>Me suben el sueldo<select id="plan-ascenso"></select></label>
+          <div class="campos" id="plan-ascenso-datos" hidden><label>Subida bruta al año<span class="euro"><input id="sim-ascenso-euros" inputmode="decimal" value="3.000" maxlength="9"><i>€</i></span></label></div>
+        </div>
+        <div class="plan">
+          <label>Tengo un hijo<select id="plan-hijo"></select></label>
+          <div class="campos" id="plan-hijo-datos" hidden><p class="nota">Lo que gasta de más un hogar con una persona más, según el INE. Cámbialo si tienes otra idea.</p><label>Gasto al mes<span class="euro"><input id="sim-hijo-euros" inputmode="decimal" value="" maxlength="7"><i>€</i></span></label></div>
+        </div>
+        <div class="plan">
+          <label>Compro una casa<select id="plan-casa"></select></label>
+          <div class="campos" id="plan-casa-datos" hidden><label>Precio<span class="euro"><input id="sim-casa-precio" inputmode="decimal" value="190.000" maxlength="9"><i>€</i></span></label><label>Interés de la hipoteca<span class="euro"><input id="sim-casa-interes" inputmode="decimal" value="3" maxlength="5"><i>%</i></span></label><label>Años de hipoteca<input id="sim-casa-plazo" inputmode="numeric" value="30" maxlength="2"></label></div>
+        </div>
+        <div class="plan">
+          <label>Cambio de coche<select id="plan-coche"></select></label>
+          <div class="campos" id="plan-coche-datos" hidden><label>Lo que cuesta<span class="euro"><input id="sim-coche-euros" inputmode="decimal" value="20.000" maxlength="9"><i>€</i></span></label></div>
+        </div>
+        <div class="plan">
+          <label>Cambio mi jornada<select id="plan-jornada"></select></label>
+          <div class="campos" id="plan-jornada-datos" hidden><label>Cobraría, de mi sueldo<span class="euro"><input id="sim-jornada-parte" inputmode="decimal" value="75" maxlength="3"><i>%</i></span></label><label>Durante cuántos años<input id="sim-jornada-dura" inputmode="numeric" value="3" maxlength="2"></label></div>
+        </div>
+        <div class="plan"><label>Gastar menos cada mes desde ya<span class="euro"><input id="sim-recorte" inputmode="decimal" value="0" maxlength="7"><i>€</i></span></label></div>
+      </div>
+      <div>
+        <h3>Cómo irán las cosas</h3>
+        <p class="nota">Son supuestos, porque nadie sabe el futuro. Elige uno o escribe los tuyos.</p>
+        <div class="fichas" id="escenarios" role="group" aria-label="Elige un escenario"></div>
+        <div class="campos junto">
+          <label>Tu sueldo sube al año<span class="euro"><input id="sim-sueldo" inputmode="decimal" value="2" maxlength="5"><i>%</i></span></label><label>Los precios suben al año<span class="euro"><input id="sim-precios" inputmode="decimal" value="2" maxlength="5"><i>%</i></span></label><label>El alquiler sube al año<span class="euro"><input id="sim-alquiler" inputmode="decimal" value="2" maxlength="5"><i>%</i></span></label><label>Tus ahorros ganan al año<span class="euro"><input id="sim-interes" inputmode="decimal" value="2" maxlength="5"><i>%</i></span></label>
+          <label>Los tramos del IRPF<select id="sim-tramos"><option value="no">Suben con los precios</option><option value="si">Se quedan como están</option></select></label>
+        </div>
+        <p class="nota" id="sim-supuestos">A lo que ganan tus ahorros ya se le resta un 19&nbsp;% de impuestos. Al comprar casa se paga de golpe el 30&nbsp;% del precio, entre entrada y gastos, y su valor sube igual que los precios. La cuenta llega hasta los 67 años, o cinco años más si ya estás cerca, y no incluye la pensión.</p>
+      </div>
+    </div>
+    <details class="tablas"><summary>Ver los números de cada año</summary><div class="tabla" id="sim-tabla" tabindex="0" role="region" aria-label="Simulación año a año"></div></details>
+  </div></section>
 
   <section class="ancho" id="nomina">
     <h2 id="nomina-titulo">Tu nómina</h2>
@@ -509,7 +565,7 @@
     <div class="dos">
       <form class="campos" id="datos-hipoteca" autocomplete="off">
         <label>Precio de la casa<span class="euro"><input id="precio" inputmode="decimal" value="190000"><i>€</i></span></label>
-        <label>Ahorros para la entrada<span class="euro"><input id="entrada" inputmode="decimal" value="57000"><i>€</i></span></label>
+        <label>Ahorros para la entrada<span class="euro"><input id="aporte" inputmode="decimal" value="57.000"><i>€</i></span></label>
         <label>Años<input id="plazo" type="number" min="5" max="40" value="30" inputmode="numeric"></label>
         <label>Tipo<select id="clase"><option value="variable">Variable: euríbor más diferencial</option><option value="fija">Fija</option></select></label>
         <label><span id="interes-rotulo"></span><span class="euro"><input id="interes" inputmode="decimal" value="0,6"><i>%</i></span></label>

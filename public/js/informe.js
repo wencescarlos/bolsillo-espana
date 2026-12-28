@@ -16,6 +16,7 @@ const CAPITULOS = {
   irpf: ["IRPF y declaración", (q) => [q.cabeza("irpf"), q.svg("escalera"), q.nota("escalera-nota"), q.tabla("tabla-tramos"), q.sub("De tu bruto al impuesto"), q.lista("cuentas"), q.cabeza("margen", 1), q.svg("margen"), q.leyenda("margen"), q.sub("Qué puede bajar tu IRPF"), q.barras("rebajas"), q.cabeza("renta", 1), q.cabeza("comparar", 1), q.barras("comparar", 2)]],
   impuestos: ["Impuestos y cotizaciones", (q) => [q.cabeza("estado"), q.barra("cuna"), q.nota("iva-texto"), q.cabeza("calendario", 1), q.svg("calendario"), q.leyenda("calendario"), q.sub("En qué se gasta"), q.nota("destino-texto"), q.barras("destinos", 2)]],
   ahorro: ["Gastos y ahorro", (q) => [q.cabeza("ahorro"), q.sub("Los gastos de tu casa al mes"), q.gastos(), q.sub("La regla 50/30/20"), q.reglas(), q.cabeza("colchon", 1), q.barras("metas"), q.cabeza("recorte", 1), q.barras("recortes", 2), q.cabeza("futuro", 1), q.svg("futuro")]],
+  futuro: ["Tu futuro", (q) => [q.cabeza("simulador"), q.svg("sim-grafica"), q.leyenda("sim"), q.tabla("sim-tabla"), q.nota("sim-supuestos")]],
   precios: ["Tu inflación", (q) => [q.cabeza("gastos"), q.barras("mas", 2)]],
   compara: ["Compárate", (q) => [q.cabeza("compara"), q.tabla("tabla-compara"), q.nota("compara-nota")]],
   municipio: ["Tu municipio", (q) => [visible(document.getElementById("tabla-lugar")?.firstElementChild) && q.cabeza("lugar"), q.tabla("tabla-lugar")]],
@@ -62,7 +63,7 @@ function lector($) {
     },
     barra: (id) => visible($(id)) && { tipo: "barra", l: [...$(id).children].map((i) => [parseFloat(i.style.flexGrow) || 0, color(i), color(i, "color"), limpio(i.textContent)]), ley: leyenda($(`${id}-leyenda`)) },
     tabla: (id) => {
-      const l = filas(id, "tr").map((r) => ({ tuya: r.classList.contains("tuya"), c: [...r.children].map((c) => limpio(c.textContent)) }));
+      const l = filas(id, "tr").map((r) => ({ tuya: r.classList.contains("tuya"), c: [...r.children].map((c) => [...c.childNodes].map((x) => limpio(x.textContent)).join(". ")) }));
       return l.length && { tipo: "tabla", l };
     },
     lista: (id) => {

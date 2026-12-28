@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { escala, pasos, nomina, retencion, recibo, brutoDesdePaga } from "../public/js/fiscal.js";
+import { simular } from "../public/js/simulador.js";
 import { AHORRO, autonomica, declaracion, AUTONOMICAS } from "../public/js/renta.js";
 import { indemnizacion, calcular, devengo, finiquito, hora } from "../public/js/pagas.js";
 import { rebajas } from "../public/js/tramos.js";
@@ -193,4 +194,25 @@ test("escalas autonómicas por año y rebajas", () => {
   }
   const plan = rebajas(40000, p, "Madrid, Comunidad de").find(([t]) => t.startsWith("Aportar"))[1];
   assert.ok(plan > 400 && plan < 480, `${plan}`);
+});
+
+test("simulador a futuro", () => {
+  const perfil = { anio: 2026, pagas: 12, edad: 35, situacion: 3, hijos: 0, compartidos: true };
+  const base = { bruto: 30000, perfil, otros: 0, gastos: 800, casa: 600, tipoCasa: "alquiler", mantener: 60, ahorro: 10000 };
+  const cero = { sueldo: 0, precios: 0, alquiler: 0, interes: 0 };
+  const mes = nomina(30000, perfil).neto / 12 - 1400;
+  const f = (s, p, t = 10) => simular(base, s, p, t).lista.at(-1);
+  assert.ok(Math.abs(f(cero, {}).total - (10000 + mes * 120)) < 0.01);
+  assert.ok(Math.abs(f({ ...cero, sueldo: 2, precios: 2, alquiler: 2 }, {}).queda - mes) < 0.01);
+  assert.ok(Math.abs(f({ ...cero, sueldo: 2, precios: 2, alquiler: 2 }, {}).total - (10000 / 1.02 ** 10 + Array.from({ length: 10 }, (_, i) => (mes * 12) / 1.02 ** (10 - i)).reduce((a, b) => a + b, 0))) < 0.01);
+  assert.ok(f({ ...cero, sueldo: 2, precios: 2, alquiler: 2, congelados: true }, {}).queda < mes);
+  assert.ok(Math.abs(f(cero, { coche: { en: 2, euros: 5000 } }).total - f(cero, {}).total + 5000) < 0.01);
+  assert.ok(Math.abs(f(cero, { recorte: { euros: 100 } }).total - f(cero, {}).total - 12000) < 0.01);
+  assert.ok(f(cero, { ascenso: { en: 0, euros: 3000 } }).total > f(cero, {}).total);
+  assert.ok(f(cero, { hijo: { en: 0, euros: 250 } }).total < f(cero, {}).total);
+  const compra = simular({ ...base, ahorro: 40000 }, cero, { casa: { en: 0, precio: 120000, interes: 3, plazo: 20 } }, 30);
+  assert.equal(compra.compra.t, 0);
+  assert.ok(Math.abs(compra.lista.at(-1).casa - 120000) < 0.01);
+  assert.ok(Math.abs(compra.lista.at(-1).vivienda - 60) < 0.01);
+  assert.ok(simular(base, cero, { casa: { en: 0, precio: 150000, interes: 3, plazo: 20 } }, 30).compra.t > 0);
 });

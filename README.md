@@ -21,6 +21,7 @@ Es una web estática, sin compilación. Lo que escribe cada persona no sale de s
 | `public/js/ahorro.js` | Ahorro, metas y proyección |
 | `public/js/sociedad.js` | Comparación de sueldos, municipios, condiciones de vida, alquiler y población |
 | `public/js/pagas.js` | Pagas extra, cálculo de la indemnización y el finiquito, y precio de la hora |
+| `public/js/simulador.js` | Simulador a futuro, con planes y escenarios |
 | `public/js/hipoteca.js` | Cuota, intereses y capital pendiente |
 | `public/js/mapa.js`, `public/js/territorio.js` | Contornos y datos de las 50 provincias, Ceuta y Melilla |
 | `public/js/pais.js` | Indicadores de España y comparación con la Unión Europea |
