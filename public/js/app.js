@@ -1,6 +1,7 @@
-import { REGLAS, nomina, brutoDesdePaga } from "./fiscal.js";
+import { REGLAS, nomina, recibo, brutoDesdePaga } from "./fiscal.js";
 import { declaracion, esCiudad } from "./renta.js";
 import { crearNomina } from "./nomina.js";
+import { crearPagas } from "./pagas.js";
 import { resumen, capitalMaximo, cuota, pendiente } from "./hipoteca.js";
 import { lineas, horas } from "./graficas.js";
 import { crearTerritorio } from "./territorio.js";
@@ -87,11 +88,13 @@ let ficha = "general";
 let casa = "alquiler";
 let tocado = false;
 let cargado = false;
+let proporcion = 1;
 
 const radio = (n) => document.querySelector(`input[name="${n}"]:checked`).value;
 const perfil = () => ({
   anio: +radio("anio"),
   pagas: +radio("pagas"),
+  proporcion,
   edad: +$("edad").value || 35,
   situacion: +$("situacion").value,
   hijos: +$("hijos").value,
@@ -114,7 +117,7 @@ function calcularSueldo() {
   const sube = nomina(bruto + 1000, p).neto - N.neto;
   $("rotulo").textContent = neto ? "Lo que te llega en un mes normal" : "Sueldo bruto al año";
   $("paga").textContent = neto ? eur(bruto) : eur2(N.paga);
-  $("paga-texto").textContent = neto ? `brutos al año, unos ${eur(bruto / p.pagas)} en cada una de las ${p.pagas} pagas` : p.pagas > 12 ? `netos al mes, y ${eur2(N.extra)} en cada una de las dos pagas extra` : "netos al mes";
+  $("paga-texto").textContent = neto ? `brutos al año, unos ${eur(recibo(bruto, p).salario)} al mes en ${p.pagas} pagas` : p.pagas > 12 ? `netos al mes, y ${eur2(N.extra)} en cada una de las dos pagas extra` : "netos al mes";
   const datos = [
     ["Neto al año", eur(N.neto)],
     ["Retención de IRPF", `${n2.format(N.tipo)} %`],
@@ -334,11 +337,25 @@ const pintarTerritorio = crearTerritorio({
 const pintarPais = crearPais({ $, D });
 const pintarNomina = crearNomina({ $, D, sueldo: () => N, gastos, comunidad: () => $("comunidad").value, nombres: COMUNIDADES });
 
+const pintarPagas = crearPagas({
+  $,
+  numero,
+  perfil,
+  aplicar: (x) => {
+    document.querySelector('input[name="modo"][value="bruto"]').checked = true;
+    document.querySelector(`input[name="pagas"][value="${x.prorrateo ? 12 : 14}"]`).checked = true;
+    proporcion = x.prorrateo ? 1 : x.proporcion;
+    $("cantidad").value = n0.format(x.anual);
+    todo();
+    guardar();
+  },
+});
+
 function guardar() {
   try {
     if (!$("recordar").checked) return localStorage.removeItem(CLAVE);
     const campos = Object.fromEntries([...document.querySelectorAll("input[id]:not([type=checkbox]),select[id]")].map((x) => [x.id, x.value]));
-    localStorage.setItem(CLAVE, JSON.stringify({ campos, radios: Object.fromEntries(["modo", "pagas", "anio"].map((n) => [n, radio(n)])), casa }));
+    localStorage.setItem(CLAVE, JSON.stringify({ campos, radios: Object.fromEntries(["modo", "pagas", "anio"].map((n) => [n, radio(n)])), casa, proporcion }));
   } catch {}
 }
 
@@ -347,6 +364,7 @@ function recuperar() {
     const s = JSON.parse(localStorage.getItem(CLAVE));
     if (!s) return;
     casa = s.casa ?? casa;
+    proporcion = s.proporcion ?? 1;
     for (const [k, v] of Object.entries(s.campos)) if ($(k)) $(k).value = v;
     for (const [n, v] of Object.entries(s.radios)) {
       const x = document.querySelector(`input[name="${n}"][value="${v}"]`);
@@ -361,6 +379,7 @@ function todo() {
   calcularSueldo();
   pintarReparto();
   pintarNomina();
+  pintarPagas();
   pintarInflacion();
   pintarPrecios();
   pintarEnergia();
@@ -382,12 +401,17 @@ $("lista-gastos").innerHTML = GASTOS.map(([k, t, v]) =>
 const ultimoAnio = new Date().getFullYear() - 1;
 $("anio-antes").innerHTML = Array.from({ length: ultimoAnio - 2001 }, (_, i) => ultimoAnio - i).map((a) => `<option${a === 2021 ? " selected" : ""}>${a}</option>`).join("");
 recuperar();
+const ahora = new Date();
+$("fecha").value = `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, "0")}-${String(ahora.getDate()).padStart(2, "0")}`;
+if (!$("entrada").value) $("entrada").value = `${ahora.getFullYear() - 3}-03-01`;
 $("casa").value = casa;
 
 document.addEventListener("input", (e) => {
   if (e.target.id === "casa") casa = e.target.value;
   if (e.target.id?.startsWith("g-") || e.target.id === "casa") tocado = true;
   if (e.target.id === "clase") $("interes").value = e.target.value === "variable" ? "0,6" : "3";
+  if (e.target.name === "pagas") proporcion = 1;
+  if (e.target.closest?.("#extras")) $("usar-texto").textContent = "";
   if (e.target.name === "modo" && N) $("cantidad").value = e.target.value === "neto" ? n0.format(N.paga) : n0.format(N.bruto);
   todo();
   guardar();

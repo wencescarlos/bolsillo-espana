@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { nomina, retencion, recibo, brutoDesdePaga } from "../public/js/fiscal.js";
 import { declaracion, AUTONOMICAS } from "../public/js/renta.js";
+import { calcular, devengo, finiquito, hora } from "../public/js/pagas.js";
 import { cuota, pendiente, capitalMaximo } from "../public/js/hipoteca.js";
 
 const TABLA = [
@@ -61,4 +62,47 @@ test("hipoteca", () => {
   assert.ok(Math.abs(cuota(120000, 0, 240) - 500) < 1e-9);
   assert.ok(Math.abs(pendiente(150000, 3, 360, 360)) < 0.01);
   assert.ok(Math.abs(cuota(capitalMaximo(800, 2.8, 25), 2.8, 300) - 800) < 1e-6);
+});
+
+const C = { base: 1500, antiguedad: 60, convenio: 120, puesto: 100, variable: 0, fijo: 1200 };
+const dia = (t) => Date.parse(`${t}T00:00Z`);
+
+test("pagas extra según el sistema", () => {
+  const p = perfil(2026);
+  const o = { sistema: "antiguedad", numero: 2, prorrateo: false };
+  const r = calcular(C, o, p);
+  assert.equal(r.mes, 1780);
+  assert.equal(r.extra, 1560);
+  assert.equal(r.anual, 1780 * 12 + 3120);
+  assert.equal(calcular(C, { ...o, sistema: "fijo" }, p).extra, 1200);
+  const q = calcular(C, { ...o, prorrateo: true }, p);
+  assert.ok(Math.abs(r.neto * 12 + r.extraNeta * 2 - q.neto * 12) < 0.01);
+  const n = { ...p, proporcion: r.extra / r.mes };
+  assert.ok(Math.abs(recibo(r.anual, n).salario - 1780) < 0.01 && Math.abs(recibo(r.anual, n, true).salario - 1560) < 0.01);
+});
+
+test("devengo de las extras", () => {
+  const vieja = dia("2020-01-01");
+  const s = devengo(dia("2026-09-30"), vieja, { numero: 2, periodo: "semestral" });
+  assert.equal(s[0].parte, 0);
+  assert.ok(Math.abs(s[1].parte - 92 / 184) < 1e-9);
+  const a = devengo(dia("2026-12-31"), vieja, { numero: 2, periodo: "anual" });
+  assert.ok(Math.abs(a[0].parte - 184 / 365) < 1e-9);
+  assert.equal(a[1].parte, 1);
+  assert.ok(Math.abs(devengo(dia("2026-12-31"), dia("2026-10-01"), { numero: 2, periodo: "semestral" })[1].final - 0.5) < 1e-9);
+});
+
+test("finiquito y hora", () => {
+  const r = { bruto: 1500, anual: 21000, extra: 1500, tipo: 10, ss: 113.75, netoAnual: 17500 };
+  const fecha = dia("2026-06-30");
+  const entrada = dia("2024-07-01");
+  const D = devengo(fecha, entrada, { numero: 2, periodo: "semestral" });
+  const f = finiquito(r, D, { fecha, entrada, disfrutadas: 0, motivo: "improcedente", prorrateo: false });
+  assert.equal(f.trabajados, 30);
+  assert.equal(f.salario, 1500);
+  assert.equal(f.extras, 1500);
+  assert.equal(f.meses, 24);
+  assert.ok(Math.abs(f.indemnizacion - (21000 / 365) * 66) < 0.01);
+  assert.ok(Math.abs(f.vacaciones - (181 / 365) * 1500) < 0.01);
+  assert.ok(Math.abs(hora(r, { semana: 40, recargo: 0, horas: 1 }).bruta - 21000 / 1826) < 1e-9);
 });

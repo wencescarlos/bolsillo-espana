@@ -38,7 +38,7 @@
           <span class="euro"><input id="cantidad" inputmode="decimal" value="26000" maxlength="10"><i>€</i></span></label>
         <fieldset class="tira"><legend>Tu sueldo es</legend>
           <label><input type="radio" name="modo" value="bruto" checked><span>Bruto al año</span></label>
-          <label><input type="radio" name="modo" value="neto"><span>Neto en cada paga</span></label>
+          <label><input type="radio" name="modo" value="neto"><span>Neto al mes</span></label>
         </fieldset>
         <fieldset class="tira"><legend>Pagas</legend>
           <label><input type="radio" name="pagas" value="12"><span>12</span></label>
@@ -69,7 +69,7 @@
     <p class="aviso" id="foral" hidden></p>
   </div>
 </header>
-<nav class="indice" aria-label="Secciones"><div class="ancho"><a href="#sueldo">Tu sueldo</a><a href="#nomina">Nómina</a><a href="#irpf">IRPF</a><a href="#estado">Impuestos</a><a href="#territorio">Mapa</a><a href="#pais">España</a><a href="#gastos">Tu inflación</a><a href="#precios">Precios</a><a href="#energia">Energía</a><a href="#hipoteca">Hipoteca</a></div></nav>
+<nav class="indice" aria-label="Secciones"><div class="ancho"><a href="#sueldo">Tu sueldo</a><a href="#nomina">Nómina</a><a href="#extras">Pagas extra</a><a href="#irpf">IRPF</a><a href="#estado">Impuestos</a><a href="#territorio">Mapa</a><a href="#pais">España</a><a href="#gastos">Tu inflación</a><a href="#precios">Precios</a><a href="#energia">Energía</a><a href="#hipoteca">Hipoteca</a></div></nav>
 <main>
   <section class="ancho" id="reparto">
     <h2>A dónde va cada euro</h2>
@@ -91,6 +91,84 @@
         <p id="meses-texto"></p>
         <h3 class="aparte">Tu base de cotización</h3>
         <p id="base-texto"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="ancho" id="extras">
+    <h2 id="extras-titulo">Tus pagas extra</h2>
+    <p id="extras-texto"></p>
+    <div class="dos">
+      <div>
+        <h3>Lo que pone tu nómina de un mes</h3>
+        <p class="nota">Es un ejemplo: copia los importes brutos de la tuya.</p>
+        <div class="gastos">
+          <div class="gasto"><label for="c-base">Salario base</label><span class="euro"><input id="c-base" inputmode="decimal" value="1.500" maxlength="9"><i>€</i></span></div>
+          <div class="gasto"><label for="c-antiguedad">Antigüedad</label><span class="euro"><input id="c-antiguedad" inputmode="decimal" value="60" maxlength="9"><i>€</i></span></div>
+          <div class="gasto"><label for="c-convenio">Plus de convenio</label><span class="euro"><input id="c-convenio" inputmode="decimal" value="120" maxlength="9"><i>€</i></span></div>
+          <div class="gasto"><label for="c-puesto">Plus de puesto, turno o noche</label><span class="euro"><input id="c-puesto" inputmode="decimal" value="100" maxlength="9"><i>€</i></span></div>
+          <div class="gasto"><label for="c-variable">Comisiones, transporte y otros</label><span class="euro"><input id="c-variable" inputmode="decimal" value="0" maxlength="9"><i>€</i></span></div>
+        </div>
+        <div class="campos junto">
+          <label>En la extra entra<select id="sistema"></select></label>
+          <div class="gasto" id="c-fijo-fila" hidden><label for="c-fijo">Importe de cada extra</label><span class="euro"><input id="c-fijo" inputmode="decimal" value="1.200" maxlength="9"><i>€</i></span></div>
+          <label>Extras al año<select id="cuantas"><option>2</option><option>3</option><option>4</option></select></label>
+          <label>Cómo las cobras<select id="prorrateo"><option value="no">Aparte, en su mes</option><option value="si">Prorrateadas en 12 meses</option></select></label>
+        </div>
+        <button type="button" class="accion" id="usar">Usar este sueldo en toda la página</button>
+        <p id="usar-texto" aria-live="polite"></p>
+      </div>
+      <div>
+        <h3>Según lo que diga el convenio</h3>
+        <p id="sistemas-texto"></p>
+        <div id="sistemas"></div>
+        <h3 class="aparte">Aparte o prorrateadas</h3>
+        <p>Al año cobras lo mismo. Solo cambia cuándo.</p>
+        <div class="tabla" id="tabla-pagas" tabindex="0" role="region" aria-label="Extras aparte o prorrateadas"></div>
+      </div>
+    </div>
+    <h3 class="aparte">Cómo se calculan en cada empresa</h3>
+    <ul class="reglas">
+      <li><b>La ley obliga a dos al año.</b> Una es en Navidad. La otra, casi siempre en verano, la fija el convenio.</li>
+      <li><b>La ley no dice cuánto.</b> Lo decide el convenio. Lo más habitual es un mes de salario base y antigüedad, y a veces algún plus.</li>
+      <li><b>Lo que suele quedar fuera:</b> nocturnidad, turnos, horas extra, comisiones y transporte, salvo que tu convenio los incluya.</li>
+      <li><b>Prorratearlas depende del convenio.</b> La empresa no puede decidirlo por su cuenta.</li>
+      <li><b>Para saber cuál es la tuya,</b> busca «gratificaciones extraordinarias» en tu convenio o compara la última extra con tu salario base.</li>
+    </ul>
+
+    <div class="dos aparte">
+      <div>
+        <h3 id="devengo-titulo"></h3>
+        <p id="devengo-texto"></p>
+        <div class="campos junto">
+          <label>Entraste el<input type="date" id="entrada"></label>
+          <label>Calcular hasta el<input type="date" id="fecha"></label>
+          <label>Se ganan por<select id="devengo"><option value="semestral">Semestres</option><option value="anual">Años completos</option></select></label>
+        </div>
+        <div id="devengos"></div>
+      </div>
+      <div>
+        <h3 id="finiquito-titulo"></h3>
+        <p id="finiquito-texto"></p>
+        <div class="campos junto">
+          <label>Motivo<select id="motivo"><option value="voluntaria">Me voy yo</option><option value="temporal">Acaba el contrato temporal</option><option value="objetivo">Despido objetivo</option><option value="improcedente">Despido improcedente</option></select></label>
+          <label>Días de vacaciones ya disfrutados este año<input id="disfrutadas" inputmode="numeric" value="15" maxlength="3"></label>
+        </div>
+        <ul class="lista partida" id="finiquito"></ul>
+        <p class="nota">Si ya has cobrado la extra de este periodo, réstala: en junio y diciembre se suele pagar antes de que acabe el plazo. Cuenta 30 días naturales de vacaciones al año. Tu convenio puede mejorarlo. En contratos anteriores a febrero de 2012, el despido improcedente se calcula de otra forma.</p>
+      </div>
+    </div>
+
+    <div class="aparte" id="hora">
+      <h3 id="hora-titulo"></h3>
+      <p id="hora-texto"></p>
+      <div class="dos junto">
+        <div class="campos">
+          <label>Horas por semana<input id="semana" inputmode="decimal" value="40" maxlength="4"></label>
+          <label>Horas extra al mes<input id="horas" inputmode="decimal" value="5" maxlength="4"></label>
+          <label>Se pagan<select id="recargo"><option value="0">Como una hora normal</option><option value="25">Un 25 % más</option><option value="50">Un 50 % más</option><option value="75">Un 75 % más</option></select></label>
+        </div>
+        <div><ul class="lista partida" id="extra-hora"></ul><p class="nota">Las horas extra no pueden pagarse por debajo de la hora normal, y el máximo es de 80 al año. También pueden compensarse con descanso.</p></div>
       </div>
     </div>
   </section>

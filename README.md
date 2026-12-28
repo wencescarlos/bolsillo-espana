@@ -12,6 +12,7 @@ Es una web estática, sin compilación. Lo que escribe cada persona no sale de s
 | `public/js/fiscal.js` | Seguridad Social y retención de IRPF, por año |
 | `public/js/renta.js` | Escalas y mínimos del IRPF de cada comunidad, y estimación de la declaración |
 | `public/js/nomina.js` | Nómina, tramos, impuestos, subida de sueldo y prestaciones |
+| `public/js/pagas.js` | Pagas extra, finiquito y precio de la hora |
 | `public/js/hipoteca.js` | Cuota, intereses y capital pendiente |
 | `public/js/mapa.js`, `public/js/territorio.js` | Contornos y datos de las 50 provincias, Ceuta y Melilla |
 | `public/js/pais.js` | Indicadores de España y comparación con la Unión Europea |

@@ -94,7 +94,7 @@ export function crearNomina({ $, D, sueldo, gastos, comunidad, nombres }) {
       }).join("");
     const neto = anio ? N.neto : r.neto;
     $("recibo").innerHTML = `<h3>Lo que ganas</h3>
-${linea("bruto", "Sueldo bruto", anio ? `${P.pagas} pagas` : vista === "extra" ? "paga extra" : `${e0(N.bruto)} entre ${P.pagas} pagas`, e2(bruto), "En tu nómina puede venir repartido en salario base, complementos, plus de transporte o antigüedad. La suma es lo que cuenta.")}
+${linea("bruto", "Sueldo bruto", anio ? `${P.pagas} pagas` : vista === "extra" ? "paga extra" : `${e0(N.bruto)} al año en ${P.pagas} pagas`, e2(bruto), "En tu nómina puede venir repartido en salario base, complementos, plus de transporte o antigüedad. La suma es lo que cuenta.")}
 <h3>Lo que te descuentan</h3>
 ${cot(r.trabajador, "t")}${linea("irpf", "IRPF", `${N2.format(N.tipo)}\u00a0% de ${e2(bruto)}`, `−${e2(irpf)}`, "Es un adelanto del impuesto sobre la renta. La empresa lo ingresa en Hacienda por ti y se ajusta en la declaración.")}
 <div class="total"><span>${anio ? "Te llega en el año" : "Te llega al banco"}</span><b>${e2(neto)}</b></div>
@@ -103,7 +103,7 @@ ${r.empresa.length ? `<h3>Lo que paga la empresa por ti</h3><p>No sale de tu sue
     const pctTotal = bruto ? ((irpf + ss) / bruto) * 100 : 0;
     $("nomina-texto").textContent =
       vista === "extra"
-        ? "La paga extra solo lleva IRPF. La Seguridad Social ya se descuenta repartida en los 12 meses, por eso la extra sale más alta."
+        ? "La paga extra solo lleva IRPF. La Seguridad Social ya se descuenta repartida en los 12 meses, por eso se descuenta menos que en un mes normal."
         : `Te descuentan ${e0(irpf + ss)}${anio ? " al año" : " al mes"}, el ${pc(pctTotal)} del bruto: ${e0(irpf)} de IRPF y ${e0(ss)} de Seguridad Social. Toca cada línea para ver para qué sirve.`;
     $("base-texto").textContent = `Tu base de cotización es de ${e2(m.base)} al mes${conExtra ? ", porque incluye la parte proporcional de las extras" : ""}. ${m.exceso > 0 ? `Tu sueldo pasa de la base máxima de ${P.anio}, ${e2(REGLAS[P.anio].baseMaxima)}: por lo que sobra solo se paga la cuota de solidaridad.` : `La máxima de ${P.anio} es ${e2(REGLAS[P.anio].baseMaxima)}.`} Falta la cotización por accidentes de trabajo, que paga la empresa y depende del oficio.`;
   }

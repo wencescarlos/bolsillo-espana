@@ -156,6 +156,20 @@ section,form{scroll-margin-top:50px}
 .indicadores svg{width:100%;height:34px;color:var(--butano)}
 .indicadores small{font-size:14px;color:var(--gris)}
 .indicadores button[aria-pressed=true] small{color:#c3d3d6}
+.junto{margin-top:18px}
+.campos.junto .gasto{align-self:end}
+.gasto[hidden]{display:none}
+.accion{font:650 17px Archivo,system-ui,sans-serif;background:var(--petroleo);color:#fff;border:0;border-radius:9px;min-height:50px;padding:0 20px;margin-top:20px;cursor:pointer}
+.accion[hidden]{display:none}
+input[type=date]{appearance:none;-webkit-appearance:none;display:block;text-align:left}
+.reglas{margin:12px 0 0;padding:0;list-style:none;max-width:70ch}
+.reglas li{padding:9px 0;border-bottom:1px solid var(--linea)}
+.mas small{display:block;font-size:15px;color:var(--gris)}
+main>.ancho .mas.tuya span i{background:var(--petroleo)}
+main>.ancho .lista li{border-color:var(--linea)}
+main>.ancho .lista b{color:inherit}
+.partida li{align-items:center}
+.partida small{display:block;font-size:15px;color:var(--gris);font-weight:400}
 .recibo{background:#fff;border:2px solid var(--linea);border-radius:14px;padding:20px}
 .recibo h3{margin:26px 0 6px}
 .recibo h3:first-child{margin-top:0}

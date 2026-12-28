@@ -129,7 +129,9 @@ const LINEAS = ["comunes", "mei", "desempleo", "formacion", "fogasa"];
 
 export function recibo(bruto, perfil, extra = false) {
   const r = REGLAS[perfil.anio];
-  const salario = redondear(bruto / perfil.pagas);
+  const parte = perfil.proporcion ?? 1;
+  const mes = bruto / (12 + (perfil.pagas - 12) * parte);
+  const salario = redondear(extra ? mes * parte : mes);
   const { tipo } = retencion(bruto, perfil);
   const irpf = redondear((salario * tipo) / 100);
   if (extra) return { salario, base: 0, exceso: 0, trabajador: [], empresa: [], tipo, irpf, ss: 0, cuotaEmpresa: 0, neto: redondear(salario - irpf) };
