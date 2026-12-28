@@ -287,9 +287,16 @@ function maquetar(pdf, pie) {
     },
   };
 
+  const largo = (b) => (b?.tipo === "svg" ? (b.h * UTIL) / b.w + 28 : b?.l && b.l.length <= 8 ? Math.ceil(b.l.length / (b.columnas ?? 1)) * (b.tipo === "barras" ? 36 : 28) : 60);
+  const bloques = (l) =>
+    l.filter(Boolean).forEach((b, i, todos) => {
+      if (b.tipo === "sub") cabe(40 + pdf.partir(b.x, UTIL, 10.5).length * 15 + largo(todos[i + 1]));
+      pinta[b.tipo](b);
+    });
+
   return {
     nueva,
-    bloques: (l) => l.filter(Boolean).forEach((b) => pinta[b.tipo](b)),
+    bloques,
     capitulo(nombre, l) {
       const b = l.filter(Boolean);
       if (!b.length) return;
@@ -298,7 +305,7 @@ function maquetar(pdf, pie) {
       pdf.caja(M, y, UTIL, 20, PETROLEO, 4);
       pdf.texto(nombre, M + 9, y + 13.8, { tam: 10.5, fuerte: true, c: "#ffffff" });
       y += 30;
-      b.forEach((x) => pinta[x.tipo](x));
+      bloques(b);
     },
     bajar: (v) => (y = v),
     pies() {
