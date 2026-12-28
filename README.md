@@ -36,6 +36,7 @@ Es una web estática, sin compilación. Lo que escribe cada persona no sale de s
 | `public/js/graficas.js`, `public/js/app.js` | Gráficas y funcionamiento de la página |
 | `public/datos/` | Datos oficiales. Los escribe el robot: no se editan a mano |
 | `scripts/actualizar.mjs` | Consulta las fuentes y guarda lo nuevo |
+| `scripts/xls.mjs` | Lee el fichero de Excel con los precios de las gasolineras |
 | `scripts/municipios.mjs` | Renta de los municipios y distritos. Se renueva una vez al mes |
 | `scripts/semilla.json` | Precio de la vivienda y alquiler por provincia, que no se actualizan solos |
 | `.github/workflows/datos.yml` | Ejecuta el robot dos veces cada mañana |

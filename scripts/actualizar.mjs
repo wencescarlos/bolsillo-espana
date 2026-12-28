@@ -1,4 +1,5 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { filas } from "./xls.mjs";
 
 const CARPETA = new URL("../public/datos/", import.meta.url);
 const INE = "https://servicios.ine.es/wstempus/js/ES/";
@@ -14,9 +15,9 @@ const leer = async (nombre, porDefecto) => {
 };
 const guardar = (nombre, datos) => writeFile(new URL(nombre, CARPETA), JSON.stringify(datos) + "\n");
 
-async function pedir(url, { texto = false, accept = "application/json" } = {}) {
+async function pedir(url, { texto = false, accept = "application/json", intentos = 3, espera = 4000 } = {}) {
   let fallo;
-  for (let intento = 0; intento < 3; intento++) {
+  for (let intento = 0; intento < intentos; intento++) {
     try {
       const r = await fetch(url, {
         headers: { accept, "user-agent": "bolsillo-espana (github.com/wencescarlos/bolsillo-espana)" },
@@ -24,10 +25,11 @@ async function pedir(url, { texto = false, accept = "application/json" } = {}) {
       });
       if (r.status === 404 && texto === "opcional") return null;
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      if (texto === "binario") return Buffer.from(await r.arrayBuffer());
       return texto === true ? await r.text() : await r.json();
     } catch (e) {
       fallo = e;
-      await new Promise((ok) => setTimeout(ok, 4000 * (intento + 1)));
+      await new Promise((ok) => setTimeout(ok, espera * Math.min(intento + 1, 4)));
     }
   }
   throw new Error(`${url}: ${fallo.cause?.code ?? fallo.message}`);
@@ -368,27 +370,39 @@ async function luz() {
 }
 
 async function carburantes() {
-  const ruta = "/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/";
-  const r = await pedir(`https://energia.serviciosmin.gob.es${ruta}`).catch(() => pedir(`https://sedeaplicaciones.minetur.gob.es${ruta}`));
-  const numero = (t) => (t ? +t.replace(",", ".") : NaN);
+  const direccion = "https://geoportalgasolineras.es/resources/files/preciosEESS_es.xls";
+  const hoja = filas(await pedir(direccion, { texto: "binario", accept: "*/*", intentos: 8, espera: 15_000 }));
+  const [, d, m, a] = hoja[0]?.[1]?.match(/(\d{2})\/(\d{2})\/(\d{4})/) ?? [];
+  exigir(a, "El fichero de gasolineras no tiene fecha");
+  const cabecera = hoja.findIndex((f) => f?.[0] === "Provincia");
+  exigir(cabecera > 0, "El fichero de gasolineras ha cambiado");
+  const columna = (nombre) => {
+    const i = hoja[cabecera].findIndex((t) => t?.trim() === nombre);
+    exigir(i >= 0, `Falta la columna ${nombre}`);
+    return i;
+  };
+  const venta = columna("Tipo venta");
+  const productos = [["gasolina", columna("Precio gasolina 95 E5")], ["gasoleo", columna("Precio gasóleo A")]];
   const suma = {};
-  for (const e of r.ListaEESSPrecio)
-    for (const [clave, campo] of [["gasolina", "Precio Gasolina 95 E5"], ["gasoleo", "Precio Gasoleo A"]]) {
-      const v = numero(e[campo]);
+  for (const f of hoja.slice(cabecera + 1)) {
+    if (f?.[venta] !== "P") continue;
+    for (const [clave, i] of productos) {
+      const v = f[i] ? +f[i].replace(",", ".") : NaN;
       if (!(v > 0.5 && v < 4)) continue;
-      for (const lugar of ["España", e.Provincia]) {
+      for (const lugar of ["España", f[0]]) {
         const s = ((suma[lugar] ??= {})[clave] ??= [0, 0]);
         s[0] += v;
         s[1]++;
       }
     }
-  exigir(suma["España"]?.gasolina?.[1] > 3000, "Faltan gasolineras");
+  }
+  exigir(suma["España"]?.gasolina?.[1] > 3000 && suma["España"].gasoleo?.[1] > 3000, "Faltan gasolineras");
   const lugares = Object.fromEntries(
     Object.entries(suma).map(([l, c]) => [l, Object.fromEntries(Object.entries(c).map(([k, [t, n]]) => [k, +(t / n).toFixed(3)]))]),
   );
   const previo = await leer("carburantes.json", { dias: [] });
-  const dia = fechaMadrid(HOY);
-  const dias = previo.dias.filter(([d]) => d !== dia);
+  const dia = `${a}-${m}-${d}`;
+  const dias = previo.dias.filter(([x]) => x !== dia);
   dias.push([dia, lugares["España"].gasolina, lugares["España"].gasoleo]);
   return { dia, lugares, dias: dias.slice(-400) };
 }
