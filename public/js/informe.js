@@ -343,7 +343,7 @@ export async function hacerInforme({ $, medir, completo, elegidos }) {
 
   const pdf = await crearPdf();
   const hoy = new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "long", year: "numeric" }).format(new Date());
-  const hoja = maquetar(pdf, `Bolsillo España, ${hoy}. Cálculo orientativo. bolsillo-espana.wencescarlos.workers.dev`);
+  const hoja = maquetar(pdf, `Bolsillo España, ${hoy}. Cálculo orientativo, sin valor oficial. bolsillo-espana.wencescarlos.workers.dev`);
   hoja.nueva();
   const claro = "#c3d3d6";
   pdf.caja(0, 0, ANCHO, 236, PETROLEO);
@@ -363,7 +363,7 @@ export async function hacerInforme({ $, medir, completo, elegidos }) {
   hoja.bajar(244);
   hoja.bloques([{ tipo: "sub", t: "A dónde va cada euro", x: datos.reparto }, datos.flujo, datos.leyenda, { tipo: "sub", t: "Lo más importante", x: "" }, { tipo: "tabla", l: [["Apartado", "En tu caso"], ...datos.importante].map((c) => ({ c })) }, datos.aviso]);
   for (const [t, l] of datos.capitulos) hoja.capitulo(t, l);
-  if (completo) hoja.capitulo("Fuentes y límites", [{ tipo: "lista", l: datos.fuentes }, { tipo: "nota", t: "Este informe se ha creado en tu dispositivo con los datos que has escrito y no se ha enviado a ningún sitio. Los cálculos son una estimación: tu convenio, tu contrato y tus deducciones pueden cambiarlos. No sustituye a la nómina, a la declaración ni al consejo de un profesional." }]);
+  if (completo) hoja.capitulo("Fuentes y límites", [{ tipo: "lista", l: datos.fuentes }, { tipo: "nota", t: "Este informe se ha creado en tu dispositivo con los datos que has escrito y no se ha enviado a ningún sitio. Los cálculos son una estimación sin valor oficial y pueden contener errores: tu convenio, tu contrato y tus deducciones pueden cambiarlos. No es asesoramiento legal, laboral, fiscal ni financiero, y no sustituye a la nómina, a la declaración ni al consejo de un profesional. Hasta donde permita la ley, el autor no responde de las decisiones tomadas con este documento. El aviso legal completo está en la página web." }]);
   hoja.pies();
   return { archivo: pdf.terminar(`${completo ? "Informe" : "Resumen"} de Bolsillo España, ${hoy}`, `${completo ? "informe" : "resumen"}-bolsillo-espana.pdf`), paginas: pdf.cuantas() };
 }
