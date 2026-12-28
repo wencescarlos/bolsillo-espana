@@ -1,3 +1,5 @@
+import { pon, tocar } from "./animar.js";
+
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
 export const mesCorto = (m) => `${MESES[+m.slice(5, 7) - 1]} ${m.slice(0, 4)}`;
@@ -62,4 +64,27 @@ export function horas(svg, valores, ahora, formato) {
     (ahora >= 0
       ? `<text class="dato" x="${Math.min(W - 4, Math.max(4, (ahora + 0.5) * paso))}" y="16" text-anchor="${ahora > 16 ? "end" : ahora < 6 ? "start" : "middle"}">Ahora: ${formato(valores[ahora])}</text>`
       : "");
+}
+
+export function evolucion(svg, { series, elegido, titulo, detalle, fin: rotulo }) {
+  const W = svg.clientWidth;
+  const H = svg.clientHeight;
+  if (!W) return;
+  const fin = series[0].valores.length - 1;
+  const todos = series.flatMap((s) => s.valores);
+  const max = Math.max(...todos, 100) * 1.04;
+  const min = Math.min(...todos, 0);
+  const X = (t) => 5 + (t / fin) * (W - 10);
+  const Y = (v) => H - 28 - ((v - min) / (max - min)) * (H - 86);
+  const linea = (l) => l.map((v, t) => `${t ? "L" : "M"}${X(t).toFixed(1)} ${Y(v).toFixed(1)}`).join("");
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  pon(svg, `<path d="M5 ${Y(0)}H${W - 5}" stroke="#cfdad8" stroke-width="1.5"/>${series.map((s) => `<path d="${linea(s.valores)}" fill="none" stroke="${s.color}" stroke-width="3.5" stroke-linejoin="round"/>`).join("")}<text x="5" y="${H - 7}">Hoy</text><text x="${W - 5}" y="${H - 7}" text-anchor="end">${rotulo}</text><g></g>`);
+  const g = svg.querySelector("g");
+  const marca = (t) => {
+    const x = X(t);
+    const lado = x > W * 0.6 ? "end" : x < W * 0.4 ? "start" : "middle";
+    g.innerHTML = `<path d="M${x} 44V${H - 28}" stroke="#13262d" stroke-width="1.5"/>${series.map((s) => `<circle cx="${x}" cy="${Y(s.valores[t])}" r="6" fill="${s.color}" stroke="#fff" stroke-width="3"/>`).join("")}<text class="dato" x="${x}" y="15" text-anchor="${lado}">${titulo(t)}</text><text x="${x}" y="35" text-anchor="${lado}">${detalle(t)}</text>`;
+  };
+  marca(elegido);
+  tocar(svg, (x) => marca(Math.max(0, Math.min(fin, Math.round(((x - 5) / (W - 10)) * fin)))), () => marca(elegido));
 }

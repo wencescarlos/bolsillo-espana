@@ -1,7 +1,7 @@
 import { escala } from "./fiscal.js";
 import { AHORRO } from "./renta.js";
 import { cuota, pendiente } from "./hipoteca.js";
-import { pon, tocar } from "./animar.js";
+import { evolucion } from "./graficas.js";
 
 const N0 = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 0, useGrouping: "always" });
 const e0 = (v) => `${v < -0.5 ? "−" : ""}${N0.format(Math.abs(v))}\u00a0€`;
@@ -40,7 +40,7 @@ export function comparar({ precio, entrada, interes, plazo, alquiler, compra = 1
   return { lista, pago, inicio, capital, dueno: pago + (precio * mantener) / 1200, cruce: cruce < 0 ? null : cruce };
 }
 
-export function crearComprar({ $, numero, hipoteca }) {
+export function crearComprar({ $, numero, hipoteca, gastos }) {
   let mio = false;
   $("co-alquiler").addEventListener("input", (e) => (mio = e.target.value.trim() !== ""));
   const n = (id, max) => Math.max(0, Math.min(max, numero($(id).value)));
@@ -58,7 +58,7 @@ export function crearComprar({ $, numero, hipoteca }) {
     }
     if (!mio && document.activeElement !== $("co-alquiler")) $("co-alquiler").value = N0.format(Math.round((H.precio * 0.05) / 120) * 10);
     const alquiler = n("co-alquiler", 1e5);
-    const R = comparar({ precio: H.precio, entrada: H.entrada, interes: H.tipo, plazo: H.anios, alquiler, mantener: n("co-mantener", 10), casaSube: n("co-casa", 15), alquilerSube: n("co-sube", 15), gana: n("co-gana", 15) });
+    const R = comparar({ precio: H.precio, entrada: H.entrada, interes: H.tipo, plazo: H.anios, alquiler, compra: gastos(), mantener: n("co-mantener", 10), casaSube: n("co-casa", 15), alquilerSube: n("co-sube", 15), gana: n("co-gana", 15) });
     const q = R.lista[t];
     const d = q.compra - q.alquila;
     $("comprar-titulo").textContent = Math.abs(d) < 500 ? `En ${anios(t)}, comprar o alquilar da casi igual` : d > 0 ? `En ${anios(t)}, comprar te dejaría ${e0(d)} más` : `En ${anios(t)}, alquilar te dejaría ${e0(-d)} más`;
@@ -73,38 +73,13 @@ export function crearComprar({ $, numero, hipoteca }) {
       ["Tendrías", "", q.compra, 1],
     ]);
     $("co-alquila").innerHTML = li([
-      ["Inviertes lo que no gastas en comprar", "La entrada y un 10 % de gastos e impuestos", R.inicio],
+      ["Inviertes lo que no gastas en comprar", "La entrada y los gastos de comprar", R.inicio],
       ["Más lo que ahorras cada mes y lo que gana", "Con su IRPF restado", q.alquila - R.inicio],
       ["Tendrías", "", q.alquila, 1],
     ]);
-    grafica(R, t);
-  }
-
-  function grafica(R, elegido) {
-    const svg = $("co-grafica");
-    const W = svg.clientWidth;
-    const H = svg.clientHeight;
-    if (!W) return;
-    const L = R.lista;
-    const fin = L.length - 1;
-    const todos = L.flatMap((x) => [x.compra, x.alquila]);
-    const max = Math.max(...todos, 100) * 1.04;
-    const min = Math.min(...todos, 0);
-    const X = (t) => 5 + (t / fin) * (W - 10);
-    const Y = (v) => H - 28 - ((v - min) / (max - min)) * (H - 86);
-    const linea = (k) => L.map((x, i) => `${i ? "L" : "M"}${X(x.t).toFixed(1)} ${Y(x[k]).toFixed(1)}`).join("");
-    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-    pon(svg, `<path d="M5 ${Y(0)}H${W - 5}" stroke="#cfdad8" stroke-width="1.5"/><path d="${linea("alquila")}" fill="none" stroke="#2f6f9f" stroke-width="3.5" stroke-linejoin="round"/><path d="${linea("compra")}" fill="none" stroke="#f47b20" stroke-width="3.5" stroke-linejoin="round"/><text x="5" y="${H - 7}">Hoy</text><text x="${W - 5}" y="${H - 7}" text-anchor="end">${fin} años</text><g></g>`);
-    const g = svg.querySelector("g");
-    const marca = (t) => {
-      const q = L[t];
-      const x = X(t);
-      const lado = x > W * 0.6 ? "end" : x < W * 0.4 ? "start" : "middle";
-      g.innerHTML = `<path d="M${x} 44V${H - 28}" stroke="#13262d" stroke-width="1.5"/>${[["compra", "#f47b20"], ["alquila", "#2f6f9f"]].map(([k, c]) => `<circle cx="${x}" cy="${Y(q[k])}" r="6" fill="${c}" stroke="#fff" stroke-width="3"/>`).join("")}<text class="dato" x="${x}" y="15" text-anchor="${lado}">${t ? `A los ${anios(t)}` : "Hoy"}</text><text x="${x}" y="35" text-anchor="${lado}">Comprar ${e0(q.compra)}, alquilar ${e0(q.alquila)}</text>`;
-    };
-    marca(elegido);
-    tocar(svg, (x) => marca(Math.max(0, Math.min(fin, Math.round(((x - 5) / (W - 10)) * fin)))), () => marca(elegido));
-    svg.setAttribute("aria-label", `Lo que tendrías comprando o alquilando. A los ${anios(elegido)}, ${e0(L[elegido].compra)} comprando y ${e0(L[elegido].alquila)} alquilando.`);
+    const [compra, alquila] = ["compra", "alquila"].map((k) => R.lista.map((x) => x[k]));
+    evolucion($("co-grafica"), { series: [{ color: "#2f6f9f", valores: alquila }, { color: "#f47b20", valores: compra }], elegido: t, fin: `${TOPE} años`, titulo: (x) => (x ? `A los ${anios(x)}` : "Hoy"), detalle: (x) => `Comprar ${e0(compra[x])}, alquilar ${e0(alquila[x])}` });
+    $("co-grafica").setAttribute("aria-label", `Lo que tendrías comprando o alquilando. A los ${anios(t)}, ${e0(q.compra)} comprando y ${e0(q.alquila)} alquilando.`);
   }
 
   return { pintar, recuperar: (c) => (mio = !!c["co-alquiler"]) };

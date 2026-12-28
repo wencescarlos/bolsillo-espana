@@ -23,6 +23,9 @@ Es una web estática, sin compilación. Lo que escribe cada persona no sale de s
 | `public/js/pagas.js` | Pagas extra, cálculo de la indemnización y el finiquito, y precio de la hora |
 | `public/js/pension.js` | Pensión de jubilación |
 | `public/js/ofertas.js` | Comparador de dos trabajos |
+| `public/js/autonomos.js` | Cuota, IRPF y lo que queda a un autónomo |
+| `public/js/compra.js` | Impuestos y gastos de comprar en cada comunidad |
+| `public/js/adelantar.js` | Adelantar hipoteca: menos años o menos cuota |
 | `public/js/comprar.js` | Comprar o alquilar una casa |
 | `public/js/privado.js` | Plan de pensiones privado: límites, IRPF y comparación con un fondo |
 | `public/js/simulador.js` | Simulador a futuro, con planes y escenarios |

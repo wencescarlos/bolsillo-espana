@@ -30,6 +30,9 @@ for (const [i, anio] of [[1, 2026], [2, 2027]])
 import { maximo, simularPlan } from "../public/js/privado.js";
 import { valorar, brutoIgual } from "../public/js/ofertas.js";
 import { comparar } from "../public/js/comprar.js";
+import { autonomo, facturarPara, sueldoIgual, tramo, TRAMOS } from "../public/js/autonomos.js";
+import { gastosCompra, impuesto, ITP } from "../public/js/compra.js";
+import { adelantar } from "../public/js/adelantar.js";
 
 test("de neto a bruto y vuelta", () => {
   for (const pagas of [12, 14])
@@ -311,4 +314,58 @@ test("comprar o alquilar", () => {
   const barato = comparar({ ...real, alquiler: 500 });
   assert.ok((barato.cruce ?? 99) > R.cruce);
   assert.ok((comparar({ ...real, gana: 6 }).cruce ?? 99) > R.cruce);
+});
+
+test("autónomos: cuota, gastos sin factura e IRPF", () => {
+  const perfil = { anio: 2026, pagas: 14, edad: 35, situacion: 3, hijos: 0, compartidos: true };
+  const Z = "Castilla - La Mancha";
+  assert.equal(TRAMOS.length, 15);
+  assert.equal(tramo(670), 0);
+  assert.equal(tramo(670.01), 1);
+  assert.equal(tramo(9000), 14);
+  const cuotas = (anio) => [0, 4, 14].map((i) => autonomo({ ingresos: ([600, 1400, 7000][i === 0 ? 0 : i === 4 ? 1 : 2] * 12) / 0.93, gastos: 0 }, { ...perfil, anio }, Z).cuotaMes);
+  assert.deepEqual(cuotas(2026), [205.88, 302.65, 607.35]);
+  assert.deepEqual(cuotas(2027).map((x) => Math.round(x * 100) / 100), [206.53, 303.61, 609.28]);
+  const A = autonomo({ ingresos: 36000, gastos: 6000 }, perfil, Z);
+  assert.equal(A.cuotaMes, 401.47);
+  const previo = 30000 - 401.47 * 12;
+  assert.ok(Math.abs(A.dificil - previo * 0.1) < 0.01);
+  assert.ok(Math.abs(A.base - previo * 0.9) < 0.01);
+  const irpf = escala(A.base) - escala(5550);
+  assert.ok(Math.abs(A.irpf - irpf) < 0.01);
+  assert.ok(Math.abs(A.limpio - (previo - irpf)) < 0.01);
+  assert.equal(autonomo({ ingresos: 60000, gastos: 0 }, perfil, Z).dificil, 3000);
+  assert.equal(autonomo({ ingresos: 60000, gastos: 0 }, { ...perfil, anio: 2027 }, Z).dificil, 2000);
+  assert.equal(autonomo({ ingresos: 60000, gastos: 0, empieza: true }, perfil, Z).cuotaMes, 88.64);
+  const b = sueldoIgual(A.limpio, perfil, Z);
+  const d = declaracion(b, perfil, Z).total;
+  assert.ok(Math.abs(nomina(b, perfil).bruto - nomina(b, perfil).ss - d - A.limpio) < 1);
+  const f = facturarPara(A.limpio, { gastos: 6000 }, perfil, Z);
+  assert.ok(Math.abs(f - 36000) <= 12);
+});
+
+test("impuestos al comprar", () => {
+  assert.equal(impuesto(ITP["Madrid, Comunidad de"], 200000), 12000);
+  assert.equal(impuesto(ITP["Cataluña"], 900000), 93000);
+  assert.equal(impuesto(ITP["Cataluña"], 800000), 82000);
+  assert.equal(impuesto(ITP["Asturias, Principado de"], 400000), 36000);
+  assert.equal(impuesto(ITP["Castilla y León"], 300000), 25000);
+  const nueva = gastosCompra({ precio: 250000, comunidad: "Madrid, Comunidad de", nueva: true });
+  assert.equal(nueva.tributos, 26875);
+  assert.ok(Math.abs(nueva.total - 29125) < 150);
+  assert.equal(gastosCompra({ precio: 100000, comunidad: "Ceuta", nueva: true }).tributos, 3000);
+  assert.equal(gastosCompra({ precio: 100000, comunidad: "Galicia", tipo: 3 }).tributos, 3000);
+});
+
+test("adelantar hipoteca", () => {
+  const R = adelantar({ debe: 100000, interes: 3, meses: 240, extra: 10000 });
+  assert.ok(Math.abs(R.cuota - cuota(100000, 3, 240)) < 1e-9);
+  assert.ok(R.porPlazo.ahorra > R.porCuota.ahorra && R.porCuota.ahorra > 0);
+  assert.ok(Math.abs(pendiente(90000, 3, R.porPlazo.meses, R.porPlazo.meses)) < 0.01);
+  assert.ok(Math.abs(cuota(90000, 3, R.porPlazo.meses) - R.cuota) < 0.001);
+  assert.ok(Math.abs(R.porCuota.ahorra - R.intereses * 0.1) < 0.01);
+  assert.ok(Math.abs(adelantar({ debe: 100000, interes: 3, meses: 240, extra: 10000, comision: 2 }).porPlazo.ahorra - R.porPlazo.ahorra + 200) < 1e-6);
+  const cero = adelantar({ debe: 100000, interes: 0, meses: 100, extra: 10000 });
+  assert.ok(Math.abs(cero.porPlazo.meses - 90) < 1e-9 && Math.abs(cero.porPlazo.ahorra) < 1e-6);
+  assert.equal(adelantar({ debe: 5000, interes: 3, meses: 24, extra: 10000 }).porPlazo.meses, 0);
 });

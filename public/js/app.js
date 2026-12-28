@@ -7,6 +7,9 @@ import { crearPension } from "./pension.js";
 import { crearPrivado } from "./privado.js";
 import { crearOfertas } from "./ofertas.js";
 import { crearComprar } from "./comprar.js";
+import { crearCompra } from "./compra.js";
+import { crearAdelantar } from "./adelantar.js";
+import { crearAutonomos } from "./autonomos.js";
 import { crearInforme } from "./informe.js";
 import { crearDespido } from "./despido.js";
 import { crearCarrera, pintarFlujo } from "./flujo.js";
@@ -317,7 +320,7 @@ function pintarHipoteca() {
     [variable ? `Interés: ${n2.format(eu)} + ${n2.format(propio)}` : "Interés", `${n2.format(tipo)} %`],
     ["Intereses en total", eur(r.intereses)],
     ["Con tu sueldo, préstamo al 35 %", eur(capitalMaximo(N.mes * 0.35, tipo, anios))],
-    ["Entrada y gastos habituales (30 %)", eur(precio * 0.3)],
+    ["Entrada del 20 % y gastos", eur(precio * (0.2 + compra.parte() / 100))],
   ];
   $("hipoteca-datos").innerHTML = datos.map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join("");
   if (falta) {
@@ -436,15 +439,15 @@ const ofertas = crearOfertas({
     return total(gastos()) + (c === mia ? 0 : total(cesta({ comunidad: c, casa: "alquiler" })) - total(cesta({ comunidad: mia, casa })));
   },
 });
-const comprar = crearComprar({
-  $,
-  numero,
-  hipoteca: () => {
-    const E = D.euribor?.mensual;
-    const propio = numero($("interes").value);
-    return { precio: numero($("precio").value), entrada: numero($("aporte").value), anios: Math.max(1, Math.min(40, +$("plazo").value || 30)), tipo: $("clase").value === "fija" ? propio : E ? E.at(-1)[1] + propio : null };
-  },
-});
+const hipoteca = () => {
+  const E = D.euribor?.mensual;
+  const propio = numero($("interes").value);
+  return { precio: numero($("precio").value), entrada: numero($("aporte").value), anios: Math.max(1, Math.min(40, +$("plazo").value || 30)), tipo: $("clase").value === "fija" ? propio : E ? E.at(-1)[1] + propio : null };
+};
+const compra = crearCompra({ $, numero, hipoteca, comunidad: () => $("comunidad").value, comunidades: COMUNIDADES });
+const comprar = crearComprar({ $, numero, hipoteca, gastos: compra.parte });
+const adelanto = crearAdelantar({ $, numero, hipoteca });
+const autonomos = crearAutonomos({ $, numero, sueldo: () => N, comunidad: () => $("comunidad").value });
 
 const sociedad = crearSociedad({
   $,
@@ -475,6 +478,8 @@ function recuperar() {
     privado.recuperar(s.campos);
     ofertas.recuperar(s.campos);
     comprar.recuperar(s.campos);
+    compra.recuperar(s.campos);
+    adelanto.recuperar(s.campos);
     proporcion = s.proporcion ?? 1;
     antesMio = s.antesMio ?? false;
     personasMias = s.personasMias ?? true;
@@ -504,7 +509,10 @@ function todo() {
   pintarEnergia();
   pintarPoder();
   pintarHipoteca();
+  compra.pintar();
   comprar.pintar();
+  adelanto.pintar();
+  autonomos.pintar();
   ofertas.pintar();
   sociedad.pintar();
   pintarTerritorio();

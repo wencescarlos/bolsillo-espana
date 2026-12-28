@@ -68,18 +68,24 @@ export function combinada(c, anio) {
   return cortes.map((h) => [h, tipo(ESTATAL, h) + tipo(a, h)]);
 }
 
-export function declaracion(bruto, perfil, c, menos = 0) {
+export function cuotas(base, perfil, c) {
   const tabla = autonomica(c, perfil.anio);
   if (!tabla) return null;
-  const p = pasos(bruto, perfil);
-  const base = Math.max(0, p.base + (p.base > 0 ? p.familia : 0) - menos);
-  const estatal = Math.max(0, escala(base, ESTATAL) - escala(p.minimo, ESTATAL));
+  const general = minimoPersonal(perfil);
+  const estatal = Math.max(0, escala(base, ESTATAL) - escala(general, ESTATAL));
   const minimo = minimoPersonal(perfil, MINIMOS[c]);
   const suya = Math.max(0, escala(base, tabla) - escala(minimo, tabla));
   const integra = estatal + suya;
   const porMinimo = escala(base, ESTATAL) + escala(base, tabla) - integra;
   const trasCiudad = esCiudad(c) ? integra * 0.4 : integra;
+  return { base, minimo: general, minimoAutonomico: minimo, estatal, autonomica: suya, porMinimo, ciudad: integra - trasCiudad, total: trasCiudad };
+}
+
+export function declaracion(bruto, perfil, c, menos = 0) {
+  const p = pasos(bruto, perfil);
+  const q = cuotas(Math.max(0, p.base + (p.base > 0 ? p.familia : 0) - menos), perfil, c);
+  if (!q) return null;
   const d = REGLAS[perfil.anio].deduccionRenta;
-  const deduccion = perfil.pension || bruto >= d.fin ? 0 : Math.min(trasCiudad, bruto <= d.hasta ? d.importe : d.importe - d.pendiente * (bruto - d.hasta));
-  return { base, minimo: p.minimo, minimoAutonomico: minimo, estatal, autonomica: suya, porMinimo, ciudad: integra - trasCiudad, deduccion, total: trasCiudad - deduccion };
+  const deduccion = perfil.pension || bruto >= d.fin ? 0 : Math.min(q.total, bruto <= d.hasta ? d.importe : d.importe - d.pendiente * (bruto - d.hasta));
+  return { ...q, deduccion, total: q.total - deduccion };
 }

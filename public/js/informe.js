@@ -27,6 +27,9 @@ const CAPITULOS = {
   despido: ["Despido y finiquito", (q) => [q.cabeza("despido"), q.svg("crece"), q.leyenda("crece"), q.sub("El cálculo, paso a paso"), q.lista("calculo"), q.nota("calculo-nota"), q.cabeza("cobro", 1), q.lista("finiquito"), q.sub("Según el motivo"), q.barras("motivos")], "despido"],
   hipoteca: ["Hipoteca", (q) => [q.cabeza("hipoteca"), q.datos("hipoteca-datos"), q.nota("revision")], "hipoteca"],
   comprar: ["Comprar o alquilar", (q) => [q.cabeza("comprar"), q.svg("co-grafica"), q.leyenda("co"), q.sub("Si compras"), q.lista("co-compra"), q.sub("Si alquilas"), q.lista("co-alquila"), q.nota("co-nota")], "comprar"],
+  compra: ["Gastos de compra", (q) => [q.cabeza("compra"), q.lista("gc-partes"), q.sub("Los impuestos en cada comunidad"), q.barras("gc-ranking", 2), q.nota("gc-nota")], "gastos-compra"],
+  adelantar: ["Adelantar hipoteca", (q) => [q.cabeza("adelantar"), q.tabla("ad-tabla"), q.svg("ad-grafica"), q.leyenda("ad"), q.nota("ad-nota")], "adelantar"],
+  autonomos: ["Autónomos", (q) => [q.cabeza("autonomos"), q.barra("au-barra"), q.lista("au-pasos"), q.sub("Lo que te rebaja el IRPF"), q.lista("au-rebajas"), q.sub("Si ingresaras más o menos"), q.barras("au-niveles", 2), q.nota("au-nota")], "autonomos"],
   ofertas: ["Comparar trabajos", (q) => [q.cabeza("ofertas"), q.tabla("of-tabla"), q.nota("of-igual")], "ofertas"],
 };
 

@@ -71,7 +71,7 @@
     <p class="legal">Cálculos orientativos, sin valor oficial. No sustituyen a tu nómina ni a un profesional. <a href="#aviso-legal">Aviso legal</a></p>
   </div>
 </header>
-<nav class="indice" aria-label="Secciones"><div class="ancho"><a href="#sueldo">Tu sueldo</a><a href="#ahorro">Ahorro</a><a href="#simulador">Tu futuro</a><a href="#pension">Pensión</a><a href="#plan-pensiones">Plan de pensiones</a><a href="#nomina">Nómina</a><a href="#compara">Compárate</a><a href="#extras">Pagas extra</a><a href="#despido">Despido</a><a href="#irpf">IRPF</a><a href="#estado">Impuestos</a><a href="#ofertas">Compara trabajos</a><a href="#territorio">Mapa</a><a href="#municipio">Tu municipio</a><a href="#vida">Cómo se vive</a><a href="#poblacion">Población</a><a href="#pais">España</a><a href="#gastos">Tu inflación</a><a href="#precios">Precios</a><a href="#energia">Energía</a><a href="#subida-alquiler">Alquiler</a><a href="#hipoteca">Hipoteca</a><a href="#comprar">Comprar o alquilar</a><a href="#informe">Informe PDF</a></div></nav>
+<nav class="indice" aria-label="Secciones"><div class="ancho"><a href="#sueldo">Tu sueldo</a><a href="#ahorro">Ahorro</a><a href="#simulador">Tu futuro</a><a href="#pension">Pensión</a><a href="#plan-pensiones">Plan de pensiones</a><a href="#nomina">Nómina</a><a href="#compara">Compárate</a><a href="#extras">Pagas extra</a><a href="#despido">Despido</a><a href="#irpf">IRPF</a><a href="#estado">Impuestos</a><a href="#ofertas">Compara trabajos</a><a href="#autonomos">Autónomos</a><a href="#territorio">Mapa</a><a href="#municipio">Tu municipio</a><a href="#vida">Cómo se vive</a><a href="#poblacion">Población</a><a href="#pais">España</a><a href="#gastos">Tu inflación</a><a href="#precios">Precios</a><a href="#energia">Energía</a><a href="#subida-alquiler">Alquiler</a><a href="#hipoteca">Hipoteca</a><a href="#gastos-compra">Gastos de compra</a><a href="#comprar">Comprar o alquilar</a><a href="#adelantar">Adelantar hipoteca</a><a href="#informe">Informe PDF</a></div></nav>
 <main>
   <section class="ancho" id="reparto">
     <h2>A dónde va cada euro</h2>
@@ -562,6 +562,35 @@
     </div>
   </section>
 
+  <section class="ancho" id="autonomos">
+    <h2 id="autonomos-titulo">Si eres autónomo</h2>
+    <p id="autonomos-texto" aria-live="polite"></p>
+    <div class="campos corta">
+      <label>Ingresas al mes, sin IVA<span class="euro"><input id="au-ingresos" inputmode="decimal" value="2.500" maxlength="9"><i>€</i></span></label>
+      <label>Gastos del trabajo al mes, sin IVA<span class="euro"><input id="au-gastos" inputmode="decimal" value="300" maxlength="9"><i>€</i></span></label>
+      <label>¿Empiezas ahora?<select id="au-empieza"><option value="no">No, ya llevo tiempo</option><option value="si">Sí, con tarifa plana</option></select></label>
+    </div>
+    <p class="aviso" id="au-foral" hidden>Navarra y el País Vasco tienen su propio IRPF. Aquí ves el cálculo del resto de España.</p>
+    <div id="au-datos">
+      <div class="barra baja" id="au-barra" role="img"></div>
+      <ul class="leyenda" id="au-barra-leyenda"></ul>
+      <div class="dos aparte">
+        <div><h3>De lo que ingresas a tu bolsillo</h3><ul class="lista partida" id="au-pasos"></ul></div>
+        <div><h3>Lo que te rebaja el IRPF</h3><ul class="lista partida" id="au-rebajas"></ul></div>
+        <div id="au-factura-caja"><h3>Una factura de 1.000&nbsp;€</h3><ul class="lista partida" id="au-factura"></ul></div>
+        <div id="au-niveles-caja"><h3>Si ingresaras más o menos</h3><p class="nota">Al mes, con la misma parte de gastos.</p><div id="au-niveles"></div></div>
+      </div>
+      <details class="tablas clara"><summary>Ver la cuota de cada tramo</summary><div class="tabla" id="au-tabla" tabindex="0" role="region" aria-label="Cuotas de autónomos por tramos"></div><p class="nota" id="au-tabla-nota"></p></details>
+      <h3 class="aparte">Antes de decidir</h3>
+      <ul class="reglas">
+        <li><b>La tarifa plana dura 12 meses,</b> y otros 12 si ganas menos del salario mínimo. No puedes haber sido autónomo en los dos años anteriores, o tres si ya la tuviste.</li>
+        <li><b>La cuota se ajusta después.</b> Pagas según lo que crees que vas a ganar, y al año siguiente la Seguridad Social te devuelve o te cobra la diferencia.</li>
+        <li><b>No tienes pagas extra ni vacaciones pagadas,</b> y si dejas de trabajar no hay indemnización. Tenlo en cuenta al comparar con un sueldo.</li>
+      </ul>
+      <p class="nota" id="au-nota">Vale para autónomos en estimación directa simplificada, sin otros ingresos y con la cuota mínima de su tramo. No sirve para módulos, sociedades ni quien trabaja para un solo cliente como dependiente. El 20&nbsp;% por empezar no se aplica si más de la mitad de tus ingresos vienen de tu empresa anterior. Las cuotas de 2027 son las del Real Decreto-ley 46/2026 y los gastos sin factura, los del 43/2026. En Ceuta esos gastos pueden ser mayores. Es una estimación y no sustituye a un gestor.</p>
+    </div>
+  </section>
+
   <section class="ancho" id="derechos">
     <h2>Lo que te cubre lo que cotizas</h2>
     <p>Importes brutos aproximados con tu sueldo actual a jornada completa. Para cobrarlos hay que cumplir los requisitos de cada ayuda.</p>
@@ -719,6 +748,24 @@
     <p class="nota">Es una estimación, no una oferta. Las condiciones reales las pone cada banco y pueden incluir comisiones, seguros y otros gastos.</p>
   </section>
 
+  <section class="ancho" id="gastos-compra">
+    <h2 id="compra-titulo">Lo que cuesta comprar</h2>
+    <p id="compra-texto" aria-live="polite"></p>
+    <div class="campos corta">
+      <label>Dónde está la casa<select id="gc-comunidad"></select></label>
+      <label>La casa es<select id="gc-clase"><option value="usada">De segunda mano</option><option value="nueva">Nueva</option></select></label>
+      <label><span id="gc-tipo-rotulo">Impuesto de transmisiones</span><span class="euro"><input id="gc-tipo" inputmode="decimal" value="" maxlength="5"><i>%</i></span></label>
+    </div>
+    <p class="aviso" id="gc-aviso" hidden>En Ceuta y Melilla la casa nueva paga otro impuesto, el IPSI, que no está en este cálculo. Ves el de segunda mano.</p>
+    <div id="gc-datos">
+      <div class="dos aparte">
+        <div><h3>Lo que pagarías</h3><ul class="lista partida" id="gc-partes"></ul></div>
+        <div><h3 id="gc-ranking-titulo"></h3><div id="gc-ranking"></div></div>
+      </div>
+      <p class="nota" id="gc-nota">Son los tipos generales de 2026. Muchas comunidades cobran menos a jóvenes, familias numerosas, personas con discapacidad o en pueblos pequeños: si te toca, cambia el porcentaje. El impuesto se paga sobre el valor de referencia del Catastro si es mayor que el precio. Notaría, registro, gestoría y tasación son aproximados. Los gastos de la escritura de la hipoteca los paga el banco.</p>
+    </div>
+  </section>
+
   <section class="ancho" id="comprar">
     <h2 id="comprar-titulo">¿Comprar o alquilar?</h2>
     <p id="comprar-texto" aria-live="polite"></p>
@@ -737,7 +784,27 @@
         <div><h3>Si compras</h3><ul class="lista partida" id="co-compra"></ul></div>
         <div><h3>Si alquilas</h3><ul class="lista partida" id="co-alquila"></ul></div>
       </div>
-      <p class="nota" id="co-nota">El precio, la entrada, los años y el interés son los de la hipoteca de arriba. El alquiler es un ejemplo, un 5&nbsp;% del precio al año: pon el de tu zona, porque cambia mucho el resultado. Comprar cuesta un 10&nbsp;% más en impuestos y gastos, que varían según la comunidad, y los gastos de cada año son un porcentaje del precio de la casa. Si vendes para comprar otra vivienda habitual, o tienes 65 años o más, no pagarías IRPF por la ganancia. Si la hipoteca es variable, supone que el euríbor no cambia. Los importes son los de cada año, sin descontar la subida de los precios. Es una cuenta con supuestos, no una recomendación.</p>
+      <p class="nota" id="co-nota">El precio, la entrada, los años y el interés son los de la hipoteca de arriba. El alquiler es un ejemplo, un 5&nbsp;% del precio al año: pon el de tu zona, porque cambia mucho el resultado. Los gastos de comprar son los del apartado anterior, y los gastos de cada año son un porcentaje del precio de la casa. Si vendes para comprar otra vivienda habitual, o tienes 65 años o más, no pagarías IRPF por la ganancia. Si la hipoteca es variable, supone que el euríbor no cambia. Los importes son los de cada año, sin descontar la subida de los precios. Es una cuenta con supuestos, no una recomendación.</p>
+    </div>
+  </section>
+
+  <section class="ancho" id="adelantar">
+    <h2 id="adelantar-titulo">Adelantar hipoteca</h2>
+    <p id="adelantar-texto" aria-live="polite"></p>
+    <div class="campos corta">
+      <label>Te queda por pagar<span class="euro"><input id="ad-debe" inputmode="decimal" value="" maxlength="11"><i>€</i></span></label>
+      <label>Años que te quedan<input id="ad-anios" inputmode="decimal" value="" maxlength="4"></label>
+      <label>Interés<span class="euro"><input id="ad-interes" inputmode="decimal" value="" maxlength="5"><i>%</i></span></label>
+      <label>Quieres adelantar<span class="euro"><input id="ad-extra" inputmode="decimal" value="10.000" maxlength="11"><i>€</i></span></label>
+      <label>Comisión del banco<span class="euro"><input id="ad-comision" inputmode="decimal" value="0" maxlength="5"><i>%</i></span></label>
+    </div>
+    <div id="ad-datos">
+      <div class="tabla" id="ad-tabla" tabindex="0" role="region" aria-label="Menos años o menos cuota"></div>
+      <h3 class="aparte">Lo que irías debiendo</h3>
+      <svg id="ad-grafica" class="grafica alta" role="img"></svg>
+      <ul class="leyenda corta" id="ad-leyenda"><li><i style="background:#7d979f"></i>Sin adelantar</li><li><i style="background:#2f6f9f"></i>Menos cuota</li><li><i style="background:#f47b20"></i>Menos años</li></ul>
+      <ul class="reglas" id="ad-claves"></ul>
+      <p class="nota" id="ad-nota">Empieza con los datos de la hipoteca de arriba: pon los de la tuya. La comisión está en tu contrato. En las hipotecas firmadas desde junio de 2019, la ley pone un tope: en las variables, un 0,25&nbsp;% los tres primeros años o un 0,15&nbsp;% los cinco primeros, y después nada. En las fijas, un 2&nbsp;% los diez primeros años y un 1,5&nbsp;% después. Supone que el interés no cambia.</p>
     </div>
   </section>
 
@@ -750,7 +817,7 @@
     </fieldset>
     <fieldset id="informe-elige" hidden><legend>Qué incluye</legend>
       <div class="partes" id="informe-partes"></div>
-      <p class="nota">Pensión, plan de pensiones, pagas extra, despido, comparar trabajos, hipoteca y comprar o alquilar empiezan con datos de ejemplo. Pon los tuyos en su apartado y se añaden solos. Tu municipio sale si lo has buscado.</p>
+      <p class="nota">Muchos apartados, como la pensión, el despido, los autónomos o la hipoteca, empiezan con datos de ejemplo. Pon los tuyos en su apartado y se añaden solos. Tu municipio sale si lo has buscado.</p>
     </fieldset>
     <button type="button" class="accion clara" id="informe-crear">Crear PDF</button>
     <p id="informe-estado" aria-live="polite"></p>
