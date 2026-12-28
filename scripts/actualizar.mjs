@@ -395,10 +395,29 @@ async function butano() {
   return { revisado, precios };
 }
 
+async function gasto() {
+  const claves = { total: "TOTAL", administracion: "GF01", deuda: "GF0107", defensa: "GF02", seguridad: "GF03", economia: "GF04", ambiente: "GF05", vivienda: "GF06", sanidad: "GF07", cultura: "GF08", educacion: "GF09", social: "GF10", mayores: "GF1002", viudedad: "GF1003", paro: "GF1005", enfermedad: "GF1001", familia: "GF1004" };
+  const salida = {};
+  let anio;
+  for (const [k, c] of Object.entries(claves)) {
+    const d = await pedir(`https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/gov_10a_exp?unit=MIO_EUR&sector=S13&na_item=TE&cofog99=${c}&geo=ES&lastTimePeriod=4&format=JSON`);
+    exigir(d.size.slice(0, -1).every((x) => x === 1), `Gasto ${k}: varias series`);
+    const serie = Object.keys(d.dimension.time.category.index).map((t, i) => [t, d.value[i]]).filter(([, v]) => v != null);
+    exigir(serie.length, `Gasto ${k}: sin datos`);
+    anio ??= serie.at(-1)[0];
+    const v = serie.find(([t]) => t === anio);
+    exigir(v, `Gasto ${k}: falta ${anio}`);
+    salida[k] = v[1];
+  }
+  const suma = ["administracion", "defensa", "seguridad", "economia", "ambiente", "vivienda", "sanidad", "cultura", "educacion", "social"].reduce((a, k) => a + salida[k], 0);
+  exigir(Math.abs(suma / salida.total - 1) < 0.01, `Gasto: las partes suman ${suma} y el total es ${salida.total}`);
+  return { anio, millones: salida };
+}
+
 await mkdir(CARPETA, { recursive: true });
 const estado = await leer("estado.json", {});
 let fallos = 0;
-for (const [nombre, fuente] of Object.entries({ ipc, vivienda, euribor, luz, carburantes, butano, provincias, pais, europa })) {
+for (const [nombre, fuente] of Object.entries({ ipc, vivienda, euribor, luz, carburantes, butano, provincias, pais, europa, gasto })) {
   try {
     await guardar(`${nombre}.json`, await fuente());
     estado[nombre] = { leido: fechaMadrid(HOY) };
@@ -410,4 +429,4 @@ for (const [nombre, fuente] of Object.entries({ ipc, vivienda, euribor, luz, car
   }
 }
 await guardar("estado.json", estado);
-if (fallos === 9) process.exit(1);
+if (fallos === 10) process.exit(1);
