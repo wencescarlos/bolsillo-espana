@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { nomina, retencion, brutoDesdeNeto } from "../public/js/fiscal.js";
+import { nomina, retencion, recibo, brutoDesdePaga } from "../public/js/fiscal.js";
+import { declaracion, AUTONOMICAS } from "../public/js/renta.js";
 import { cuota, pendiente, capitalMaximo } from "../public/js/hipoteca.js";
 
 const TABLA = [
@@ -20,10 +21,39 @@ for (const [i, anio] of [[1, 2026], [2, 2027]])
   });
 
 test("de neto a bruto y vuelta", () => {
-  for (const b of [17500, 22000, 30000, 48000, 90000]) {
-    const n = nomina(b, perfil(2027)).neto;
-    assert.ok(Math.abs(nomina(brutoDesdeNeto(n, perfil(2027)), perfil(2027)).neto - n) < 6, `${b}`);
+  for (const pagas of [12, 14])
+    for (const b of [17500, 22000, 30000, 48000, 90000]) {
+      const p = { ...perfil(2027), pagas };
+      const n = nomina(b, p).paga;
+      assert.ok(Math.abs(nomina(brutoDesdePaga(n, p), p).paga - n) < 0.6, `${b}`);
+    }
+});
+
+test("los recibos de los meses suman el neto del año", () => {
+  for (const pagas of [12, 14])
+    for (const b of [17500, 26000, 48000, 90000, 200000]) {
+      const p = { ...perfil(2026), pagas };
+      const total = recibo(b, p).neto * 12 + (pagas > 12 ? recibo(b, p, true).neto * 2 : 0);
+      assert.ok(Math.abs(total - nomina(b, p).neto) < 1, `${b}: ${total}`);
+    }
+});
+
+test("la declaración con la escala del Estado coincide con la retención", () => {
+  for (const b of [25000, 40000, 60000]) {
+    const p = perfil(2026);
+    assert.ok(Math.abs(declaracion(b, p, "Castilla - La Mancha").total - nomina(b, p).irpf) < b * 0.0002, `${b}`);
   }
+});
+
+test("las escalas autonómicas suben siempre", () => {
+  assert.equal(Object.keys(AUTONOMICAS).length, 17);
+  for (const [c, t] of Object.entries(AUTONOMICAS))
+    for (let i = 1; i < t.length; i++) assert.ok(t[i][0] > t[i - 1][0] && t[i][1] > t[i - 1][1], c);
+});
+
+test("Ceuta y Melilla retienen un 60 % menos", () => {
+  const p = perfil(2026);
+  assert.ok(Math.abs(retencion(30000, { ...p, ceutaMelilla: true }).tipo - retencion(30000, p).tipo * 0.4) < 0.011);
 });
 
 test("hipoteca", () => {

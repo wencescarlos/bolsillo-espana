@@ -5,6 +5,7 @@ export const REGLAS = {
     empresa: { comunes: 23.6, desempleo: 5.5, desempleoTemporal: 6.7, formacion: 0.6, fogasa: 0.2, mei: 0.75 },
     solidaridad: [1.15, 1.25, 1.46],
     deduccion: null,
+    deduccionRenta: { hasta: 17094, fin: 20048.45, importe: 590.89, pendiente: 0.2 },
     smi: 17094,
   },
   2027: {
@@ -13,11 +14,12 @@ export const REGLAS = {
     empresa: { comunes: 23.6, desempleo: 5.5, desempleoTemporal: 6.7, formacion: 0.6, fogasa: 0.2, mei: 0.83 },
     solidaridad: [1.38, 1.5, 1.75],
     deduccion: { hasta: 18004, fin: 23171.89, importe: 1033.58, pendiente: 0.2 },
+    deduccionRenta: { hasta: 18004, fin: 23171.89, importe: 1033.58, pendiente: 0.2 },
     smi: 18004,
   },
 };
 
-const ESCALA = [
+export const ESCALA = [
   [12450, 0.19],
   [20200, 0.24],
   [35200, 0.3],
@@ -30,16 +32,15 @@ const EXENTO = {
   2: [17197, 18130, 19262],
   3: [15876, 16342, 16867],
 };
-const HIJOS = [2400, 2700, 4000, 4500];
 const PARTE_TRABAJADOR = 4.7 / 28.3;
 
 const redondear = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 const truncar = (n) => Math.floor(n * 100 + 1e-9) / 100;
 
-export function escala(base) {
+export function escala(base, tabla = ESCALA) {
   let cuota = 0;
   let desde = 0;
-  for (const [hasta, tipo] of ESCALA) {
+  for (const [hasta, tipo] of tabla) {
     if (base <= desde) break;
     cuota += (Math.min(base, hasta) - desde) * tipo;
     desde = hasta;
@@ -74,48 +75,96 @@ function reduccionTrabajo(rnt) {
   return 0;
 }
 
-export function minimoPersonal({ edad = 35, hijos = 0, hijosMenores3 = 0, compartidos = true, discapacidad = 0 }) {
+const MINIMO = { base: 5550, m65: 1150, m75: 1400, hijos: [2400, 2700, 4000, 4500], bebe: 2800, d33: 3000, d65: 12000 };
+
+export function minimoPersonal({ edad = 35, hijos = 0, hijosMenores3 = 0, compartidos = true, discapacidad = 0 }, t = MINIMO) {
   const parte = compartidos ? 0.5 : 1;
-  let m = 5550 + (edad >= 65 ? 1150 : 0) + (edad >= 75 ? 1400 : 0);
-  for (let i = 0; i < hijos; i++) m += HIJOS[Math.min(i, 3)] * parte;
-  m += Math.min(hijosMenores3, hijos) * 2800 * parte;
-  if (discapacidad >= 65) m += 12000;
-  else if (discapacidad >= 33) m += 3000;
+  let m = t.base + (edad >= 65 ? t.m65 : 0) + (edad >= 75 ? t.m75 : 0);
+  for (let i = 0; i < hijos; i++) m += t.hijos[Math.min(i, 3)] * parte;
+  m += Math.min(hijosMenores3, hijos) * t.bebe * parte;
+  if (discapacidad >= 65) m += t.d65;
+  else if (discapacidad >= 33) m += t.d33;
   return m;
 }
 
-export function retencion(bruto, perfil) {
-  const { anio, situacion = 3, hijos = 0, discapacidad = 0, temporal = false } = perfil;
-  if (!(bruto > 0)) return { tipo: 0, importe: 0 };
+function deduccionBaja(d, bruto) {
+  if (!d || bruto >= d.fin) return 0;
+  return bruto <= d.hasta ? d.importe : d.importe - d.pendiente * (bruto - d.hasta);
+}
+
+export function pasos(bruto, perfil) {
+  const { anio, situacion = 3, hijos = 0, discapacidad = 0, temporal = false, ceutaMelilla = false } = perfil;
   const r = REGLAS[anio];
   const limite = EXENTO[situacion][Math.min(hijos, 2)];
-  const minimo = temporal ? 2 : 0;
-  const sinRetener = { tipo: minimo, importe: redondear((bruto * minimo) / 100) };
-  if (bruto <= limite) return sinRetener;
-  const rnt = Math.max(0, bruto - cotizacion(bruto, perfil).trabajador);
+  const ss = cotizacion(bruto, perfil).trabajador;
+  const rnt = Math.max(0, bruto - ss);
   const gastos = 2000 + (discapacidad >= 65 ? 7750 : discapacidad >= 33 ? 3500 : 0);
-  const base = Math.max(0, rnt - gastos - reduccionTrabajo(rnt) - (hijos > 2 ? 600 : 0));
-  let cuota = Math.max(0, escala(base) - escala(minimoPersonal(perfil)));
-  const d = r.deduccion;
-  if (d && bruto < d.fin) cuota = Math.max(0, cuota - (bruto <= d.hasta ? d.importe : d.importe - d.pendiente * (bruto - d.hasta)));
-  if (bruto <= 35200) cuota = Math.min(cuota, 0.43 * (bruto - limite));
-  const tipo = Math.max(minimo, truncar((cuota / bruto) * 100));
-  return { tipo, importe: redondear((bruto * tipo) / 100) };
+  const reduccion = reduccionTrabajo(rnt);
+  const familia = hijos > 2 ? 600 : 0;
+  const base = Math.max(0, rnt - gastos - reduccion - familia);
+  const minimo = minimoPersonal(perfil);
+  const integra = escala(base);
+  const porMinimo = Math.min(integra, escala(minimo));
+  let cuota = integra - porMinimo;
+  const deduccion = Math.min(cuota, deduccionBaja(r.deduccion, bruto));
+  cuota -= deduccion;
+  const tope = bruto <= 35200 ? Math.max(0, 0.43 * (bruto - limite)) : Infinity;
+  const recorte = Math.max(0, cuota - tope);
+  cuota -= recorte;
+  const exento = bruto <= limite;
+  if (exento) cuota = 0;
+  const suelo = temporal ? 2 : 0;
+  let tipo = bruto > 0 ? Math.max(suelo, truncar((cuota / bruto) * 100)) : 0;
+  if (ceutaMelilla) tipo = truncar(tipo * 0.4);
+  return { ss, rnt, gastos, reduccion, familia, base, minimo, integra, porMinimo, deduccion, recorte, exento, limite, cuota, tipo, importe: redondear((bruto * tipo) / 100) };
+}
+
+export function retencion(bruto, perfil) {
+  if (!(bruto > 0)) return { tipo: 0, importe: 0 };
+  const { tipo, importe } = pasos(bruto, perfil);
+  return { tipo, importe };
+}
+
+const LINEAS = ["comunes", "mei", "desempleo", "formacion", "fogasa"];
+
+export function recibo(bruto, perfil, extra = false) {
+  const r = REGLAS[perfil.anio];
+  const salario = redondear(bruto / perfil.pagas);
+  const { tipo } = retencion(bruto, perfil);
+  const irpf = redondear((salario * tipo) / 100);
+  if (extra) return { salario, base: 0, exceso: 0, trabajador: [], empresa: [], tipo, irpf, ss: 0, cuotaEmpresa: 0, neto: redondear(salario - irpf) };
+  const base = Math.min(bruto / 12, r.baseMaxima);
+  const exceso = Math.max(0, bruto / 12 - r.baseMaxima);
+  const lista = (t) =>
+    LINEAS.filter((k) => t[k] != null).map((k) => {
+      const p = k === "desempleo" && perfil.temporal ? t.desempleoTemporal : t[k];
+      return { k, tipo: p, importe: redondear((base * p) / 100) };
+    });
+  const trabajador = lista(r.tipos);
+  const empresa = lista(r.empresa);
+  if (exceso > 0) {
+    const extraMes = solidaridad(exceso * 12, r) / 12;
+    trabajador.push({ k: "solidaridad", tipo: null, importe: redondear(extraMes * PARTE_TRABAJADOR) });
+    empresa.push({ k: "solidaridad", tipo: null, importe: redondear(extraMes * (1 - PARTE_TRABAJADOR)) });
+  }
+  const suma = (l) => redondear(l.reduce((a, x) => a + x.importe, 0));
+  const ss = suma(trabajador);
+  return { salario, base, exceso, trabajador, empresa, tipo, irpf, ss, cuotaEmpresa: suma(empresa), neto: redondear(salario - ss - irpf) };
 }
 
 export function nomina(bruto, perfil) {
   const ss = cotizacion(bruto, perfil);
   const irpf = retencion(bruto, perfil);
   const neto = redondear(bruto - ss.trabajador - irpf.importe);
-  return { bruto, ss: ss.trabajador, empresa: ss.empresa, tipo: irpf.tipo, irpf: irpf.importe, neto, mes: neto / 12, paga: neto / perfil.pagas };
+  return { bruto, ss: ss.trabajador, empresa: ss.empresa, tipo: irpf.tipo, irpf: irpf.importe, neto, mes: neto / 12, paga: recibo(bruto, perfil).neto, extra: perfil.pagas > 12 ? recibo(bruto, perfil, true).neto : 0 };
 }
 
-export function brutoDesdeNeto(netoAnual, perfil) {
-  let a = netoAnual;
-  let b = netoAnual * 2.2 + 1000;
+export function brutoDesdePaga(paga, perfil) {
+  let a = 0;
+  let b = paga * perfil.pagas * 2.5 + 1000;
   for (let i = 0; i < 60; i++) {
     const m = (a + b) / 2;
-    if (nomina(m, perfil).neto < netoAnual) a = m;
+    if (nomina(m, perfil).paga < paga) a = m;
     else b = m;
   }
   return Math.round(b);

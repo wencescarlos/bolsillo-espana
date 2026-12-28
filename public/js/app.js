@@ -1,4 +1,6 @@
-import { REGLAS, nomina, brutoDesdeNeto } from "./fiscal.js";
+import { REGLAS, nomina, brutoDesdePaga } from "./fiscal.js";
+import { declaracion, esCiudad } from "./renta.js";
+import { crearNomina } from "./nomina.js";
 import { resumen, capitalMaximo, cuota, pendiente } from "./hipoteca.js";
 import { lineas, horas } from "./graficas.js";
 import { crearTerritorio } from "./territorio.js";
@@ -35,8 +37,8 @@ const COMUNIDADES = {
 const AVISOS = {
   "Navarra, Comunidad Foral de": "Navarra tiene su propio IRPF. Aquí ves el cálculo del resto de España, así que tu nómina será distinta.",
   "País Vasco": "El País Vasco tiene su propio IRPF. Aquí ves el cálculo del resto de España, así que tu nómina será distinta.",
-  "Ceuta": "En Ceuta la retención se reduce mucho si vives y trabajas allí. Ese descuento no está aplicado: tu neto real será más alto.",
-  "Melilla": "En Melilla la retención se reduce mucho si vives y trabajas allí. Ese descuento no está aplicado: tu neto real será más alto.",
+  "Ceuta": "Incluye la rebaja del 60 % en la retención, que se aplica si vives y trabajas en Ceuta.",
+  "Melilla": "Incluye la rebaja del 60 % en la retención, que se aplica si vives y trabajas en Melilla.",
 };
 const GASTOS = [
   ["casa", "Alquiler", 700, "alquiler", "#2f6f9f"],
@@ -97,6 +99,7 @@ const perfil = () => ({
   compartidos: $("compartidos").value === "si",
   discapacidad: +$("discapacidad").value,
   temporal: $("contrato").value === "temporal",
+  ceutaMelilla: esCiudad($("comunidad").value),
 });
 
 let N = null;
@@ -106,12 +109,12 @@ function calcularSueldo() {
   if (p.situacion === 1 && !p.hijos) p.situacion = 3;
   const c = Math.min(numero($("cantidad").value), 5e6);
   const neto = radio("modo") === "neto";
-  const bruto = neto ? brutoDesdeNeto(c * p.pagas, p) : c;
+  const bruto = neto ? brutoDesdePaga(c, p) : c;
   N = { ...nomina(bruto, p), perfil: p };
   const sube = nomina(bruto + 1000, p).neto - N.neto;
-  $("rotulo").textContent = neto ? "Lo que te llega en cada paga" : "Sueldo bruto al año";
+  $("rotulo").textContent = neto ? "Lo que te llega en un mes normal" : "Sueldo bruto al año";
   $("paga").textContent = neto ? eur(bruto) : eur2(N.paga);
-  $("paga-texto").textContent = neto ? `brutos al año, unos ${eur(bruto / p.pagas)} en cada una de las ${p.pagas} pagas` : `netos en cada una de las ${p.pagas} pagas`;
+  $("paga-texto").textContent = neto ? `brutos al año, unos ${eur(bruto / p.pagas)} en cada una de las ${p.pagas} pagas` : p.pagas > 12 ? `netos al mes, y ${eur2(N.extra)} en cada una de las dos pagas extra` : "netos al mes";
   const datos = [
     ["Neto al año", eur(N.neto)],
     ["Retención de IRPF", `${n2.format(N.tipo)} %`],
@@ -305,6 +308,7 @@ function pintarFuentes() {
     ["provincias", "Paro, PIB, población, sueldos, hipotecas y turismo", "INE", "https://www.ine.es/dyngs/INEbase/listaoperaciones.htm", D.provincias && `paro, ${D.provincias.paro.cuando.replace(" T", ", trimestre ")}`],
     ["provincias", "Precio de la vivienda y del alquiler por provincia", "Ministerio de Vivienda y Agenda Urbana", "https://www.mivau.gob.es/vivienda", D.provincias && `${D.provincias.vivienda.cuando.replace("-T", ", trimestre ")} y alquiler de ${D.provincias.alquiler.cuando}`],
     ["europa", "Comparación con la Unión Europea", "Eurostat", "https://ec.europa.eu/eurostat/data/database", D.europa && mesLargo(D.europa.precios.es.at(-1)[0])],
+    ["gasto", "Gasto público por funciones", "Eurostat", "https://ec.europa.eu/eurostat/databrowser/view/gov_10a_exp/default/table", D.gasto && `año ${D.gasto.anio}`],
     ["euribor", "Euríbor a un año", "Banco de España", "https://www.bde.es/webbe/es/estadisticas/", D.euribor && mesLargo(D.euribor.mensual.at(-1)[0])],
     ["luz", "Precio de la luz (PVPC)", "Red Eléctrica", "https://www.ree.es/es/datos/apidatos", D.luz && diaLargo(D.luz.dia)],
     ["butano", "Bombona de butano", "BOE", D.butano ? `https://www.boe.es/buscar/doc.php?id=${D.butano.precios.at(-1).boe}` : "https://www.boe.es", D.butano && diaLargo(D.butano.precios.at(-1).publicado)],
@@ -320,6 +324,7 @@ const pintarTerritorio = crearTerritorio({
   $,
   D,
   sueldo: () => N?.mes ?? 0,
+  impuesto: (c) => (N?.bruto ? declaracion(N.bruto, N.perfil, c)?.total : null),
   credito: () => {
     const v = $("clase").value === "variable";
     const eu = D.euribor?.mensual.at(-1)[1];
@@ -327,6 +332,7 @@ const pintarTerritorio = crearTerritorio({
   },
 });
 const pintarPais = crearPais({ $, D });
+const pintarNomina = crearNomina({ $, D, sueldo: () => N, gastos, comunidad: () => $("comunidad").value, nombres: COMUNIDADES });
 
 function guardar() {
   try {
@@ -354,6 +360,7 @@ function recuperar() {
 function todo() {
   calcularSueldo();
   pintarReparto();
+  pintarNomina();
   pintarInflacion();
   pintarPrecios();
   pintarEnergia();
@@ -404,7 +411,7 @@ addEventListener("resize", () => {
 
 todo();
 await Promise.all(
-  ["ipc", "vivienda", "euribor", "luz", "butano", "carburantes", "provincias", "pais", "europa", "estado"].map(async (k) => {
+  ["ipc", "vivienda", "euribor", "luz", "butano", "carburantes", "provincias", "pais", "europa", "gasto", "estado"].map(async (k) => {
     try {
       const r = await fetch(`datos/${k}.json`);
       if (r.ok) D[k] = await r.json();

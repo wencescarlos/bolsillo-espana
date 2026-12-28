@@ -156,9 +156,45 @@ section,form{scroll-margin-top:50px}
 .indicadores svg{width:100%;height:34px;color:var(--butano)}
 .indicadores small{font-size:14px;color:var(--gris)}
 .indicadores button[aria-pressed=true] small{color:#c3d3d6}
+.recibo{background:#fff;border:2px solid var(--linea);border-radius:14px;padding:20px}
+.recibo h3{margin:26px 0 6px}
+.recibo h3:first-child{margin-top:0}
+.recibo>p{margin:0 0 6px;font-size:16px;color:var(--gris)}
+.recibo details{border-bottom:1px solid var(--linea)}
+.recibo summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 0;list-style:none}
+.recibo summary::-webkit-details-marker{display:none}
+.recibo summary span{font-weight:560}
+.recibo small{display:block;font-size:15px;font-weight:400;color:var(--gris)}
+.recibo details p{margin:0;padding:0 0 13px;font-size:16px;color:var(--gris)}
+.total{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:space-between;align-items:baseline;background:var(--petroleo);color:#fff;border-radius:10px;padding:14px 16px;margin-top:14px;font-weight:600}
+.total b{font-size:27px;font-weight:760;letter-spacing:-.02em}
+.total.menor{background:#e1e9e7;color:var(--tinta)}
+.total.menor b{font-size:20px}
+main>.ancho .fichas button{border-color:#8fa3a8}
+main>.ancho .fichas button[aria-pressed=true]{background:var(--petroleo);color:#fff;border-color:var(--petroleo)}
+.leyenda.corta{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:10px}
+.leyenda.corta li{grid-template-columns:14px auto}
+.aparte{margin-top:46px}
+.grafica.alta{height:320px;margin-top:22px}
+.oscura .nota{color:#c3d3d6}
+.lista .suma{font-weight:720}
+.lista .suma b{color:#fff}
+.columnas{columns:2;column-gap:56px;margin-top:14px}
+.columnas .mas{break-inside:avoid}
+.oscura .mas{border-color:#3d606b}
+.oscura .mas span{background:#1c4450}
+.mas.tuya{font-weight:720}
+.oscura .mas.tuya span i{background:var(--menta)}
+.mando{display:grid;gap:6px;margin-top:20px;max-width:560px}
+.mando input{padding:0;border:0;background:none;accent-color:var(--butano-texto);min-height:44px}
+.barra.baja{height:64px}
+tbody th{font-weight:450}
+.cubre{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:0 48px;margin-top:22px}
+.cubre .precio:first-child{padding-top:16px}
+.cubre .precio b{font-size:30px}
 footer{background:var(--petroleo);color:#fff;padding:26px 0 34px}
 footer p{margin:0}
 [hidden]{display:none!important}
 @media(max-width:860px){.lienzo{grid-template-columns:1fr}.lados{grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}}
-@media(max-width:640px){#mapa{width:calc(100% + 24px);margin-inline:-12px}#mapa text{font-size:34px}.indicadores{grid-template-columns:1fr 1fr}.indicadores b{font-size:23px}.indicadores button{padding:11px 12px}.provincia{margin-inline:-10px;padding:18px 12px}.provincia table{font-size:15px}.provincia td{white-space:normal}.provincia th,.provincia td{padding-inline:5px;overflow-wrap:anywhere}section{padding-block:48px}.resultado{grid-template-columns:1fr}.tira span{padding:0 13px}}
+@media(max-width:640px){.columnas{columns:1}.recibo{margin-inline:-8px;padding:18px 14px}.total b{font-size:25px}#tabla-tramos table,#tabla-anios table{font-size:15px}#tabla-tramos th,#tabla-tramos td,#tabla-anios th,#tabla-anios td{padding-right:5px}#mapa{width:calc(100% + 24px);margin-inline:-12px}#mapa text{font-size:34px}.indicadores{grid-template-columns:1fr 1fr}.indicadores b{font-size:23px}.indicadores button{padding:11px 12px}.provincia{margin-inline:-10px;padding:18px 12px}.provincia table{font-size:15px}.provincia td{white-space:normal}.provincia th,.provincia td{padding-inline:5px;overflow-wrap:anywhere}section{padding-block:48px}.resultado{grid-template-columns:1fr}.tira span{padding:0 13px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}

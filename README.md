@@ -10,6 +10,8 @@ Es una web estática, sin compilación. Lo que escribe cada persona no sale de s
 | --- | --- |
 | `public/index.html`, `public/css/estilo.css` | Página y diseño |
 | `public/js/fiscal.js` | Seguridad Social y retención de IRPF, por año |
+| `public/js/renta.js` | Escalas y mínimos del IRPF de cada comunidad, y estimación de la declaración |
+| `public/js/nomina.js` | Nómina, tramos, impuestos, subida de sueldo y prestaciones |
 | `public/js/hipoteca.js` | Cuota, intereses y capital pendiente |
 | `public/js/mapa.js`, `public/js/territorio.js` | Contornos y datos de las 50 provincias, Ceuta y Melilla |
 | `public/js/pais.js` | Indicadores de España y comparación con la Unión Europea |
@@ -27,7 +29,7 @@ Es una web estática, sin compilación. Lo que escribe cada persona no sale de s
 | Precios (IPC) por producto y comunidad | INE, tablas 76125, 76128 y 76136 |
 | Precio de la vivienda (IPV) | INE, tabla 80270 |
 | Paro, actividad, PIB, población, sueldos, compraventas, hipotecas y turismo | INE |
-| España y la Unión Europea | Eurostat |
+| España y la Unión Europea, y gasto público por funciones | Eurostat |
 | Euríbor a un año | Banco de España, serie D_1NBAF472 |
 | Luz por horas (PVPC) | Red Eléctrica |
 | Bombona de butano | BOE |
@@ -43,7 +45,9 @@ El Ministerio de Vivienda publica el valor tasado por provincia cada tres meses.
 
 Las reglas del sueldo no se actualizan solas, porque cambian por ley. Cada enero hay que añadir el nuevo año en `REGLAS`, dentro de `public/js/fiscal.js`, y comprobar la escala, los mínimos y los límites con el algoritmo de retenciones de la Agencia Tributaria. También hay que añadir el año en `public/index.html` y en `anioHoy`, dentro de `public/js/app.js`.
 
-El cálculo no cubre los regímenes forales de Navarra y el País Vasco ni la reducción de Ceuta y Melilla.
+También cambian cada año las escalas y los mínimos autonómicos, en `public/js/renta.js`, y los límites del paro, en `public/js/nomina.js`. Ahora están los de 2026.
+
+El cálculo no cubre los regímenes forales de Navarra y el País Vasco.
 
 ## Pruebas
 

@@ -8,6 +8,12 @@ export const PROVINCIAS = {
   33: "Asturias", 34: "Palencia", 35: "Las Palmas", 36: "Pontevedra", 37: "Salamanca", 38: "Santa Cruz de Tenerife", 39: "Cantabria", 40: "Segovia", 41: "Sevilla", 42: "Soria",
   43: "Tarragona", 44: "Teruel", 45: "Toledo", 46: "Valencia", 47: "Valladolid", 48: "Bizkaia", 49: "Zamora", 50: "Zaragoza", 51: "Ceuta", 52: "Melilla",
 };
+const COMUNIDAD = {
+  "Andalucía": "04 11 14 18 21 23 29 41", "Aragón": "22 44 50", "Asturias, Principado de": "33", "Balears, Illes": "07", "Canarias": "35 38", "Cantabria": "39",
+  "Castilla y León": "05 09 24 34 37 40 42 47 49", "Castilla - La Mancha": "02 13 16 19 45", "Cataluña": "08 17 25 43", "Comunitat Valenciana": "03 12 46", "Extremadura": "06 10",
+  "Galicia": "15 27 32 36", "Madrid, Comunidad de": "28", "Murcia, Región de": "30", "Rioja, La": "26", "Ceuta": "51", "Melilla": "52",
+};
+const DE_COMUNIDAD = Object.fromEntries(Object.entries(COMUNIDAD).flatMap(([k, v]) => v.split(" ").map((c) => [c, k])));
 const CODIGOS = Object.keys(PROVINCIAS).sort((a, b) => PROVINCIAS[a].localeCompare(PROVINCIAS[b], "es"));
 const COLORES = ["#46798a", "#5f9698", "#8fa87f", "#d29b45", "#f7a44f", "#ffdcae"];
 const CASA = 80;
@@ -22,6 +28,7 @@ const m2 = (v) => `${N0.format(v)}\u00a0m²`;
 const CAPAS = {
   metrosCompra: ["Casa que podrías comprar", "Con tu sueldo", m2, "Metros cuadrados que podrías comprar con una hipoteca que se lleve el 35 % de tu sueldo neto, poniendo tú el 20 % del precio."],
   metrosAlquiler: ["Piso que podrías alquilar", "Con tu sueldo", m2, "Metros cuadrados que podrías alquilar gastando el 30 % de tu sueldo neto."],
+  renta: ["IRPF que pagarías en el año", "Con tu sueldo", e0, "Impuesto que te correspondería en la declaración según la escala de cada comunidad, sin deducciones por alquiler, hijos u otras. Navarra y el País Vasco tienen su propio impuesto."],
   vivienda: ["Precio de compra", "Vivienda", (v) => `${e0(v)}/m²`, "Valor medio de tasación de la vivienda libre."],
   alquiler: ["Precio del alquiler", "Vivienda", (v) => `${N2.format(v)}\u00a0€/m²`, "Alquiler al mes por metro cuadrado, de todos los contratos en vigor. Los anuncios nuevos suelen ser más caros. Es una estimación: el último dato por provincia del Ministerio, actualizado con el índice del INE."],
   anios: ["Años de sueldo para comprar", "Vivienda", (v) => `${N1.format(v)} años`, `Años de sueldo bruto medio de la comunidad que cuesta una casa de ${CASA} m².`],
@@ -40,7 +47,7 @@ const CAPAS = {
 };
 const GRUPOS = ["Con tu sueldo", "Vivienda", "Trabajo", "Economía", "Población"];
 
-export function crearTerritorio({ $, D, sueldo, credito }) {
+export function crearTerritorio({ $, D, sueldo, credito, impuesto }) {
   let capa = "metrosCompra";
   let elegida = "28";
   let otra = "";
@@ -56,6 +63,7 @@ export function crearTerritorio({ $, D, sueldo, credito }) {
       return { valores: mapa((c) => tope / P.vivienda.valores[c]), nacional: tope / P.vivienda.nacional, cuando: P.vivienda.cuando };
     }
     if (k === "metrosAlquiler") return { valores: mapa((c) => (sueldo() * 0.3) / P.alquiler.valores[c]), nacional: null, cuando: P.alquiler.cuando };
+    if (k === "renta") return { valores: mapa((c) => impuesto(DE_COMUNIDAD[c])), nacional: null, cuando: "" };
     if (k === "anios") return { valores: mapa((c) => (P.vivienda.valores[c] * CASA) / P.sueldo.valores[c]), nacional: (P.vivienda.nacional * CASA) / P.sueldo.nacional, cuando: P.vivienda.cuando };
     return P[k] ?? { valores: {}, nacional: null, cuando: "" };
   };
@@ -89,7 +97,7 @@ export function crearTerritorio({ $, D, sueldo, credito }) {
     const ops = CODIGOS.map((c) => `<option value="${c}">${PROVINCIAS[c]}</option>`).join("");
     $("provincia").innerHTML = ops;
     $("provincia2").innerHTML = `<option value="">Comparar con…</option>${ops}`;
-    for (const id of ["eje-x", "eje-y"]) $(id).innerHTML = Object.entries(CAPAS).filter(([k]) => !k.startsWith("metros")).map(([k, c]) => `<option value="${k}">${c[0]}</option>`).join("");
+    for (const id of ["eje-x", "eje-y"]) $(id).innerHTML = Object.entries(CAPAS).filter(([, c]) => c[1] !== "Con tu sueldo").map(([k, c]) => `<option value="${k}">${c[0]}</option>`).join("");
     const toca = (e) => {
       const c = e.target.closest("[data-c]")?.dataset.c;
       if (!c) return;
@@ -152,7 +160,7 @@ export function crearTerritorio({ $, D, sueldo, credito }) {
       const l = orden(d.valores).map((x) => x[0]);
       const celda = (p) => {
         const v = d.valores[p];
-        return `<td>${v == null ? "Sin dato" : c[2](v)}${lados.length === 1 && v != null && k !== "sueldo" && k !== "poblacion" ? `<small>${l.indexOf(p) + 1}.º de ${l.length}</small>` : ""}</td>`;
+        return `<td>${v == null ? "Sin dato" : c[2](v)}${lados.length === 1 && v != null && k !== "sueldo" && k !== "renta" && k !== "poblacion" ? `<small>${l.indexOf(p) + 1}.º de ${l.length}</small>` : ""}</td>`;
       };
       return `<tr${k === capa ? ' class="tuya"' : ""}><th scope="row">${c[0]}</th>${lados.map(celda).join("")}<td>${d.nacional == null ? "–" : c[2](d.nacional)}</td></tr>`;
     });
@@ -215,7 +223,7 @@ export function crearTerritorio({ $, D, sueldo, credito }) {
     if (!$("provincias")) montar();
     const c = CAPAS[capa];
     const d = datos(capa);
-    const personal = capa.startsWith("metros");
+    const personal = c[1] === "Con tu sueldo";
     const vacio = personal && !sueldo();
     const valores = vacio ? {} : d.valores;
     const k = clases(valores);
@@ -237,7 +245,8 @@ export function crearTerritorio({ $, D, sueldo, credito }) {
           ? `Con tu sueldo alquilarías ${m2(l.at(-1)[1])} en ${PROVINCIAS[l.at(-1)[0]]} y ${m2(l[0][1])} en ${PROVINCIAS[l[0][0]]}`
           : `${c[0]}: ${c[2](l[0][1])} en ${PROVINCIAS[l[0][0]]} y ${c[2](l.at(-1)[1])} en ${PROVINCIAS[l.at(-1)[0]]}`;
     if (capa === "sueldo") $("mapa-titulo").textContent = `Sueldo medio: de ${e0(l.at(-1)[1])} a ${e0(l[0][1])} al año`;
-    $("mapa-texto").textContent = `${c[3]} ${d.nacional != null && !vacio ? `En España: ${c[2](d.nacional)}. ` : ""}Dato: ${fecha(d.cuando)}. Toca una provincia para verla a fondo.`;
+    if (capa === "renta" && !vacio) $("mapa-titulo").textContent = `Con tu sueldo pagarías de ${e0(l.at(-1)[1])} a ${e0(l[0][1])} de IRPF`;
+    $("mapa-texto").textContent = `${c[3]} ${d.nacional != null && !vacio ? `En España: ${c[2](d.nacional)}. ` : ""}${d.cuando ? `Dato: ${fecha(d.cuando)}. ` : ""}Toca una provincia para verla a fondo.`;
     $("mapa").setAttribute("aria-label", $("mapa-titulo").textContent);
     const corto = (v) => (v >= 1e4 && capa === "poblacion" ? `${N0.format(v / 1000)} mil` : c[2](v).replace(/ por .*$/, ""));
     $("escala").innerHTML = vacio ? "" : `<div>${COLORES.map((x) => `<i style="background:${x}"></i>`).join("")}</div><span>${corto(k.min)}</span><span>${corto(k.max)}</span>`;

@@ -69,13 +69,84 @@
     <p class="aviso" id="foral" hidden></p>
   </div>
 </header>
-<nav class="indice" aria-label="Secciones"><div class="ancho"><a href="#sueldo">Tu sueldo</a><a href="#territorio">Mapa</a><a href="#pais">España</a><a href="#gastos">Tu inflación</a><a href="#precios">Precios</a><a href="#energia">Energía</a><a href="#hipoteca">Hipoteca</a></div></nav>
+<nav class="indice" aria-label="Secciones"><div class="ancho"><a href="#sueldo">Tu sueldo</a><a href="#nomina">Nómina</a><a href="#irpf">IRPF</a><a href="#estado">Impuestos</a><a href="#territorio">Mapa</a><a href="#pais">España</a><a href="#gastos">Tu inflación</a><a href="#precios">Precios</a><a href="#energia">Energía</a><a href="#hipoteca">Hipoteca</a></div></nav>
 <main>
   <section class="ancho" id="reparto">
     <h2>A dónde va cada euro</h2>
     <p id="reparto-texto"></p>
     <div class="barra" id="barra" role="img"></div>
     <ul class="leyenda" id="leyenda"></ul>
+  </section>
+
+  <section class="ancho" id="nomina">
+    <h2 id="nomina-titulo">Tu nómina</h2>
+    <p id="nomina-texto"></p>
+    <div class="fichas" id="vista" role="group" aria-label="Elige qué nómina ver"></div>
+    <div class="dos">
+      <div class="recibo" id="recibo"></div>
+      <div>
+        <h3>Tu año, mes a mes</h3>
+        <svg id="meses" class="grafica baja" role="img"></svg>
+        <ul class="leyenda corta"><li><i style="background:#f47b20"></i>Neto</li><li><i style="background:#2f6f9f"></i>IRPF</li><li><i style="background:#17765a"></i>Seguridad Social</li></ul>
+        <p id="meses-texto"></p>
+        <h3 class="aparte">Tu base de cotización</h3>
+        <p id="base-texto"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="oscura" id="irpf"><div class="ancho">
+    <h2 id="irpf-titulo">Los tramos del IRPF</h2>
+    <p id="irpf-texto"></p>
+    <div class="fichas" id="vista-tramos" role="group" aria-label="Elige qué escala ver"></div>
+    <svg id="escalera" class="grafica alta" role="img"></svg>
+    <p class="nota" id="escalera-nota"></p>
+    <div class="dos">
+      <div><h3>Tramo a tramo</h3><div class="tabla" id="tabla-tramos" tabindex="0" role="region" aria-label="Tramos del IRPF"></div></div>
+      <div><h3>De tu bruto al impuesto</h3><ul class="lista" id="cuentas"></ul><p class="nota" id="cuentas-nota"></p></div>
+    </div>
+    <div class="provincia">
+      <h3 id="renta-titulo">La declaración de la renta</h3>
+      <p id="renta-texto"></p>
+    </div>
+    <div id="renta" class="aparte">
+      <h3 id="comparar-titulo"></h3>
+      <p id="comparar-texto"></p>
+      <div class="columnas" id="comparar"></div>
+    </div>
+  </div></section>
+
+  <section class="ancho" id="estado">
+    <h2 id="estado-titulo">Lo que va al Estado</h2>
+    <p id="estado-texto"></p>
+    <div class="barra" id="cuna" role="img"></div>
+    <ul class="leyenda" id="cuna-leyenda"></ul>
+    <p class="nota" id="iva-texto"></p>
+    <div id="destino" class="aparte" hidden>
+      <h3>En qué se gasta</h3>
+      <p id="destino-texto"></p>
+      <div class="columnas" id="destinos"></div>
+    </div>
+  </section>
+
+  <section class="ancho" id="aumento">
+    <h2 id="subida-titulo">Si te suben el sueldo</h2>
+    <label class="mando" for="subida"><span>Subida bruta al año: <b id="subida-valor"></b></span><input id="subida" type="range" min="250" max="15000" step="250" value="2000"></label>
+    <p id="subida-texto"></p>
+    <div class="barra baja" id="reparto-subida" role="img"></div>
+    <ul class="leyenda" id="reparto-subida-leyenda"></ul>
+    <h3 class="aparte">Cuánto te descuentan según lo que ganes</h3>
+    <svg id="curva" class="grafica alta" role="img"></svg>
+    <ul class="leyenda corta"><li><i style="background:#2f6f9f"></i>IRPF</li><li><i style="background:#17765a"></i>Seguridad Social</li></ul>
+    <h3 class="aparte" id="anios-titulo"></h3>
+    <p id="anios-texto"></p>
+    <div class="tabla" id="tabla-anios" tabindex="0" role="region" aria-label="Comparación de 2026 y 2027"></div>
+  </section>
+
+  <section class="ancho" id="derechos">
+    <h2>Lo que te cubre lo que cotizas</h2>
+    <p>Importes brutos aproximados con tu sueldo actual a jornada completa. Para cobrarlos hay que cumplir los requisitos de cada ayuda.</p>
+    <div class="cubre" id="cubre"></div>
   </section>
 
   <section class="oscura" id="territorio"><div class="ancho">
@@ -174,6 +245,7 @@
     <p>Un programa consulta las fuentes oficiales cada mañana y guarda lo nuevo. Si una falla, se mantiene el último dato bueno.</p>
     <ul class="fuentes" id="lista-fuentes"></ul>
     <p>La retención sigue el método que publica la <a href="https://sede.agenciatributaria.gob.es/Sede/ayuda/consultas-informaticas/retenciones-ayuda-tecnica/calculo-retenciones.html">Agencia Tributaria</a> para 2026 y 2027. Es la de un contrato con un solo pagador durante todo el año. La declaración de la renta puede cambiar el resultado, porque cada comunidad tiene su escala y sus deducciones.</p>
+    <p>Las escalas autonómicas del IRPF son las publicadas para 2026 y los mínimos familiares salen del <a href="https://sede.agenciatributaria.gob.es/Sede/ayuda/manuales-videos-folletos/manuales-practicos/irpf-2025/c14-adecuacion-impuesto-circunstancias-personales/minimo-autonomico-personal-familiar/cuadro-minimos-personales-familiares-estatal-autonomicos.html">manual de la renta de 2025</a> de la Agencia Tributaria. Los límites del paro son los del SEPE para 2026.</p>
     <p>El mapa usa los límites provinciales del <a href="https://www.ign.es/">Instituto Geográfico Nacional</a> (CC BY 4.0) y el contorno de los países vecinos de <a href="https://www.naturalearthdata.com/">Natural Earth</a>. Canarias, Ceuta y Melilla no están en su lugar real, y las dos ciudades aparecen ampliadas para que se vean.</p>
     <p>Lo que escribes no sale de tu navegador. Esto es una orientación: no sustituye a tu nómina, a tu banco ni a un asesor.</p>
   </section>
