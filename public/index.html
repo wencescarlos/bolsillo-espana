@@ -71,7 +71,7 @@
     <p class="legal">Cálculos orientativos, sin valor oficial. No sustituyen a tu nómina ni a un profesional. <a href="#aviso-legal">Aviso legal</a></p>
   </div>
 </header>
-<nav class="indice" aria-label="Secciones"><div class="ancho"><a href="#sueldo">Tu sueldo</a><a href="#ahorro">Ahorro</a><a href="#simulador">Tu futuro</a><a href="#pension">Pensión</a><a href="#nomina">Nómina</a><a href="#compara">Compárate</a><a href="#extras">Pagas extra</a><a href="#despido">Despido</a><a href="#irpf">IRPF</a><a href="#estado">Impuestos</a><a href="#territorio">Mapa</a><a href="#municipio">Tu municipio</a><a href="#vida">Cómo se vive</a><a href="#poblacion">Población</a><a href="#pais">España</a><a href="#gastos">Tu inflación</a><a href="#precios">Precios</a><a href="#energia">Energía</a><a href="#subida-alquiler">Alquiler</a><a href="#hipoteca">Hipoteca</a><a href="#informe">Informe PDF</a></div></nav>
+<nav class="indice" aria-label="Secciones"><div class="ancho"><a href="#sueldo">Tu sueldo</a><a href="#ahorro">Ahorro</a><a href="#simulador">Tu futuro</a><a href="#pension">Pensión</a><a href="#plan-pensiones">Plan de pensiones</a><a href="#nomina">Nómina</a><a href="#compara">Compárate</a><a href="#extras">Pagas extra</a><a href="#despido">Despido</a><a href="#irpf">IRPF</a><a href="#estado">Impuestos</a><a href="#territorio">Mapa</a><a href="#municipio">Tu municipio</a><a href="#vida">Cómo se vive</a><a href="#poblacion">Población</a><a href="#pais">España</a><a href="#gastos">Tu inflación</a><a href="#precios">Precios</a><a href="#energia">Energía</a><a href="#subida-alquiler">Alquiler</a><a href="#hipoteca">Hipoteca</a><a href="#informe">Informe PDF</a></div></nav>
 <main>
   <section class="ancho" id="reparto">
     <h2>A dónde va cada euro</h2>
@@ -219,6 +219,64 @@
         <li><b>Hay un máximo y un mínimo.</b> En 2027 son 3.481&nbsp;€ y 1.019&nbsp;€ al mes, o 1.434,90&nbsp;€ de mínimo con cónyuge a cargo.</li>
       </ul>
       <p class="nota" id="pension-nota">Es una estimación con las reglas de 2027 para trabajadores por cuenta ajena. Usa las subidas de sueldo y precios que elijas en «Tu futuro». Los meses de paro con prestación también cotizan. No incluye el complemento por hijos ni despidos, trabajos duros o discapacidad, que tienen reglas propias. Las leyes pueden cambiar antes de que te jubiles.</p>
+    </div>
+  </section>
+
+  <section class="ancho" id="plan-pensiones">
+    <h2 id="pp-titulo">Un plan de pensiones privado</h2>
+    <p id="pp-texto" aria-live="polite"></p>
+    <div class="campos corta" id="pp-campos">
+      <label>Metes al año<span class="euro"><input id="pp-aporta" inputmode="decimal" value="" maxlength="9"><i>€</i></span></label>
+      <label>Pone tu empresa al año<span class="euro"><input id="pp-empresa" inputmode="decimal" value="0" maxlength="7"><i>€</i></span></label>
+      <label>Ya tienes en el plan<span class="euro"><input id="pp-saldo" inputmode="decimal" value="0" maxlength="10"><i>€</i></span></label>
+      <label>Cómo lo cobrarás<select id="pp-cobro"></select></label>
+      <label>La inversión gana al año<span class="euro"><input id="pp-rentabilidad" inputmode="decimal" value="4,5" maxlength="5"><i>%</i></span></label>
+      <label>Comisiones del plan<span class="euro"><input id="pp-comision" inputmode="decimal" value="1,25" maxlength="5"><i>%</i></span></label>
+      <label>Comisiones del fondo a comparar<span class="euro"><input id="pp-comision-fondo" inputmode="decimal" value="1,25" maxlength="5"><i>%</i></span></label>
+    </div>
+    <ul class="avisos" id="pp-avisos"></ul>
+    <div id="pp-datos">
+      <svg id="pp-grafica" class="grafica alta" role="img"></svg>
+      <ul class="leyenda corta" id="pp-leyenda"><li><i style="background:#f47b20"></i>Lo que valdría el plan</li><li><i style="background:#17765a"></i>Dinero metido</li></ul>
+      <div class="dos aparte">
+        <div>
+          <h3 id="pp-maximo-titulo"></h3>
+          <p id="pp-maximo-texto"></p>
+          <ul class="lista partida" id="pp-ahora"></ul>
+        </div>
+        <div id="pp-recibes">
+          <h3>Del plan a tu bolsillo</h3>
+          <ul class="lista partida" id="pp-pasos"></ul>
+        </div>
+      </div>
+      <div id="pp-veredicto">
+        <h3 class="aparte" id="pp-rentable-titulo"></h3>
+        <p id="pp-rentable-texto"></p>
+        <div class="dos">
+          <div id="pp-barras"></div>
+          <ul class="reglas" id="pp-claves"></ul>
+        </div>
+        <h3 class="aparte">Si cambian las cosas</h3>
+        <div class="tabla" id="pp-tabla" tabindex="0" role="region" aria-label="Plan y fondo en distintos casos"></div>
+      </div>
+      <div class="dos aparte">
+        <div id="pp-cobrando">
+          <h3>IRPF según cómo lo cobres</h3>
+          <div id="pp-formas"></div>
+        </div>
+        <div>
+          <h3>Las reglas</h3>
+          <ul class="reglas">
+            <li><b>1.500&nbsp;€ al año en un plan individual,</b> o el 30&nbsp;% de lo que ganas si es menos.</li>
+            <li><b>Hasta 10.000&nbsp;€ con plan de empresa,</b> sumando lo que ponéis los dos. Lo tuyo depende de lo que ponga ella.</li>
+            <li><b>Autónomos: 4.250&nbsp;€ más</b> en un plan de empleo simplificado, 5.750&nbsp;€ en total.</li>
+            <li><b>1.000&nbsp;€ más en el plan de tu cónyuge,</b> si gana menos de 8.000&nbsp;€ al año.</li>
+            <li><b>Al cobrarlo, paga IRPF como un sueldo.</b> Todo, no solo lo que ha ganado. Lo metido antes de 2007 puede tener una rebaja del 40&nbsp;% si se cobra de golpe.</li>
+            <li><b>Se cobra al jubilarte,</b> o antes por paro largo, enfermedad grave, incapacidad o dependencia. También lo que lleve dentro 10 años o más.</li>
+          </ul>
+        </div>
+      </div>
+      <p class="nota" id="pp-nota">Es una cuenta con supuestos, no una recomendación. Nadie puede asegurar lo que ganará una inversión, y se puede perder dinero. De media, los planes individuales han dado un 3,2&nbsp;% al año en los últimos 20 años, ya sin comisiones, según <a href="https://www.inverco.es/notas-de-prensa/planes-de-pensiones-individuales-octubre-2026/">Inverco</a> (octubre de 2026). Supone que metes lo mismo cada año, porque el límite no ha subido desde 2022, y que las leyes no cambian. El sueldo, los precios y los tramos son los de «Tu futuro», y la fecha y la pensión, las del apartado anterior. El fondo paga IRPF como ahorro, solo por lo que gana.</p>
     </div>
   </section>
 
@@ -639,7 +697,7 @@
     </fieldset>
     <fieldset id="informe-elige" hidden><legend>Qué incluye</legend>
       <div class="partes" id="informe-partes"></div>
-      <p class="nota">Pensión, pagas extra, despido e hipoteca empiezan con datos de ejemplo. Pon los tuyos en su apartado y se añaden solos. Tu municipio sale si lo has buscado.</p>
+      <p class="nota">Pensión, plan de pensiones, pagas extra, despido e hipoteca empiezan con datos de ejemplo. Pon los tuyos en su apartado y se añaden solos. Tu municipio sale si lo has buscado.</p>
     </fieldset>
     <button type="button" class="accion clara" id="informe-crear">Crear PDF</button>
     <p id="informe-estado" aria-live="polite"></p>
@@ -667,7 +725,7 @@
       <li><b>No es asesoramiento.</b> Nada de lo que ves es consejo legal, laboral, fiscal, financiero ni de inversión, ni una oferta o recomendación para contratar nada.</li>
       <li><b>Puede haber errores.</b> Los datos vienen de fuentes públicas y se revisan, pero pueden estar incompletos, equivocados o anticuados, y las leyes cambian. No se garantiza que sean exactos ni que la página funcione siempre.</li>
       <li><b>Compruébalo antes de decidir.</b> Antes de firmar un despido, pedir una hipoteca, presentar la renta o jubilarte, consulta la fuente oficial, tu convenio y a un profesional.</li>
-      <li><b>Las simulaciones no predicen el futuro.</b> El sueldo, los precios, los intereses y la pensión pueden acabar siendo muy distintos.</li>
+      <li><b>Las simulaciones no predicen el futuro.</b> El sueldo, los precios, los intereses, las inversiones y la pensión pueden acabar siendo muy distintos.</li>
       <li><b>Responsabilidad.</b> Hasta donde permita la ley, el autor no responde de los daños o pérdidas que resulten de usar la página o de confiar en sus resultados. Esto no limita los derechos que la ley no permite excluir.</li>
       <li><b>Tus datos.</b> Lo que escribes se queda en tu navegador, también al crear el PDF: el autor no lo recibe ni puede verlo. Solo se guarda en tu dispositivo si marcas «Recordar mis datos», y se borra al desmarcarlo. La página no tiene registro, formularios de contacto, publicidad ni cookies de seguimiento. Cloudflare, que la aloja, puede tratar datos técnicos como la dirección IP para servirla y protegerla, según su <a href="https://www.cloudflare.com/es-es/privacypolicy/">política de privacidad</a>. Si crees que no se respetan tus derechos, puedes reclamar ante la <a href="https://www.aepd.es">Agencia Española de Protección de Datos</a>.</li>
       <li><b>Citas y licencias.</b> Elaboración propia con datos extraídos del sitio web del INE: <a href="https://www.ine.es">www.ine.es</a>, con licencia <a href="https://creativecommons.org/licenses/by/4.0/deed.es">CC BY 4.0</a>. Elaboración propia con datos extraídos del sitio web del Banco de España (<a href="https://www.bde.es">www.bde.es</a>). El resto sale de los organismos de la lista de fuentes, donde ves la fecha de cada dato. Los datos originales, los nombres y las marcas pertenecen a cada uno, y ninguno responde de los cálculos hechos aquí. La letra es Archivo, con licencia <a href="fuentes/OFL.txt">SIL OFL 1.1</a>.</li>

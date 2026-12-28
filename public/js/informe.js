@@ -18,6 +18,7 @@ const CAPITULOS = {
   ahorro: ["Gastos y ahorro", (q) => [q.cabeza("ahorro"), q.sub("Los gastos de tu casa al mes"), q.gastos(), q.sub("La regla 50/30/20"), q.reglas(), q.cabeza("colchon", 1), q.barras("metas"), q.cabeza("recorte", 1), q.barras("recortes", 2), q.cabeza("futuro", 1), q.svg("futuro")]],
   futuro: ["Tu futuro", (q) => [q.cabeza("simulador"), q.svg("sim-grafica"), q.leyenda("sim"), q.tabla("sim-tabla"), q.nota("sim-supuestos")]],
   pension: ["Tu pensión", (q) => [q.cabeza("pension"), visible(document.getElementById("pension-aviso")) && q.nota("pension-aviso"), q.lista("pension-pasos"), q.sub("Antes o después"), q.barras("pension-cuandos"), q.cabeza("hueco", 1), q.sub("Lo que cuenta cada año cotizado"), q.svg("pension-curva"), q.nota("pension-nota")], "pension"],
+  privado: ["Plan de pensiones", (q) => [q.cabeza("pp"), q.svg("pp-grafica"), q.leyenda("pp"), q.cabeza("pp-maximo", 1), q.lista("pp-ahora"), q.sub("Del plan a tu bolsillo"), q.lista("pp-pasos"), q.sub("IRPF según cómo lo cobres"), q.barras("pp-formas", 2), q.cabeza("pp-rentable", 1), q.barras("pp-barras"), q.tabla("pp-tabla"), q.nota("pp-nota")], "plan-pensiones"],
   precios: ["Tu inflación", (q) => [q.cabeza("gastos"), q.barras("mas", 2)]],
   compara: ["Compárate", (q) => [q.cabeza("compara"), q.tabla("tabla-compara"), q.nota("compara-nota")]],
   municipio: ["Tu municipio", (q) => [visible(document.getElementById("tabla-lugar")?.firstElementChild) && q.cabeza("lugar"), q.tabla("tabla-lugar")]],

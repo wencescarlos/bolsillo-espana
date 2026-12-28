@@ -4,6 +4,7 @@ import { crearNomina } from "./nomina.js";
 import { crearPagas } from "./pagas.js";
 import { crearSimulador } from "./simulador.js";
 import { crearPension } from "./pension.js";
+import { crearPrivado } from "./privado.js";
 import { crearInforme } from "./informe.js";
 import { crearDespido } from "./despido.js";
 import { crearCarrera, pintarFlujo } from "./flujo.js";
@@ -420,6 +421,7 @@ const simulador = crearSimulador({
 });
 
 const pension = crearPension({ $, numero, sueldo: () => N, gastos, supuestos: () => simulador.supuestos() });
+const privado = crearPrivado({ $, numero, sueldo: () => N, comunidad: () => $("comunidad").value, supuestos: () => simulador.supuestos(), pension: () => pension.previsto() });
 
 const sociedad = crearSociedad({
   $,
@@ -447,6 +449,7 @@ function recuperar() {
     sociedad.recuperar(s.campos);
     simulador.recuperar(s.campos);
     pension.recuperar(s.campos);
+    privado.recuperar(s.campos);
     proporcion = s.proporcion ?? 1;
     antesMio = s.antesMio ?? false;
     personasMias = s.personasMias ?? true;
@@ -466,6 +469,7 @@ function todo() {
   pintarReparto();
   pintarAhorro();
   pension.pintar();
+  privado.pintar();
   simulador.pintar();
   pintarNomina();
   pintarPagas();

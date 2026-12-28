@@ -27,6 +27,7 @@ for (const [i, anio] of [[1, 2026], [2, 2027]])
       assert.ok(Math.abs(tipo - fila[i]) < 0.011, `${fila[0]} €: sale ${tipo} y debe ser ${fila[i]}`);
     }
   });
+import { maximo, simularPlan } from "../public/js/privado.js";
 
 test("de neto a bruto y vuelta", () => {
   for (const pagas of [12, 14])
@@ -251,4 +252,32 @@ test("pensión de jubilación", () => {
   const perfil = { anio: 2027, pagas: 14, edad: 67, situacion: 3, hijos: 0, compartidos: true };
   assert.equal(netoPension(14266, perfil), 14266);
   assert.ok(netoPension(24000, perfil) > 19500 && netoPension(24000, perfil) < 21500);
+});
+
+test("plan de pensiones: límites y comparación con un fondo", () => {
+  const perfil = { anio: 2026, pagas: 14, edad: 40, situacion: 3, hijos: 0, compartidos: true };
+  assert.equal(maximo(26000, perfil).total, 1500);
+  assert.equal(maximo(26000, perfil, 500).total, 2750);
+  assert.equal(maximo(26000, perfil, 1400).total, 2975);
+  assert.equal(maximo(50000, perfil, 3000).total, 4500);
+  assert.equal(maximo(90000, perfil, 500).total, 2000);
+  assert.equal(maximo(120000, perfil, 8500).total, 1500);
+  assert.ok(maximo(5000, perfil).porSueldo && maximo(5000, perfil).total < 1500);
+  const base = { faltan: 20, cobro: 1, aporta: 1000, rentabilidad: 5, comision: 0, comisionFondo: 0, precios: 0, trabajando: (t, menos) => 0.3 * (30000 - menos), jubilado: (k, extra) => 0.3 * extra };
+  const R = simularPlan(base);
+  const capital = 1000 * ((1.05 ** 20 - 1) / 0.05) * 1.05;
+  assert.ok(Math.abs(R.final - capital) < 0.01);
+  assert.ok(Math.abs(R.neto - capital * 0.7) < 0.01);
+  assert.ok(Math.abs(R.rinde - 5) < 0.001);
+  assert.ok(Math.abs(R.fondo.final - capital * 0.7) < 0.01);
+  assert.ok(R.nuevo > R.fondo.total && R.empate === null);
+  const quieto = simularPlan({ ...base, rentabilidad: 0 });
+  assert.ok(Math.abs(quieto.nuevo - quieto.fondo.total) < 0.01 && Math.abs(quieto.nuevo - quieto.quieto) < 0.01);
+  const caro = simularPlan({ ...base, comision: 1.5 });
+  assert.ok(caro.empate > 0 && caro.empate < 1.5);
+  const igualado = simularPlan({ ...base, comision: 1.5, comisionFondo: caro.empate });
+  assert.ok(Math.abs(igualado.nuevo - igualado.fondo.total) < 0.01);
+  const largo = simularPlan({ ...base, cobro: 10, precios: 2, saldo: 5000 });
+  assert.ok(Math.abs(largo.rinde - (1.05 / 1.02 - 1) * 100) < 0.001);
+  assert.ok(largo.neto > largo.nuevo);
 });

@@ -80,6 +80,6 @@ export function declaracion(bruto, perfil, c, menos = 0) {
   const porMinimo = escala(base, ESTATAL) + escala(base, tabla) - integra;
   const trasCiudad = esCiudad(c) ? integra * 0.4 : integra;
   const d = REGLAS[perfil.anio].deduccionRenta;
-  const deduccion = bruto >= d.fin ? 0 : Math.min(trasCiudad, bruto <= d.hasta ? d.importe : d.importe - d.pendiente * (bruto - d.hasta));
+  const deduccion = perfil.pension || bruto >= d.fin ? 0 : Math.min(trasCiudad, bruto <= d.hasta ? d.importe : d.importe - d.pendiente * (bruto - d.hasta));
   return { base, minimo: p.minimo, minimoAutonomico: minimo, estatal, autonomica: suya, porMinimo, ciudad: integra - trasCiudad, deduccion, total: trasCiudad - deduccion };
 }

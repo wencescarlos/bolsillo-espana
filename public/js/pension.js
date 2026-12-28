@@ -183,9 +183,21 @@ export function crearPension({ $, numero, sueldo, gastos, supuestos }) {
     svg.setAttribute("aria-label", `Parte de la pensión que te corresponde según los años cotizados. Con ${edadTexto(J.total)}, el ${pc(J.pct)}.`);
   }
 
+  function previsto() {
+    const N = sueldo();
+    const d = datos();
+    const s = supuestos();
+    const real = (1 + s.sueldo / 100) / (1 + s.precios / 100);
+    const sueldoEn = (t) => N.bruto * real ** t;
+    const caso = (c) => jubilacion({ ...d, cuando: c, sueldoEn, precios: s.precios });
+    const J = caso(d.cuando);
+    return { J: J.puede ? J : caso(0), sueldoEn };
+  }
+
   return {
     pintar,
     datos,
+    previsto,
     recuperar: (c) => {
       mios = !!c.cotizados;
       antesMio = !!c["antes-ganabas"] && c["antes-ganabas"] !== c.cantidad;
