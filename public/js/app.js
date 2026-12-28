@@ -238,8 +238,8 @@ function pintarPoder() {
   const hoy = (s * I.at(-1)[1]) / antes;
   const dif = N.bruto - hoy;
   const p = hoy ? (dif / hoy) * 100 : 0;
-  $("poder-titulo").textContent = !s ? "¿Ganas más o menos que antes?" : Math.abs(p) < 0.5 ? `Ganas lo mismo que en ${a}` : dif > 0 ? `Has ganado un ${pct(p)} desde ${a}` : `Has perdido un ${pct(-p)} desde ${a}`;
-  $("poder-texto").textContent = s ? `Para comprar lo mismo que con ${eur(s)} en ${a} harían falta ${eur(hoy)} hoy. Tu sueldo bruto es de ${eur(N.bruto)}: ${dif >= 0 ? `${eur(dif)} por encima` : `${eur(-dif)} por debajo`}.` : "";
+  $("poder-titulo").textContent = !s || !N.bruto ? "¿Ganas más o menos que antes?" : Math.abs(p) < 0.5 ? `Ganas lo mismo que en ${a}` : dif > 0 ? `Has ganado un ${pct(p)} desde ${a}` : `Has perdido un ${pct(-p)} desde ${a}`;
+  $("poder-texto").textContent = s ? `Para comprar lo mismo que con ${eur(s)} en ${a} harían falta ${eur(hoy)} hoy. ${!N.bruto ? "Escribe tu sueldo arriba para comparar." : `Tu sueldo bruto es de ${eur(N.bruto)}: ${dif >= 0 ? `${eur(dif)} por encima` : `${eur(-dif)} por debajo`}.`}` : "";
   const puntos = I.filter(([m]) => m >= `${a}-01`).map(([m, v]) => [m, (s * v) / antes]);
   $("poder-grafica").setAttribute("aria-label", "Sueldo bruto que haría falta cada mes para comprar lo mismo");
   if (s) lineas($("poder-grafica"), { puntos, formato: eur, color: "#a84600" });
