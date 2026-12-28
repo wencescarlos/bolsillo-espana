@@ -90,3 +90,7 @@ Límites provinciales: Instituto Geográfico Nacional (CC BY 4.0), a través de 
 La web está en https://bolsillo-espana.wencescarlos.workers.dev
 
 Cloudflare publica la rama `main` con `npx wrangler deploy`, según `wrangler.jsonc`.
+
+## Aviso
+
+Los cálculos son orientativos y no tienen valor oficial. El aviso legal está en la página. La letra Archivo usa la licencia SIL OFL 1.1, en `public/fuentes/OFL.txt`. Los datos pertenecen a los organismos que se citan en la página.

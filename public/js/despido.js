@@ -110,7 +110,7 @@ export function crearDespido({ $, numero, sueldo }) {
     const f = finiquito(r, D, { fecha, entrada, disfrutadas: cogidas, motivo, prorrateo: doce, sinAviso: Math.min(15, Math.max(0, numero($("sin-aviso").value))) });
     const I = f.detalle;
 
-    $("despido-titulo").textContent = I.importe ? `Tu indemnización sería de ${e0(I.importe)}` : "En este caso no hay indemnización";
+    $("despido-titulo").textContent = I.importe ? `Tu indemnización sería de ${e0(I.importe)}` : "En este caso no suele haber indemnización";
     $("despido-texto").textContent = `Entraste el ${largo(entrada)} y llevas ${tiempo(I.meses)}, con un sueldo de ${e0(N.bruto)} brutos al año. ${I.importe ? `Con el finiquito recibirías ${e0(f.total)} en total, unos ${e0(f.neto)} netos.` : `Aun así te corresponde el finiquito: ${e0(f.total)}, unos ${e0(f.neto)} netos.`}`;
 
     const tramos = I.tramos.filter((t) => t.dias > 0);
