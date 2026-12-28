@@ -141,6 +141,158 @@ async function vivienda() {
   return { trimestre: nacional.at(-1)[0], nacional, comunidades };
 }
 
+const CODIGOS = {"araba alava": "01", "albacete": "02", "alicante": "03", "almeria": "04", "avila": "05", "badajoz": "06", "baleares": "07", "barcelona": "08", "burgos": "09", "caceres": "10", "cadiz": "11", "castellon": "12", "ciudad real": "13", "cordoba": "14", "a coruna": "15", "cuenca": "16", "girona": "17", "granada": "18", "guadalajara": "19", "gipuzkoa": "20", "huelva": "21", "huesca": "22", "jaen": "23", "leon": "24", "lleida": "25", "la rioja": "26", "lugo": "27", "madrid": "28", "malaga": "29", "murcia": "30", "navarra": "31", "ourense": "32", "asturias": "33", "palencia": "34", "las palmas": "35", "pontevedra": "36", "salamanca": "37", "santa cruz de tenerife": "38", "cantabria": "39", "segovia": "40", "sevilla": "41", "soria": "42", "tarragona": "43", "teruel": "44", "toledo": "45", "valencia": "46", "valladolid": "47", "bizkaia": "48", "zamora": "49", "zaragoza": "50", "ceuta": "51", "melilla": "52", "alava": "01", "alicante alacant": "03", "balears": "07", "balears illes": "07", "illes balears": "07", "castellon castello": "12", "coruna a": "15", "coruna": "15", "palmas las": "35", "palmas": "35", "asturias principado de": "33", "valencia valencia": "46", "rioja la": "26", "rioja": "26", "murcia region de": "30", "madrid comunidad de": "28", "navarra comunidad foral de": "31", "tenerife": "38", "guipuzcoa": "20", "vizcaya": "48"};
+const codigo = (nombre) => CODIGOS[llano(nombre)];
+const CCAA = {
+  "Andalucía": "04 11 14 18 21 23 29 41", "Aragón": "22 44 50", "Asturias, Principado de": "33", "Balears, Illes": "07", "Canarias": "35 38",
+  "Cantabria": "39", "Castilla y León": "05 09 24 34 37 40 42 47 49", "Castilla - La Mancha": "02 13 16 19 45", "Cataluña": "08 17 25 43",
+  "Comunitat Valenciana": "03 12 46", "Extremadura": "06 10", "Galicia": "15 27 32 36", "Madrid, Comunidad de": "28", "Murcia, Región de": "30",
+  "Navarra, Comunidad Foral de": "31", "País Vasco": "01 20 48", "Rioja, La": "26", "Ceuta": "51", "Melilla": "52",
+};
+const redondo = (n, d = 1) => +n.toFixed(d);
+const media = (l) => l.reduce((a, b) => a + b, 0) / l.length;
+const valores = (serie, n) => serie.Data.filter((d) => d.Valor != null).slice(-n).map((d) => d.Valor);
+
+async function porProvincia(tabla, condiciones, resumir, { nult = 1, minimo = 50 } = {}) {
+  const datos = Array.isArray(tabla) ? tabla : await pedir(`${INE}DATOS_TABLA/${tabla}?nult=${nult}&tip=A`);
+  const salida = {};
+  let nacional = null;
+  let cuando = "";
+  for (const s of datos) {
+    const p = partes(s.Nombre);
+    if (!condiciones.every((c) => p.includes(c))) continue;
+    const ok = s.Data?.filter((d) => d.Valor != null) ?? [];
+    if (!ok.length) continue;
+    const v = resumir(s);
+    if (v == null || !Number.isFinite(v)) continue;
+    if (p.includes("Total Nacional") || p.includes("Nacional")) {
+      nacional = v;
+      cuando = `${ok.at(-1).Anyo}${ok.at(-1).T3_Periodo === "A" ? "" : ` ${ok.at(-1).T3_Periodo}`}`;
+    } else {
+      const c = p.map(codigo).find(Boolean);
+      if (c) salida[c] = v;
+    }
+  }
+  exigir(Object.keys(salida).length >= minimo, `Tabla ${Array.isArray(tabla) ? condiciones[0] : tabla}: solo ${Object.keys(salida).length} provincias`);
+  return { cuando, nacional, valores: salida };
+}
+
+async function provincias() {
+  const semilla = JSON.parse(await readFile(new URL("semilla.json", import.meta.url), "utf8"));
+  const ultimo = (s) => valores(s, 1)[0];
+  const capas = {};
+  const epa = await pedir(`${INE}DATOS_TABLA/65349?nult=1&tip=A`);
+  capas.paro = await porProvincia(epa, ["Tasa de paro de la población", "Ambos sexos"], ultimo);
+  capas.actividad = await porProvincia(epa, ["Tasa de actividad", "Ambos sexos"], ultimo);
+  capas.ipc = await porProvincia(76141, ["Índice general", "Variación anual"], ultimo);
+  const pc = await pedir(`${INE}DATOS_TABLA/82285?nult=1&tip=A`);
+  capas.pib = await porProvincia(pc, ["Dato base"], ultimo);
+  const pib = await pedir(`${INE}DATOS_TABLA/82284?nult=1&tip=A`);
+  capas.crece = await porProvincia(pib, ["Tasa de Variación Interanual"], ultimo);
+  const gente = await pedir(`${INE}DATOS_TABLA/80113?nult=1&tip=A`);
+  capas.poblacion = await porProvincia(gente, ["Dato base"], (s) => Math.round(ultimo(s) * 1000));
+  capas.poblacionCrece = await porProvincia(gente, ["Tasa de Variación Interanual"], ultimo);
+  const suma12 = (s) => valores(s, 12).reduce((a, b) => a + b, 0);
+  const ventas = await porProvincia(6150, ["General", "Compraventa", "Número"], suma12, { nult: 12 });
+  const porMil = (v, c) => redondo((v / (c ? capas.poblacion.valores[c] : capas.poblacion.nacional)) * 1000);
+  capas.ventas = { cuando: ventas.cuando, nacional: porMil(ventas.nacional), valores: Object.fromEntries(Object.entries(ventas.valores).map(([c, v]) => [c, porMil(v, c)])) };
+  const hpt = await pedir(`${INE}DATOS_TABLA/76317?nult=12&tip=A`);
+  const numero = await porProvincia(hpt, ["Viviendas", "Número de hipotecas"], suma12);
+  const importe = await porProvincia(hpt, ["Viviendas", "Importe de hipotecas"], suma12);
+  capas.hipoteca = {
+    cuando: numero.cuando,
+    nacional: Math.round((importe.nacional / numero.nacional) * 1000),
+    valores: Object.fromEntries(Object.entries(numero.valores).map(([c, n]) => [c, Math.round((importe.valores[c] / n) * 1000)])),
+  };
+  const noches = await porProvincia(2074, ["Pernoctaciones", "Total"], suma12, { nult: 12, minimo: 45 }).catch((e) => console.warn(e.message));
+  if (noches) capas.turismo = { cuando: noches.cuando, nacional: null, valores: Object.fromEntries(Object.entries(noches.valores).map(([c, v]) => [c, redondo(v / capas.poblacion.valores[c])])) };
+
+  const sueldos = await pedir(`${INE}DATOS_TABLA/6061?nult=4&tip=A`);
+  capas.sueldo = { cuando: "", nacional: null, valores: {} };
+  for (const s of sueldos) {
+    const p = partes(s.Nombre);
+    if (!p.includes("Coste salarial total") || !p.some((x) => x.startsWith("Industria, construcción y servicios"))) continue;
+    const v = Math.round(media(valores(s, 4)) * 12);
+    if (p[0] === "Total Nacional") {
+      capas.sueldo.nacional = v;
+      capas.sueldo.cuando = `${s.Data.at(-1).Anyo} ${s.Data.at(-1).T3_Periodo}`;
+    } else {
+      const c = Object.entries(CCAA).find(([n]) => llano(n) === llano(p[0]))?.[1];
+      if (c) for (const k of c.split(" ")) capas.sueldo.valores[k] = v;
+    }
+  }
+  exigir(Object.keys(capas.sueldo.valores).length >= 50, "Faltan sueldos por comunidad");
+
+  const ipva = await pedir(`${INE}DATOS_TABLA/59058?nult=8&tip=A`);
+  const sube = (s) => {
+    const base = s.Data.find((d) => d.Anyo === semilla.alquiler.anio)?.Valor;
+    return base ? s.Data.at(-1).Valor / base : null;
+  };
+  const indice = await porProvincia(ipva, ["Vivienda colectiva", "Índice"], sube, { minimo: 45 });
+  capas.alquiler = {
+    cuando: indice.cuando,
+    nacional: null,
+    valores: Object.fromEntries(Object.entries(semilla.alquiler.provincias).filter(([c]) => indice.valores[c]).map(([c, v]) => [c, redondo(v * indice.valores[c], 2)])),
+  };
+  const V = semilla.vivienda;
+  capas.vivienda = { cuando: V.trimestre, nacional: V.espana[0], valores: Object.fromEntries(Object.entries(V.provincias).map(([c, v]) => [c, v[0]])) };
+  capas.viviendaSube = { cuando: V.trimestre, nacional: V.espana[1], valores: Object.fromEntries(Object.entries(V.provincias).map(([c, v]) => [c, v[1]])) };
+  return capas;
+}
+
+async function pais() {
+  const historia = async (cod, clave, n) => puntos(await pedir(`${INE}DATOS_SERIE/${cod}?nult=${n}&tip=A`), clave);
+  const buscar = (tabla, ...todo) => {
+    const s = tabla.find((x) => todo.every((c) => partes(x.Nombre).includes(c)));
+    exigir(s, `No aparece ${todo.join(", ")}`);
+    return s.COD;
+  };
+  const [epa, turistas, sueldos] = await Promise.all([65349, 13864, 6061].map((t) => pedir(`${INE}DATOS_TABLA/${t}?nult=1&tip=A`)));
+  const T = "Total Nacional";
+  const datos = {
+    pib: await historia("CNTR6723", trimestre, 48),
+    consumo: await historia("CNTR7004", trimestre, 48),
+    inversion: await historia("CNTR7054", trimestre, 48),
+    paro: await historia(buscar(epa, T, "Tasa de paro de la población", "Ambos sexos"), trimestre, 60),
+    turistas: await historia(buscar(turistas, "Turista", "Total", T, "Dato base"), mes, 84),
+    ventas: await historia("ETDP1826", mes, 120),
+    hipotecas: await historia("HPT34618", mes, 120),
+    importe: await historia("HPT34565", mes, 120),
+  };
+  const s = sueldos.find((x) => {
+    const p = partes(x.Nombre);
+    return p[0] === T && p.includes("Coste salarial total") && p.some((y) => y.startsWith("Industria, construcción y servicios"));
+  });
+  datos.sueldo = await historia(s.COD, trimestre, 60);
+  exigir(Math.abs(datos.pib.at(-1)[1]) < 30 && datos.paro.at(-1)[1] < 40, "Datos nacionales fuera de rango");
+  return datos;
+}
+
+async function europa() {
+  const base = "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/";
+  const consultas = {
+    paro: ["une_rt_m?s_adj=SA&age=TOTAL&unit=PC_ACT&sex=T", 72],
+    jovenes: ["une_rt_m?s_adj=SA&age=Y_LT25&unit=PC_ACT&sex=T", 72],
+    precios: ["prc_hicp_minr?coicop18=TOTAL&unit=RCH_A", 72],
+    pib: ["namq_10_gdp?unit=CLV_PCH_SM&s_adj=SCA&na_item=B1GQ", 32],
+    deuda: ["gov_10q_ggdebt?unit=PC_GDP&sector=S13&na_item=GD", 32],
+    deficit: ["gov_10dd_edpt1?unit=PC_GDP&sector=S13&na_item=B9", 12],
+    vivienda: ["prc_hpi_q?purchase=TOTAL&unit=RCH_A", 32],
+    ahorro: ["nasq_10_ki?na_item=SRG_S14_S15&s_adj=SCA", 32],
+  };
+  const salida = {};
+  for (const [clave, [consulta, n]] of Object.entries(consultas)) {
+    const d = await pedir(`${base}${consulta}&geo=ES&geo=EU27_2020&lastTimePeriod=${n}&format=JSON`);
+    const tiempos = Object.keys(d.dimension.time.category.index);
+    const lugares = d.dimension.geo.category.index;
+    exigir(d.size.slice(0, -2).every((x, i) => x === 1 || d.id[i] === "geo"), `Eurostat ${clave}: la consulta devuelve varias series`);
+    const serie = (g) => tiempos.map((t, i) => [t, d.value[lugares[g] * tiempos.length + i]]).filter(([, v]) => v != null);
+    salida[clave] = { es: serie("ES"), ue: serie("EU27_2020") };
+    exigir(salida[clave].es.length, `Eurostat ${clave}: sin datos de España`);
+  }
+  return salida;
+}
+
 async function euribor() {
   const [s] = await pedir("https://app.bde.es/bierest/resources/srdatosapp/listaSeries?idioma=es&series=D_1NBAF472&rango=MAX");
   exigir(/eur[ií]bor/i.test(`${s.descripcion} ${s.descripcionCorta}`), `La serie no es el euríbor: ${s.descripcionCorta}`);
@@ -238,7 +390,7 @@ async function butano() {
 await mkdir(CARPETA, { recursive: true });
 const estado = await leer("estado.json", {});
 let fallos = 0;
-for (const [nombre, fuente] of Object.entries({ ipc, vivienda, euribor, luz, carburantes, butano })) {
+for (const [nombre, fuente] of Object.entries({ ipc, vivienda, euribor, luz, carburantes, butano, provincias, pais, europa })) {
   try {
     await guardar(`${nombre}.json`, await fuente());
     estado[nombre] = { leido: fechaMadrid(HOY) };
@@ -250,4 +402,4 @@ for (const [nombre, fuente] of Object.entries({ ipc, vivienda, euribor, luz, car
   }
 }
 await guardar("estado.json", estado);
-if (fallos === 6) process.exit(1);
+if (fallos === 9) process.exit(1);
