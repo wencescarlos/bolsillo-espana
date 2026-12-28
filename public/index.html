@@ -62,19 +62,20 @@
         </div>
       </details>
     </form>
-    <div class="resultado" aria-live="polite">
+    <p class="oculto" id="paga-aviso" aria-live="polite"></p>
+    <div class="resultado">
       <p class="cifra"><b id="paga"></b><span id="paga-texto"></span></p>
       <dl id="desglose"></dl>
     </div>
     <p class="aviso" id="foral" hidden></p>
   </div>
 </header>
-<nav class="indice" aria-label="Secciones"><div class="ancho"><a href="#sueldo">Tu sueldo</a><a href="#ahorro">Ahorro</a><a href="#nomina">Nómina</a><a href="#compara">Compárate</a><a href="#extras">Pagas extra</a><a href="#irpf">IRPF</a><a href="#estado">Impuestos</a><a href="#territorio">Mapa</a><a href="#municipio">Tu municipio</a><a href="#vida">Cómo se vive</a><a href="#poblacion">Población</a><a href="#pais">España</a><a href="#gastos">Tu inflación</a><a href="#precios">Precios</a><a href="#energia">Energía</a><a href="#subida-alquiler">Alquiler</a><a href="#hipoteca">Hipoteca</a></div></nav>
+<nav class="indice" aria-label="Secciones"><div class="ancho"><a href="#sueldo">Tu sueldo</a><a href="#ahorro">Ahorro</a><a href="#nomina">Nómina</a><a href="#compara">Compárate</a><a href="#extras">Pagas extra</a><a href="#despido">Despido</a><a href="#irpf">IRPF</a><a href="#estado">Impuestos</a><a href="#territorio">Mapa</a><a href="#municipio">Tu municipio</a><a href="#vida">Cómo se vive</a><a href="#poblacion">Población</a><a href="#pais">España</a><a href="#gastos">Tu inflación</a><a href="#precios">Precios</a><a href="#energia">Energía</a><a href="#subida-alquiler">Alquiler</a><a href="#hipoteca">Hipoteca</a></div></nav>
 <main>
   <section class="ancho" id="reparto">
     <h2>A dónde va cada euro</h2>
     <p id="reparto-texto"></p>
-    <div class="barra" id="barra" role="img"></div>
+    <svg id="flujo" class="flujo" role="img"></svg>
     <ul class="leyenda" id="leyenda"></ul>
   </section>
 
@@ -196,7 +197,7 @@
       <li><b>Para saber cuál es la tuya,</b> busca «gratificaciones extraordinarias» en tu convenio o compara la última extra con tu salario base.</li>
     </ul>
 
-    <div class="dos aparte">
+    <div class="aparte estrecho">
       <div>
         <h3 id="devengo-titulo"></h3>
         <p id="devengo-texto"></p>
@@ -206,16 +207,6 @@
           <label>Se ganan por<select id="devengo"><option value="semestral">Semestres</option><option value="anual">Años completos</option></select></label>
         </div>
         <div id="devengos"></div>
-      </div>
-      <div>
-        <h3 id="finiquito-titulo"></h3>
-        <p id="finiquito-texto"></p>
-        <div class="campos junto">
-          <label>Motivo<select id="motivo"><option value="voluntaria">Me voy yo</option><option value="temporal">Acaba el contrato temporal</option><option value="objetivo">Despido objetivo</option><option value="improcedente">Despido improcedente</option></select></label>
-          <label>Días de vacaciones ya disfrutados este año<input id="disfrutadas" inputmode="numeric" value="15" maxlength="3"></label>
-        </div>
-        <ul class="lista partida" id="finiquito"></ul>
-        <p class="nota">Si ya has cobrado la extra de este periodo, réstala: en junio y diciembre se suele pagar antes de que acabe el plazo. Cuenta 30 días naturales de vacaciones al año. Tu convenio puede mejorarlo. En contratos anteriores a febrero de 2012, el despido improcedente se calcula de otra forma.</p>
       </div>
     </div>
 
@@ -233,15 +224,93 @@
     </div>
   </section>
 
+  <section class="ancho" id="despido">
+    <h2 id="despido-titulo">Lo que te corresponde si se acaba el contrato</h2>
+    <p id="despido-texto" aria-live="polite"></p>
+    <div class="campos aparte corta">
+      <fieldset class="fecha"><legend>Entraste en la empresa el</legend><div>
+        <select id="alta-dia" aria-label="Día de entrada"></select>
+        <select id="alta-mes" aria-label="Mes de entrada"></select>
+        <select id="alta-anio" aria-label="Año de entrada"></select>
+      </div></fieldset>
+      <label>Tu último día<input type="date" id="salida"></label>
+      <label>Motivo<select id="motivo"></select></label>
+      <label>Días de vacaciones ya cogidos este año<input id="disfrutadas" inputmode="numeric" value="15" maxlength="3"></label>
+      <label id="aviso-falta" hidden>Días de aviso que no te dieron<input id="sin-aviso" inputmode="numeric" value="0" maxlength="2"></label>
+    </div>
+    <div id="despido-datos">
+      <h3 class="aparte">Cómo crece tu indemnización</h3>
+      <svg id="crece" class="grafica alta" role="img"></svg>
+      <ul class="leyenda corta" id="crece-leyenda"></ul>
+      <p class="nota">La parte de puntos es lo que sumarías si sigues cinco años más con el mismo sueldo. Toca la gráfica para ver cada fecha.</p>
+      <div id="dos-tramos" class="aparte" hidden>
+        <h3>Tu contrato tiene dos etapas</h3>
+        <p id="partes-texto"></p>
+        <div class="barra baja" id="partes" role="img"></div>
+        <ul class="leyenda ancha" id="partes-leyenda"></ul>
+      </div>
+      <div class="dos aparte">
+        <div>
+          <h3>El cálculo, paso a paso</h3>
+          <ul class="lista partida" id="calculo"></ul>
+          <p class="nota" id="calculo-nota"></p>
+          <h3 class="aparte">Según el motivo</h3>
+          <div id="motivos"></div>
+        </div>
+        <div>
+          <h3 id="cobro-titulo"></h3>
+          <div class="barra baja" id="cobro" role="img"></div>
+          <ul class="lista partida" id="finiquito"></ul>
+          <p class="nota">Si ya has cobrado la extra de este periodo, réstala. Cuenta 30 días naturales de vacaciones al año. Tu convenio puede mejorar todo esto.</p>
+        </div>
+      </div>
+      <h3 class="aparte">Antes de firmar</h3>
+      <ul class="reglas">
+        <li><b>Tienes 20 días hábiles para reclamar</b> desde el día del despido. No cuentan sábados, domingos ni festivos.</li>
+        <li><b>Puedes firmar «no conforme»</b> y poner la fecha. Así recibes el dinero y conservas el derecho a reclamar.</li>
+        <li><b>La indemnización por despido no paga IRPF</b> hasta 180.000 €. En el improcedente, tiene que reconocerlo la conciliación o un juez.</li>
+        <li><b>El sueldo que cuenta es el del momento del despido,</b> con las extras y los pluses. Si has cambiado de contrato en la misma empresa, suele contar la antigüedad desde el primero.</li>
+      </ul>
+    </div>
+  </section>
+
   <section class="oscura" id="irpf"><div class="ancho">
     <h2 id="irpf-titulo">Los tramos del IRPF</h2>
     <p id="irpf-texto"></p>
+    <label class="mando" for="prueba"><span>Prueba otro sueldo: <b id="prueba-valor"></b> brutos al año</span><input id="prueba" type="range" min="12000" max="150000" step="500" value="26000"></label>
+    <button type="button" class="volver" id="prueba-volver" hidden>Volver a mi sueldo</button>
     <div class="fichas" id="vista-tramos" role="group" aria-label="Elige qué escala ver"></div>
     <svg id="escalera" class="grafica alta" role="img"></svg>
     <p class="nota" id="escalera-nota"></p>
     <div class="dos">
       <div><h3>Tramo a tramo</h3><div class="tabla" id="tabla-tramos" tabindex="0" role="region" aria-label="Tramos del IRPF"></div></div>
       <div><h3>De tu bruto al impuesto</h3><ul class="lista" id="cuentas"></ul><p class="nota" id="cuentas-nota"></p></div>
+    </div>
+    <div id="irpf-mas">
+      <div class="aparte">
+        <h3 id="aporta-titulo"></h3>
+        <p id="aporta-texto"></p>
+        <div class="barra baja" id="aporta" role="img"></div>
+        <ul class="leyenda" id="aporta-leyenda"></ul>
+      </div>
+      <div class="aparte">
+        <h3 id="margen-titulo"></h3>
+        <p id="margen-texto"></p>
+        <svg id="margen" class="grafica alta" role="img"></svg>
+        <ul class="leyenda corta"><li><i style="background:#f47b20"></i>Lo que pagas de media</li><li><i style="background:#8fdcc0"></i>Lo que pagan los siguientes euros</li></ul>
+      </div>
+      <div class="aparte" id="mitades-caja">
+        <h3 id="mitades-titulo"></h3>
+        <p id="mitades-texto"></p>
+        <svg id="mitades" class="grafica alta" role="img"></svg>
+        <ul class="leyenda corta" id="mitades-leyenda"></ul>
+      </div>
+      <div class="aparte" id="rebajas-caja">
+        <h3>Qué puede bajar tu IRPF</h3>
+        <p>Lo que cambiaría tu impuesto del año con cada situación, una a una.</p>
+        <div class="columnas" id="rebajas"></div>
+        <p class="nota">Tu comunidad puede tener otras deducciones, por ejemplo por alquiler, estudios o hijos.</p>
+      </div>
     </div>
     <div class="provincia">
       <h3 id="renta-titulo">La declaración de la renta</h3>
@@ -252,6 +321,24 @@
       <p id="comparar-texto"></p>
       <div class="columnas" id="comparar"></div>
     </div>
+    <div class="aparte">
+      <h3>El último tramo en cada comunidad</h3>
+      <p>El tanto por ciento que paga el último euro según tu base, sumando el Estado y la comunidad. Cuanto más oscuro, más se paga.</p>
+      <div class="tabla calor" id="calor-tramos" tabindex="0" role="region" aria-label="Tipo de IRPF por comunidad y base"></div>
+      <p class="nota">Incluye las rebajas que han aprobado en diciembre de 2026 Andalucía, Galicia y Canarias para 2026, y Aragón, Castilla y León y Extremadura para 2027. Están pendientes de salir en sus boletines oficiales.</p>
+    </div>
+    <div class="provincia">
+      <h3 id="inversion-titulo"></h3>
+      <p id="inversion-texto"></p>
+      <div class="dos junto">
+        <div>
+          <label class="suelto">Ganancias de tus ahorros en el año<span class="euro"><input id="rendimiento" inputmode="decimal" value="2.000" maxlength="11"><i>€</i></span></label>
+          <div class="barra baja" id="inversion" role="img"></div>
+          <ul class="leyenda ancha" id="inversion-leyenda"></ul>
+        </div>
+        <div class="tabla" id="tabla-inversion" tabindex="0" role="region" aria-label="Tramos del ahorro"></div>
+      </div>
+    </div>
   </div></section>
 
   <section class="ancho" id="estado">
@@ -260,6 +347,12 @@
     <div class="barra" id="cuna" role="img"></div>
     <ul class="leyenda" id="cuna-leyenda"></ul>
     <p class="nota" id="iva-texto"></p>
+    <div id="calendario-caja" class="aparte">
+      <h3 id="calendario-titulo"></h3>
+      <p id="calendario-texto"></p>
+      <svg id="calendario" class="grafica" role="img"></svg>
+      <ul class="leyenda corta"><li><i style="background:#17765a"></i>Seguridad Social</li><li><i style="background:#2f6f9f"></i>IRPF</li><li><i style="background:#e0a93b"></i>IVA</li><li><i style="background:#f47b20"></i>Para ti</li></ul>
+    </div>
     <div id="destino" class="aparte" hidden>
       <h3>En qué se gasta</h3>
       <p id="destino-texto"></p>
@@ -370,6 +463,12 @@
     <p id="precios-texto"></p>
     <div class="fichas" id="fichas" role="group" aria-label="Elige un precio"></div>
     <figure><figcaption id="evolucion-titulo"></figcaption><svg id="evolucion" class="grafica" role="img"></svg></figure>
+    <div class="aparte">
+      <h3>La carrera de los precios desde 2021</h3>
+      <p id="carrera-texto"></p>
+      <div class="control"><button type="button" class="volver" id="carrera-boton">Reproducir</button><b id="carrera-fecha"></b><input id="carrera-mes" type="range" min="0" max="70" value="70" aria-label="Mes de la carrera"></div>
+      <div id="carrera"></div>
+    </div>
     <div class="dos">
       <div><h3>Lo que más sube</h3><ol class="lista" id="suben"></ol></div>
       <div><h3>Lo que baja</h3><ol class="lista" id="bajan"></ol></div>

@@ -1,5 +1,8 @@
 import { ESCALA, REGLAS, nomina, pasos, recibo, escala } from "./fiscal.js";
-import { AUTONOMICAS, combinada, declaracion, esCiudad } from "./renta.js";
+import { AUTONOMICAS, NUEVAS, combinada, declaracion, esCiudad } from "./renta.js";
+import { crearTramos } from "./tramos.js";
+import { pintarCalendario } from "./flujo.js";
+import { pon } from "./animar.js";
 
 const nf = (d) => new Intl.NumberFormat("es-ES", { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: "always" });
 const N0 = nf(0);
@@ -40,7 +43,10 @@ const DESTINOS = [
   ["Vivienda y otras ayudas", (g) => g.vivienda + g.social - g.mayores - g.viudedad - g.paro - g.enfermedad - g.familia],
 ];
 
-export function crearNomina({ $, D, sueldo, gastos, comunidad, nombres }) {
+export function crearNomina({ $, D, sueldo, gastos, comunidad, nombres, numero }) {
+  const pintarMasTramos = crearTramos({ $, nombres, numero });
+  let prueba = null;
+  let ultimo = 0;
   let vista = "mes";
   let tramos = "nomina";
   const abiertas = new Set();
@@ -67,7 +73,7 @@ export function crearNomina({ $, D, sueldo, gastos, comunidad, nombres }) {
   const barra = (id, trozos) => {
     const t = trozos.filter((x) => x[1] > 0.004);
     const s = t.reduce((a, x) => a + x[1], 0) || 1;
-    $(id).innerHTML = t.map(([, v, c, l = "#fff"]) => `<i style="flex:${(v / s) * 100} 1 0;background:${c};color:${l}">${v / s > 0.1 ? `${N0.format((v / s) * 100)} %` : ""}</i>`).join("");
+    pon($(id), t.map(([, v, c, l = "#fff"]) => `<i style="flex:${(v / s) * 100} 1 0;background:${c};color:${l}">${v / s > 0.1 ? `${N0.format((v / s) * 100)} %` : ""}</i>`).join(""));
     $(id).setAttribute("aria-label", t.map(([n, v]) => `${n}: ${e0(v)}`).join(", "));
     $(`${id}-leyenda`).innerHTML = t.map(([n, v, c]) => `<li><i style="background:${c}"></i>${n}<b>${e0(v)}</b></li>`).join("");
   };
@@ -122,7 +128,7 @@ ${r.empresa.length ? `<h3>Lo que paga la empresa por ti</h3><p>No sale de tu sue
     const max = Math.max(...lista.map((q) => q.neto + q.irpf + q.ss));
     const paso = W / 12;
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-    svg.innerHTML = lista
+    pon(svg, lista
       .map((q, i) => {
         let y = H - 24;
         return (
@@ -135,7 +141,7 @@ ${r.empresa.length ? `<h3>Lo que paga la empresa por ti</h3><p>No sale de tu sue
             .join("") + `<text x="${(i + 0.5) * paso}" y="${H - 6}" text-anchor="middle">${q.l}</text>`
         );
       })
-      .join("");
+      .join(""));
     svg.setAttribute("aria-label", `Cada mes: ${e0(m.neto)} netos, ${e0(m.irpf)} de IRPF y ${e0(m.ss)} de Seguridad Social.${x ? ` En junio y diciembre se suma una extra de ${e0(x.neto)} netos.` : ""}`);
     $("meses-texto").textContent = x ? `En un mes normal cobras ${e0(m.neto)}. En junio y diciembre, con la extra, ${e0(m.neto + x.neto)}. Las fechas pueden cambiar según tu convenio.` : `Cobras ${e0(m.neto)} todos los meses, con las extras ya repartidas.`;
   }
@@ -157,6 +163,13 @@ ${r.empresa.length ? `<h3>Lo que paga la empresa por ti</h3><p>No sale de tu sue
       ? `De cada 100 € que cuesta tu trabajo, ${e0((total / coste) * 100)} van a impuestos y cotizaciones, y ${e0((queda / coste) * 100)} quedan para ti. Son unos ${e0(total / 12)} al mes.`
       : "";
     barra("cuna", [["Para ti", queda, C.neto, "#13262d"], ["IRPF", N.irpf, C.irpf], ["Tu Seguridad Social", N.ss, C.ss], ["Seguridad Social de la empresa", N.empresa, C.empresa, "#13262d"], ["IVA de tus gastos", iva ?? 0, C.iva, "#13262d"]]);
+    $("calendario-caja").hidden = !N.bruto;
+    const cal = N.bruto && pintarCalendario($("calendario"), N.perfil.anio, [["Seguridad Social", N.ss + N.empresa, C.ss], ["IRPF", N.irpf, C.irpf], ["IVA", iva ?? 0, C.iva], ["Para ti", queda, C.neto]]);
+    if (cal) {
+      $("calendario-titulo").textContent = `De los ${cal.total} días del año, ${cal.dias} son para ti`;
+      $("calendario-texto").textContent = `Si primero pagaras todos los impuestos y cotizaciones, desde el ${cal.fecha} todo lo que ganas sería tuyo.`;
+      $("calendario").setAttribute("aria-label", `${cal.dias} días del año para ti, desde el ${cal.fecha}.`);
+    }
     $("iva-texto").textContent = iva == null
       ? "No incluye los impuestos al consumo de tu territorio, que son distintos del IVA."
       : "El IVA es una estimación a partir de los gastos de tu casa, en el apartado de ahorro, con los tipos habituales. No incluye los impuestos especiales de la gasolina, la luz, el alcohol o el tabaco.";
@@ -165,14 +178,14 @@ ${r.empresa.length ? `<h3>Lo que paga la empresa por ti</h3><p>No sale de tu sue
     if (!G || !N.bruto) return;
     const filas = DESTINOS.map(([t, f]) => [t, (f(G.millones) / G.millones.total) * total]).sort((a, b) => b[1] - a[1]);
     $("destino-texto").textContent = `Así se repartirían tus ${e0(total)} si se gastaran como el conjunto de las administraciones en ${G.anio}, según Eurostat. En realidad, las cotizaciones van sobre todo a las pensiones y al paro.`;
-    $("destinos").innerHTML = filas.map(([t, v]) => `<div class="mas"><div>${t}</div><b>${e0(v)}</b><span><i style="width:${(v / filas[0][1]) * 100}%"></i></span></div>`).join("");
+    pon($("destinos"), filas.map(([t, v]) => `<div class="mas"><div>${t}</div><b>${e0(v)}</b><span><i style="width:${(v / filas[0][1]) * 100}%"></i></span></div>`).join(""));
   }
 
   function pintarTramos(N) {
     const P = N.perfil;
     const c = comunidad();
     const p = pasos(N.bruto, P);
-    const mixta = combinada(c);
+    const mixta = combinada(c, P.anio);
     if (!mixta) tramos = "nomina";
     botones("vista-tramos", [["nomina", "En tu nómina"], ...(mixta ? [["renta", `En la declaración: ${nombres[c]}`]] : [])], tramos);
     const tabla = tramos === "renta" ? mixta : ESCALA;
@@ -226,7 +239,7 @@ ${r.empresa.length ? `<h3>Lo que paga la empresa por ti</h3><p>No sale de tu sue
       const izq = bx < W * 0.24;
       if (base > 0) s += `<path d="M${bx} 20V${H - 28}" stroke="#fff" stroke-width="2.5"/><text class="dato" x="${bx + (izq ? 7 : der ? -7 : 0)}" y="14" text-anchor="${der ? "end" : izq ? "start" : "middle"}">Tu base: ${e0(base)}</text>`;
       svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-      svg.innerHTML = `<defs><pattern id="libre" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#12313a"/><path d="M0 0V7" stroke="${C.neto}" stroke-width="4"/></pattern></defs>${s}<text x="2" y="${H - 9}">0 €</text><text x="${W - 2}" y="${H - 9}" text-anchor="end">${e0(tope)}</text>`;
+      pon(svg, `<defs><pattern id="libre" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#12313a"/><path d="M0 0V7" stroke="${C.neto}" stroke-width="4"/></pattern></defs>${s}<text x="2" y="${H - 9}">0 €</text><text x="${W - 2}" y="${H - 9}" text-anchor="end">${e0(tope)}</text>`);
       svg.setAttribute("aria-label", `Tramos del IRPF. Tu base es de ${e0(base)} y llega al tramo del ${tp(tipo)}.`);
     }
     $("escalera-nota").textContent = "La zona naranja es lo que tributas. La rayada es tu mínimo personal y familiar: por esa parte no pagas.";
@@ -264,7 +277,7 @@ ${r.empresa.length ? `<h3>Lo que paga la empresa por ti</h3><p>No sale de tu sue
     } else {
       const d = N.irpf - dec.total;
       $("renta-titulo").textContent = Math.abs(d) < 5 ? "La declaración saldría casi a cero" : d > 0 ? `Hacienda te devolvería ${e0(d)}` : `Tendrías que pagar ${e0(-d)}`;
-      $("renta-texto").textContent = `En ${nombres[c]} te corresponden ${e0(dec.total)} de IRPF por ${N.perfil.anio} y te habrían retenido ${e0(N.irpf)}. ${d < -5 && N.bruto <= 22000 ? "Con un solo pagador y menos de 22.000 €, normalmente no estás obligado a presentarla, así que no tendrías que pagarlo. " : ""}Es una estimación sin otras rentas ni deducciones por alquiler, hijos, donativos o plan de pensiones, que pueden bajar el impuesto.${N.perfil.situacion < 3 ? " Hacerla en conjunto con tu familia también puede bajarlo." : ""}${N.perfil.anio > 2026 ? " Usa las escalas autonómicas de 2026: alguna comunidad puede cambiarlas." : ""}`;
+      $("renta-texto").textContent = `En ${nombres[c]} te corresponden ${e0(dec.total)} de IRPF por ${N.perfil.anio} y te habrían retenido ${e0(N.irpf)}. ${d < -5 && N.bruto <= 22000 ? "Con un solo pagador y menos de 22.000 €, normalmente no estás obligado a presentarla, así que no tendrías que pagarlo. " : ""}Es una estimación sin otras rentas ni deducciones por alquiler, hijos, donativos o plan de pensiones, que pueden bajar el impuesto.${N.perfil.situacion < 3 ? " Hacerla en conjunto con tu familia también puede bajarlo." : ""}${NUEVAS[N.perfil.anio].includes(c) ? ` Ya cuenta con la rebaja que aprobó ${nombres[c]} en diciembre de 2026, pendiente de salir en su boletín oficial.` : N.perfil.anio > 2026 && c.startsWith("Madrid") ? " No incluye la rebaja de medio punto anunciada para 2027, porque aún no es ley." : ""}`;
     }
     caja.hidden = !N.bruto;
     if (!N.bruto) return;
@@ -275,7 +288,7 @@ ${r.empresa.length ? `<h3>Lo que paga la empresa por ti</h3><p>No sale de tu sue
     const max = l.at(-1)[1] || 1;
     $("comparar-titulo").textContent = `Entre comunidades hay hasta ${e0(comunes.at(-1)[1] - comunes[0][1])} al año de diferencia`;
     $("comparar-texto").textContent = `IRPF que pagarías con tu sueldo y tu situación. La que menos, ${nombres[comunes[0][0]]}; la que más, ${nombres[comunes.at(-1)[0]]}. Ceuta y Melilla tienen una deducción especial del 60 %. País Vasco y Navarra no están, porque tienen su propio impuesto.`;
-    $("comparar").innerHTML = l.map(([k, v]) => `<div class="mas${k === c ? " tuya" : ""}"><div>${nombres[k]}</div><b>${e0(v)}</b><span><i style="width:${Math.max(0, (v / max) * 100)}%"></i></span></div>`).join("");
+    pon($("comparar"), l.map(([k, v]) => `<div class="mas${k === c ? " tuya" : ""}"><div>${nombres[k]}</div><b>${e0(v)}</b><span><i style="width:${Math.max(0, (v / max) * 100)}%"></i></span></div>`).join(""));
   }
 
   function pintarSubida(N) {
@@ -365,7 +378,7 @@ ${r.empresa.length ? `<h3>Lo que paga la empresa por ti</h3><p>No sale de tu sue
           ["Baja de 30 días por enfermedad", e0(baja), "Nada los tres primeros días, el 60 % de tu base hasta el día 20 y el 75 % desde el 21. Muchos convenios pagan más."],
           ["Baja por accidente de trabajo", `${e0(dia * 0.75 * 30)} al mes`, "El 75 % de tu base desde el día siguiente."],
           ["Permiso por nacimiento", `${e0(base)} al mes`, "El 100 % de tu base, y no paga IRPF."],
-          ["Despido improcedente", `${e0((N.bruto / 365) * 33)} por año`, "33 días de sueldo por cada año trabajado, con un máximo de 24 meses. No paga IRPF hasta el límite legal."],
+          ["Despido improcedente", `${e0((N.bruto / 365) * 33)} por año`, "33 días de sueldo por cada año trabajado, y 45 por los años anteriores a febrero de 2012. Calcula la tuya en el apartado de despido."],
           ["Despido objetivo", `${e0((N.bruto / 365) * 20)} por año`, "20 días de sueldo por cada año trabajado, con un máximo de 12 meses."],
         ]
           .map(([t, v, x]) => `<div class="precio"><h3>${t}</h3><b>${v}</b><p>${x}</p></div>`)
@@ -373,6 +386,28 @@ ${r.empresa.length ? `<h3>Lo que paga la empresa por ti</h3><p>No sale de tu sue
       : "<p>Escribe tu sueldo arriba.</p>";
   }
 
+  function pintarIrpf(N) {
+    if (N.bruto !== ultimo) prueba = null;
+    ultimo = N.bruto;
+    const T = prueba == null ? N : { ...nomina(prueba, N.perfil), perfil: N.perfil };
+    if (prueba == null) $("prueba").value = N.bruto;
+    $("prueba-valor").textContent = e0(T.bruto);
+    $("prueba-volver").hidden = prueba == null;
+    pintarTramos(T);
+    pintarRenta(T);
+    pintarMasTramos(T, comunidad(), tramos === "renta");
+  }
+
+  $("prueba").addEventListener("input", (e) => {
+    e.stopPropagation();
+    prueba = +e.target.value;
+    pintarIrpf(sueldo());
+  });
+  $("prueba-volver").addEventListener("click", () => {
+    prueba = null;
+    pintarIrpf(sueldo());
+    $("prueba").focus({ preventScroll: true });
+  });
   $("subida").addEventListener("input", () => pintarSubida(sueldo()));
 
   function pintar() {
@@ -380,8 +415,7 @@ ${r.empresa.length ? `<h3>Lo que paga la empresa por ti</h3><p>No sale de tu sue
     pintarRecibo(N);
     pintarMeses(N);
     pintarEstado(N);
-    pintarTramos(N);
-    pintarRenta(N);
+    pintarIrpf(N);
     pintarSubida(N);
     pintarCurva(N);
     pintarAnios(N);

@@ -1,8 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { nomina, retencion, recibo, brutoDesdePaga } from "../public/js/fiscal.js";
-import { declaracion, AUTONOMICAS } from "../public/js/renta.js";
-import { calcular, devengo, finiquito, hora } from "../public/js/pagas.js";
+import { escala, pasos, nomina, retencion, recibo, brutoDesdePaga } from "../public/js/fiscal.js";
+import { AHORRO, autonomica, declaracion, AUTONOMICAS } from "../public/js/renta.js";
+import { indemnizacion, calcular, devengo, finiquito, hora } from "../public/js/pagas.js";
+import { rebajas } from "../public/js/tramos.js";
 import { readFile } from "node:fs/promises";
 import { orientativos, GASTOS } from "../public/js/gastos.js";
 import { plazo, proyeccion } from "../public/js/ahorro.js";
@@ -153,4 +154,43 @@ test("subida máxima del alquiler", () => {
   assert.equal(topeAlquiler({ ...b, supera: true }).tope, 0);
   assert.equal(topeAlquiler({ ...b, antigua: true }).tope, 2);
   assert.equal(topeAlquiler({ ...b, hoy: "2028-01-01" }).tope, 2.32);
+});
+
+test("indemnización por despido", () => {
+  const I = (a, b, m = "improcedente") => indemnizacion(36500, dia(a), dia(b), m);
+  assert.equal(I("2016-01-01", "2025-12-31").dias, 330);
+  assert.equal(I("2016-01-01", "2025-12-31").importe, 33000);
+  assert.equal(I("1998-07-01", "2012-04-30").tramos[0].dias, 615);
+  assert.equal(I("1998-07-01", "2012-04-30").tramos[1].dias, 8.25);
+  assert.equal(I("2004-02-12", "2026-02-11").dias, 720);
+  assert.equal(I("1993-02-12", "2026-02-11").dias, 855);
+  assert.ok(I("1993-02-12", "2026-02-11").congelada);
+  assert.ok(Math.abs(I("1971-01-01", "2026-02-11").importe - (36500 / 12) * 42) < 0.01);
+  assert.ok(Math.abs(I("2012-02-12", "2050-01-01").importe - 73000) < 0.01);
+  assert.equal(I("2020-01-01", "2025-12-31", "objetivo").importe, 12000);
+  assert.ok(Math.abs(I("1990-01-01", "2025-12-31", "objetivo").importe - 36500) < 0.01);
+  assert.equal(I("2025-01-01", "2025-12-31", "temporal").importe, 1200);
+  assert.equal(I("2020-01-01", "2025-12-31", "voluntaria").importe, 0);
+});
+
+test("escalas autonómicas por año y rebajas", () => {
+  const p = { anio: 2026, pagas: 14, edad: 35, situacion: 3, hijos: 0, compartidos: true };
+  assert.equal(autonomica("Andalucía", 2026)[0][1], 0.0925);
+  assert.equal(autonomica("Aragón", 2026)[0][1], 0.095);
+  assert.equal(autonomica("Aragón", 2027)[0][1], 0.0925);
+  assert.equal(autonomica("Canarias", 2026)[0][0], 14064);
+  assert.equal(autonomica("Comunitat Valenciana", 2027).at(-1)[1], 0.2925);
+  assert.equal(escala(60000, AHORRO), 1140 + 9240 + 2300);
+  for (const c of Object.keys(AUTONOMICAS)) for (const anio of [2026, 2027]) {
+    let antes = -1;
+    for (let b = 12000; b < 120000; b += 100) {
+      const q = { ...p, anio };
+      const neto = b - pasos(b, q).ss - declaracion(b, q, c).total;
+      assert.ok(neto > antes, `${c} ${anio} ${b}`);
+      antes = neto;
+    }
+    assert.ok(rebajas(30000, { ...p, anio }, c).every(([, v]) => v >= 0 && v < 3000), c);
+  }
+  const plan = rebajas(40000, p, "Madrid, Comunidad de").find(([t]) => t.startsWith("Aportar"))[1];
+  assert.ok(plan > 400 && plan < 480, `${plan}`);
 });

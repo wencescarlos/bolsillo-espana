@@ -228,6 +228,45 @@ tbody th{font-weight:450}
 footer{background:var(--petroleo);color:#fff;padding:26px 0 34px}
 footer p{margin:0}
 [hidden]{display:none!important}
+.mas span i,.regla span i{transition:width .5s cubic-bezier(.2,.7,.2,1)}
+.barra i{transition:flex-grow .5s cubic-bezier(.2,.7,.2,1)}
+.grafica rect{transition:x .45s,y .45s,width .45s,height .45s}
+#calendario rect{transition:fill .5s}
+.entrada.grafica,.entrada.barra,.entrada.gente{clip-path:inset(-60px);transition:clip-path 1.1s cubic-bezier(.3,.6,.2,1)}
+.espera.grafica,.espera.barra,.espera.gente{clip-path:inset(-60px 100% -60px -60px)}
+.entrada .mas span i,.entrada .regla span i{transition-duration:.9s}
+.espera .mas span i,.espera .regla span i{width:0!important}
+.flujo{display:block;width:100%;height:440px;margin-top:26px}
+.flujo text{font:650 15px Archivo,system-ui,sans-serif}
+.hilo{animation:corre 1.6s linear infinite}
+@keyframes corre{to{stroke-dashoffset:-32}}
+.estrecho{max-width:680px}
+.oculto{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+.corta.campos{margin-top:28px}
+.fecha legend{padding-bottom:6px}
+.fecha div{display:grid;grid-template-columns:72px minmax(0,1fr) 92px;gap:6px}
+.leyenda.ancha{grid-template-columns:1fr}
+.volver{font:600 16px Archivo,system-ui,sans-serif;color:inherit;background:none;border:2px solid #57777f;border-radius:9px;min-height:46px;padding:0 15px;cursor:pointer}
+.oscura .mando input,.control input{accent-color:var(--butano)}
+.oscura #comparar b,.oscura .mas b{color:#fff}
+.oscura .mas small{color:#c3d3d6}
+.suelto{display:grid;gap:6px}
+.calor{font-size:15px}
+.calor th,.calor td{border-color:var(--petroleo)!important;border-bottom-width:2px;padding:7px 6px}
+.calor td{text-align:center!important}
+.calor thead th:not(:first-child){text-align:center}
+.oscura .calor tr.tuya th{background:#fff;color:var(--tinta);font-weight:720;padding-left:6px;border-radius:5px 0 0 5px}
+.control{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;align-items:center;margin-top:16px;max-width:680px}
+.control button{min-width:124px}
+.control b{font-size:21px}
+.control input{grid-column:1/-1;padding:0;border:0;background:none;min-height:44px}
+#carrera{position:relative;margin-top:8px}
+.puesto{position:absolute;inset:0 0 auto;height:38px;display:grid;grid-template-columns:minmax(96px,150px) 1fr 82px;gap:10px;align-items:center;transition:transform .5s cubic-bezier(.3,.6,.2,1)}
+.puesto .pista{height:22px}
+.puesto i{display:block;height:100%;border-radius:0 5px 5px 0;background:var(--butano);transition:width .17s linear;min-width:2px}
+.puesto.general{font-weight:720}
+.puesto.general i{background:var(--menta)}
+.puesto b{text-align:right}
 @media(max-width:860px){.lienzo{grid-template-columns:1fr}.lados{grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}}
 @media(max-width:640px){.columnas{columns:1}.recibo{margin-inline:-8px;padding:18px 14px}.total b{font-size:25px}#tabla-tramos table,#tabla-anios table{font-size:15px}#tabla-tramos th,#tabla-tramos td,#tabla-anios th,#tabla-anios td{padding-right:5px}#mapa{width:calc(100% + 24px);margin-inline:-12px}#mapa text{font-size:34px}.indicadores{grid-template-columns:1fr 1fr}.indicadores b{font-size:23px}.indicadores button{padding:11px 12px}.provincia{margin-inline:-10px;padding:18px 12px}.provincia table{font-size:15px}.provincia td{white-space:normal}.provincia th,.provincia td{padding-inline:5px;overflow-wrap:anywhere}section{padding-block:48px}.resultado{grid-template-columns:1fr}.tira span{padding:0 13px}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}

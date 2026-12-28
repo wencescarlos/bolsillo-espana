@@ -28,7 +28,7 @@ export const GRUPOS = [
   ["Comida", ["comida"], "#17765a", "#fff"],
   ["Luz, gas y agua", ["luz", "gas", "butano", "agua"], "#e0a93b", "#13262d"],
   ["Transporte", ["gasolina", "gasoleo", "coche", "transporte"], "#8c5a8a", "#fff"],
-  ["Teléfono, seguros y salud", ["telefono", "seguros", "salud", "higiene", "estudios"], "#6b8790", "#13262d"],
+  ["Teléfono, seguros y salud", ["telefono", "seguros", "salud", "higiene", "estudios"], "#7d979f", "#13262d"],
   ["Bares, ropa, ocio y viajes", ["bares", "ropa", "ocio", "viajes"], "#b84f4f", "#fff"],
 ];
 const METROS = [55, 70, 80, 90, 100];

@@ -12,10 +12,14 @@ Es una web estática, sin compilación. Lo que escribe cada persona no sale de s
 | `public/js/fiscal.js` | Seguridad Social y retención de IRPF, por año |
 | `public/js/renta.js` | Escalas y mínimos del IRPF de cada comunidad, y estimación de la declaración |
 | `public/js/nomina.js` | Nómina, tramos, impuestos, subida de sueldo y prestaciones |
+| `public/js/tramos.js` | Gráficas de los tramos, rebajas del IRPF y tramos del ahorro |
+| `public/js/despido.js` | Indemnización por despido y finiquito |
+| `public/js/flujo.js` | Flujo del sueldo, calendario de impuestos y carrera de precios |
+| `public/js/animar.js` | Animaciones |
 | `public/js/gastos.js` | Gasto medio de un hogar como el tuyo |
 | `public/js/ahorro.js` | Ahorro, metas y proyección |
 | `public/js/sociedad.js` | Comparación de sueldos, municipios, condiciones de vida, alquiler y población |
-| `public/js/pagas.js` | Pagas extra, finiquito y precio de la hora |
+| `public/js/pagas.js` | Pagas extra, cálculo de la indemnización y el finiquito, y precio de la hora |
 | `public/js/hipoteca.js` | Cuota, intereses y capital pendiente |
 | `public/js/mapa.js`, `public/js/territorio.js` | Contornos y datos de las 50 provincias, Ceuta y Melilla |
 | `public/js/pais.js` | Indicadores de España y comparación con la Unión Europea |
@@ -58,7 +62,9 @@ El límite del 2 % en la subida de los alquileres termina el 31 de diciembre de 
 
 Las reglas del sueldo no se actualizan solas, porque cambian por ley. Cada enero hay que añadir el nuevo año en `REGLAS`, dentro de `public/js/fiscal.js`, y comprobar la escala, los mínimos y los límites con el algoritmo de retenciones de la Agencia Tributaria. También hay que añadir el año en `public/index.html` y en `anioHoy`, dentro de `public/js/app.js`.
 
-También cambian cada año las escalas y los mínimos autonómicos, en `public/js/renta.js`, y los límites del paro, en `public/js/nomina.js`. Ahora están los de 2026.
+También cambian cada año las escalas y los mínimos autonómicos, en `public/js/renta.js`, y los límites del paro, en `public/js/nomina.js`. Las escalas nuevas de cada año están en `TIPOS`, `LIMITES` y `NUEVAS`. Las aprobadas en diciembre de 2026 hay que comprobarlas cuando salgan en su boletín oficial, y falta la rebaja de medio punto que Madrid prevé aprobar en 2027.
+
+La indemnización por despido está en `indemnizacion`, dentro de `public/js/pagas.js`. El Gobierno ha anunciado una reforma: si se aprueba, hay que revisarla.
 
 El cálculo no cubre los regímenes forales de Navarra y el País Vasco.
 

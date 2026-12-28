@@ -1,8 +1,8 @@
 import { recibo, retencion } from "./fiscal.js";
+import { pon } from "./animar.js";
 
 const nf = (d) => new Intl.NumberFormat("es-ES", { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: "always" });
 const N0 = nf(0);
-const N1 = nf(1);
 const N2 = nf(2);
 const e0 = (v) => `${N0.format(v)}\u00a0€`;
 const e2 = (v) => `${v < 0 ? "−" : ""}${N2.format(Math.abs(v))}\u00a0€`;
@@ -48,9 +48,54 @@ export function devengo(fecha, entrada, { numero, periodo }) {
   });
 }
 
-const MOTIVOS = { voluntaria: [0, 0], temporal: [12, Infinity], objetivo: [20, 12], improcedente: [33, 24] };
+export const MOTIVOS = {
+  improcedente: { nombre: "Despido improcedente", corto: "Improcedente", texto: "La empresa no tenía motivo legal o no siguió los pasos. Son 33 días por año, con un máximo de 24 meses de sueldo. Lo que se trabajó antes del 12 de febrero de 2012 cuenta a 45 días." },
+  objetivo: { nombre: "Despido objetivo o ERE", corto: "Objetivo o ERE", dias: 20, tope: 12, preaviso: true, texto: "Por causas económicas, técnicas u organizativas. Son 20 días por año, con un máximo de 12 meses de sueldo. En un ERE se puede pactar más." },
+  cambio: { nombre: "Me voy por un cambio grave de condiciones", corto: "Cambio de condiciones", dias: 20, tope: 9, texto: "Si te cambian el horario, el turno o el sueldo y sales perjudicado, puedes irte con 20 días por año y un máximo de 9 meses." },
+  temporal: { nombre: "Acaba el contrato temporal", corto: "Fin de contrato temporal", dias: 12, tope: Infinity, preaviso: true, texto: "Son 12 días por año trabajado. No se cobra en contratos de sustitución ni de formación. El aviso solo es obligatorio si el contrato dura más de un año." },
+  procedente: { nombre: "Despido disciplinario procedente", corto: "Disciplinario procedente", dias: 0, tope: 0, texto: "Si el despido por falta grave es correcto, no hay indemnización." },
+  voluntaria: { nombre: "Me voy yo", corto: "Baja voluntaria", dias: 0, tope: 0, texto: "Si te vas por decisión propia no hay indemnización, pero el finiquito te lo deben siempre." },
+};
+const REFORMA = utc(2012, 1, 12);
 
-export function finiquito(r, pagas, { fecha, entrada, disfrutadas, motivo, prorrateo }) {
+export function mesesDeServicio(desde, hasta) {
+  const a = new Date(desde);
+  const b = new Date(hasta + DIA);
+  const m = (b.getUTCFullYear() - a.getUTCFullYear()) * 12 + b.getUTCMonth() - a.getUTCMonth() + (b.getUTCDate() > a.getUTCDate() ? 1 : 0);
+  return Math.max(0, m);
+}
+
+export function indemnizacion(anual, entrada, fecha, motivo) {
+  const { dias: porAnio, tope } = MOTIVOS[motivo];
+  const diario = anual / 365;
+  const meses = mesesDeServicio(entrada, fecha);
+  if (motivo !== "improcedente") {
+    const dias = (porAnio * meses) / 12;
+    const importe = Math.min(diario * dias, tope ? (anual / 12) * tope : 0);
+    const topado = importe < diario * dias - 0.005;
+    return { diario, meses, dias: diario ? importe / diario : 0, importe, topado, tope: `${tope} meses de sueldo`, tramos: [{ meses, dias, porAnio, cuando: "Todo el contrato" }] };
+  }
+  if (entrada >= REFORMA) {
+    const dias = (33 * meses) / 12;
+    const importe = Math.min(diario * dias, anual * 2);
+    return { diario, meses, dias: diario ? importe / diario : 0, importe, topado: importe < diario * dias - 0.005, tope: "24 meses de sueldo", tramos: [{ meses, dias, porAnio: 33, cuando: "Todo el contrato" }] };
+  }
+  const corte = Math.min(fecha, REFORMA - DIA);
+  const m1 = mesesDeServicio(entrada, corte);
+  const m2 = fecha >= REFORMA ? mesesDeServicio(REFORMA, fecha) : 0;
+  const d1 = (45 * m1) / 12;
+  const d2 = (33 * m2) / 12;
+  const congelada = d1 > 720;
+  const limite = congelada ? Math.min(d1, 42 * (365 / 12)) : 720;
+  const dias = Math.min(d1 + d2, limite);
+  return {
+    diario, meses, dias, importe: diario * dias, congelada, topado: dias < d1 + d2 - 0.005,
+    tope: congelada ? (d1 > limite ? "42 meses de sueldo" : "lo que ya tenías en febrero de 2012") : "720 días de sueldo",
+    tramos: [{ meses: m1, dias: d1, porAnio: 45, cuando: "Antes del 12 de febrero de 2012" }, { meses: m2, dias: d2, porAnio: 33, cuando: "Desde el 12 de febrero de 2012" }],
+  };
+}
+
+export function finiquito(r, pagas, { fecha, entrada, disfrutadas, motivo, prorrateo, sinAviso = 0 }) {
   const d = new Date(fecha);
   const a = d.getUTCFullYear();
   const ultimo = new Date(utc(a, d.getUTCMonth() + 1, 0)).getUTCDate();
@@ -62,18 +107,13 @@ export function finiquito(r, pagas, { fecha, entrada, disfrutadas, motivo, prorr
   const generadas = (dias(inicio, fecha) / dias(utc(a, 0, 1), utc(a, 11, 31))) * 30;
   const vacaciones = (generadas - disfrutadas) * (r.bruto / 30);
   const extras = prorrateo ? 0 : pagas.reduce((s, p) => s + p.parte * r.extra, 0);
-  const e = new Date(entrada);
-  const hasta = new Date(fecha + DIA);
-  let meses = (hasta.getUTCFullYear() - e.getUTCFullYear()) * 12 + hasta.getUTCMonth() - e.getUTCMonth();
-  if (hasta.getUTCDate() > e.getUTCDate()) meses++;
-  meses = Math.max(0, meses);
-  const [porAnio, tope] = MOTIVOS[motivo];
-  const diario = r.anual / 365;
-  const indemnizacion = Math.min(diario * porAnio * (meses / 12), (r.anual / 12) * tope || 0);
+  const detalle = indemnizacion(r.anual, entrada, fecha, motivo);
+  const aviso = MOTIVOS[motivo].preaviso ? sinAviso * detalle.diario : 0;
+  const sujeta = motivo === "temporal" ? detalle.importe : Math.max(0, detalle.importe - 180000) * (detalle.meses > 24 ? 0.7 : 1);
   const t = r.tipo / 100;
   const ss = r.bruto ? r.ss / r.bruto : 0;
-  const neto = (salario + vacaciones) * (1 - t - ss) + extras * (1 - t) + indemnizacion * (motivo === "temporal" ? 1 - t : 1);
-  return { trabajados, salario, generadas, vacaciones, extras, meses, indemnizacion, total: salario + vacaciones + extras + indemnizacion, neto };
+  const neto = (salario + vacaciones) * (1 - t - ss) + (extras + aviso) * (1 - t) + detalle.importe - sujeta * t;
+  return { trabajados, salario, generadas, vacaciones, extras, aviso, meses: detalle.meses, indemnizacion: detalle.importe, sujeta, detalle, total: salario + vacaciones + extras + aviso + detalle.importe, neto };
 }
 
 export function hora(r, { semana, recargo, horas }) {
@@ -116,7 +156,7 @@ export function crearPagas({ $, numero, perfil, aplicar }) {
     const L = Object.entries(SISTEMAS).filter(([k]) => k !== "fijo" || c.fijo > 0).map(([k, [t, f]]) => [t, f(c), k]);
     const max = Math.max(...L.map((x) => x[1]));
     const min = Math.min(...L.map((x) => x[1]));
-    $("sistemas").innerHTML = barras(L.map(([t, v, k]) => [t, e0(v), v, k === o.sistema]), max);
+    pon($("sistemas"), barras(L.map(([t, v, k]) => [t, e0(v), v, k === o.sistema]), max));
     $("sistemas-texto").textContent = r.mes ? `Con la misma nómina mensual, según el convenio puedes cobrar hasta ${e0((max - min) * o.numero)} brutos más o menos al año.` : "";
 
     const doce = calcular(c, { ...o, prorrateo: true }, p);
@@ -138,17 +178,6 @@ export function crearPagas({ $, numero, perfil, aplicar }) {
       ? "Ya cobras la parte de las extras en cada nómina, así que no queda nada pendiente."
       : "Cada día trabajado suma un trozo de la siguiente extra. Si entras o te vas a mitad del periodo, cobras solo esa parte. Son importes brutos.";
     $("devengos").innerHTML = o.prorrateo ? "" : barras(D.map((x) => [`${x.nombre}<small>Del ${dia(x.ini)} al ${dia(x.fin)}. ${x.final < 0.999 ? `La cobrarás por ${e0(x.final * r.extra)}, porque entraste a mitad del periodo` : `Completa: ${e0(r.extra)}`}</small>`, e0(x.parte * r.extra), x.parte]), 1);
-
-    const f = finiquito(r, D, { fecha, entrada, disfrutadas: n("disfrutadas"), motivo: $("motivo").value, prorrateo: o.prorrateo });
-    $("finiquito-titulo").textContent = r.mes ? `Si te vas el ${dia(fecha)}, te deben ${e0(f.total)}` : "Si te vas de la empresa";
-    $("finiquito-texto").textContent = r.mes ? `Son importes brutos. Netos serían unos ${e0(f.neto)}.${$("motivo").value === "voluntaria" ? " Si te vas por decisión propia no hay indemnización, pero el resto te lo deben siempre." : ""}` : "";
-    $("finiquito").innerHTML = filas([
-      ["Días trabajados este mes", `${f.trabajados} días`, e2(f.salario)],
-      [f.vacaciones < 0 ? "Vacaciones cogidas de más" : "Vacaciones sin disfrutar", `${N1.format(Math.abs(f.generadas - n("disfrutadas")))} días`, e2(f.vacaciones)],
-      ["Parte de las pagas extra", o.prorrateo ? "ya cobradas" : "lo acumulado hasta ese día", e2(f.extras)],
-      ["Indemnización", $("motivo").value === "voluntaria" ? "no corresponde" : `${MOTIVOS[$("motivo").value][0]} días por año, ${Math.floor(f.meses / 12)} años y ${f.meses % 12} meses`, e2(f.indemnizacion)],
-      ["Total bruto", "", e2(f.total), 1],
-    ]);
 
     const h = hora(r, { semana: Math.min(60, n("semana")), recargo: +$("recargo").value, horas: n("horas") });
     $("hora-titulo").textContent = h.bruta ? `Tu hora vale ${e2(h.bruta)} brutos y ${e2(h.neta)} netos` : "Lo que vale tu hora";

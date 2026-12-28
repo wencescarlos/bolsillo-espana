@@ -2,6 +2,9 @@ import { REGLAS, nomina, recibo, brutoDesdePaga } from "./fiscal.js";
 import { declaracion, esCiudad } from "./renta.js";
 import { crearNomina } from "./nomina.js";
 import { crearPagas } from "./pagas.js";
+import { crearDespido } from "./despido.js";
+import { crearCarrera, pintarFlujo } from "./flujo.js";
+import { animarEntradas, contar, pon } from "./animar.js";
 import { GASTOS, GRUPOS, orientativos } from "./gastos.js";
 import { crearAhorro } from "./ahorro.js";
 import { crearSociedad } from "./sociedad.js";
@@ -49,6 +52,10 @@ const FICHAS = [
   ["restaurantes", "Restaurantes"], ["pan", "Pan"], ["carne", "Carne"], ["pescado", "Pescado"], ["leche", "Leche"], ["huevos", "Huevos"], ["aceite", "Aceite"], ["cafe", "Café"], ["seguros", "Seguros"], ["agua", "Agua"],
 ];
 
+const CARRERA = {
+  general: "Todos los precios", alimentos: "Comida", alquiler: "Alquiler", luz: "Luz", gas: "Gas natural", butano: "Butano", gasolina: "Gasolina",
+  restaurantes: "Restaurantes", huevos: "Huevos", aceite: "Aceite", cafe: "Café", leche: "Leche", carne: "Carne", seguros: "Seguros",
+};
 const NOMBRES = {
   "Hidrocarburos licuados": "Butano y propano",
   "Combustibles líquidos": "Gasóleo de calefacción",
@@ -97,8 +104,9 @@ function calcularSueldo() {
   N = { ...nomina(bruto, p), perfil: p };
   const sube = nomina(bruto + 1000, p).neto - N.neto;
   $("rotulo").textContent = neto ? "Lo que te llega en un mes normal" : "Sueldo bruto al año";
-  $("paga").textContent = neto ? eur(bruto) : eur2(N.paga);
+  contar($("paga"), neto ? bruto : N.paga, neto ? eur : eur2);
   $("paga-texto").textContent = neto ? `brutos al año, unos ${eur(recibo(bruto, p).salario)} al mes en ${p.pagas} pagas` : p.pagas > 12 ? `netos al mes, y ${eur2(N.extra)} en cada una de las dos pagas extra` : "netos al mes";
+  $("paga-aviso").textContent = `${neto ? eur(bruto) : eur2(N.paga)} ${$("paga-texto").textContent}`;
   const datos = [
     ["Neto al año", eur(N.neto)],
     ["Retención de IRPF", `${n2.format(N.tipo)} %`],
@@ -146,14 +154,13 @@ function pintarReparto() {
   const mes = N.bruto / 12;
   const queda = N.mes + otros() - total;
   const trozos = [
-    ["Seguridad Social", N.ss / 12, "#13262d", "#fff"],
+    ["Seguridad Social", N.ss / 12, "#9a6b3f", "#fff"],
     ["IRPF", N.irpf / 12, "#4a636b", "#fff"],
     ...GRUPOS.map(([t, ks, c, l]) => [t, ks.reduce((a, k) => a + g[k], 0), c, l]),
     ["Te queda", Math.max(0, queda), "#f47b20", "#13262d"],
   ].filter((t) => t[1] > 0.5);
-  const suma = trozos.reduce((a, t) => a + t[1], 0) || 1;
-  $("barra").innerHTML = trozos.map(([, v, c, l]) => `<i style="flex:${(v / suma) * 100} 1 0;background:${c};color:${l}">${v / suma > 0.085 ? `${n0.format((v / suma) * 100)} %` : ""}</i>`).join("");
-  $("barra").setAttribute("aria-label", trozos.map(([t, v]) => `${t}: ${eur(v)}`).join(", "));
+  const color = Object.fromEntries(GRUPOS.map(([t, , c]) => [t, c]));
+  pintarFlujo($("flujo"), { sueldo: mes, otros: otros(), ss: N.ss / 12, irpf: N.irpf / 12, grupos: trozos.filter(([t]) => t in color) });
   $("leyenda").innerHTML = trozos.map(([t, v, c]) => `<li><i style="background:${c}"></i>${t}<b>${eur(v)}</b></li>`).join("");
   $("reparto-texto").textContent = !N.bruto
     ? "Escribe tu sueldo arriba para ver el reparto."
@@ -183,10 +190,10 @@ function pintarInflacion() {
   $("gastos-titulo").textContent = `Tu inflación es del ${pct(tuya)}`;
   $("gastos-texto").textContent = `La de España es del ${pct(general)} en ${mesLargo(D.ipc.mes)}. Comprar lo mismo te cuesta ${eur(Math.abs(mas))} ${mas >= 0 ? "más" : "menos"} al mes que hace un año, unos ${eur(Math.abs(mas) * 12)} al año.`;
   const max = Math.max(...filas.map((f) => Math.abs(f.mas)), 0.01);
-  $("mas").innerHTML = filas
+  pon($("mas"), filas
     .sort((a, b) => b.mas - a.mas)
     .map((f) => `<div class="mas${f.mas < 0 ? " menos" : ""}"><div>${f.t} <small>(${signo(f.v, pct)})</small></div><b>${signo(f.mas, eur2)}</b><span><i style="width:${(Math.abs(f.mas) / max) * 100}%"></i></span></div>`)
-    .join("");
+    .join(""));
 }
 
 function pintarPrecios() {
@@ -342,7 +349,8 @@ const pintarTerritorio = crearTerritorio({
   },
 });
 const pintarPais = crearPais({ $, D });
-const pintarNomina = crearNomina({ $, D, sueldo: () => N, gastos, comunidad: () => $("comunidad").value, nombres: COMUNIDADES });
+const pintarNomina = crearNomina({ $, D, sueldo: () => N, gastos, comunidad: () => $("comunidad").value, nombres: COMUNIDADES, numero });
+const despido = crearDespido({ $, numero, sueldo: () => N });
 
 const pintarPagas = crearPagas({
   $,
@@ -416,6 +424,7 @@ function todo() {
   pintarAhorro();
   pintarNomina();
   pintarPagas();
+  despido.pintar();
   pintarInflacion();
   pintarPrecios();
   pintarEnergia();
@@ -441,6 +450,7 @@ const ahora = new Date();
 $("fecha").value = `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, "0")}-${String(ahora.getDate()).padStart(2, "0")}`;
 if (!$("entrada").value) $("entrada").value = `${ahora.getFullYear() - 3}-03-01`;
 $("casa").value = casa;
+despido.copiar();
 
 document.addEventListener("input", (e) => {
   if (e.target.id === "casa") {
@@ -488,5 +498,7 @@ await Promise.all(
 );
 cargado = true;
 todo();
+if (D.ipc) crearCarrera({ $, partidas: D.ipc.partidas, nombres: CARRERA });
+animarEntradas();
 if (location.hash.length > 1) document.getElementById(location.hash.slice(1))?.scrollIntoView();
 document.fonts?.ready.then(todo);

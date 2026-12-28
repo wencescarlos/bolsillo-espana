@@ -32,7 +32,7 @@ export function topeAlquiler({ antigua, pacto, supera, irav, ipc, hoy }) {
 
 const EDADES = [[20, "Menos de 20 años"], [25, "De 20 a 24 años"], [30, "De 25 a 29 años"], [35, "De 30 a 34 años"], [40, "De 35 a 39 años"], [45, "De 40 a 44 años"], [50, "De 45 a 49 años"], [55, "De 50 a 54 años"], [60, "De 55 a 59 años"], [65, "De 60 a 64 años"], [200, "65 y más años"]];
 const FIN = [["Con mucha dificultad", "#a33b2e", "#fff"], ["Con dificultad", "#dd7b55", "#13262d"], ["Con cierta dificultad", "#e8b27a", "#13262d"], ["Con cierta facilidad", "#a9c9b8", "#13262d"], ["Con facilidad", "#4f9a7c", "#13262d"], ["Con mucha facilidad", "#17765a", "#fff"]];
-const CASA = [["Propia y pagada", "#17765a", "#fff"], ["Propia con hipoteca", "#2f6f9f", "#fff"], ["Alquiler de mercado", "#f47b20", "#13262d"], ["Alquiler más barato", "#ffcf9e", "#13262d"], ["Cedida", "#6b8790", "#13262d"]];
+const CASA = [["Propia y pagada", "#17765a", "#fff"], ["Propia con hipoteca", "#2f6f9f", "#fff"], ["Alquiler de mercado", "#f47b20", "#13262d"], ["Alquiler más barato", "#ffcf9e", "#13262d"], ["Cedida", "#7d979f", "#13262d"]];
 const SECTORES = [["Campo y pesca", "#8c9a3c", "#13262d"], ["Industria", "#2f6f9f", "#fff"], ["Construcción", "#e0a93b", "#13262d"], ["Servicios", "#17765a", "#fff"]];
 const VIDA = [
   ["pobreza", "En riesgo de pobreza o exclusión social", "Ingresos muy bajos, carencias graves o muy poco empleo en casa."],
