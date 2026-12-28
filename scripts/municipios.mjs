@@ -28,7 +28,7 @@ async function pedir(ruta) {
   throw new Error(`${ruta}: ${fallo.message}`);
 }
 
-const VERSION = 2;
+const VERSION = 3;
 const antes = await readFile(new URL("indice.json", CARPETA), "utf8").then(JSON.parse).catch(() => null);
 if (antes?.version === VERSION && antes.provincias >= 52 && Date.now() - Date.parse(antes.leido) < 25 * 864e5) process.exit(0);
 await mkdir(CARPETA, { recursive: true });
@@ -47,8 +47,8 @@ const simple = async (id, medida) => {
 const claves = (n) => n.split("/").map((x) => x.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim());
 const buscar = (mapa, n) => {
   if (mapa.has(n)) return mapa.get(n);
-  const mias = claves(n);
-  const iguales = [...mapa].filter(([x]) => claves(x).some((k) => mias.includes(k)));
+  const mias = claves(n === "Palma" ? "Palma de Mallorca" : n);
+  const iguales = [...mapa].filter(([x]) => !x.startsWith("Resto ") && claves(x).some((k) => mias.includes(k)));
   return iguales.length === 1 ? iguales[0][1] : null;
 };
 const alquileres = await simple(59060, "Variación anual").catch(() => new Map());

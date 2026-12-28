@@ -488,4 +488,5 @@ await Promise.all(
 );
 cargado = true;
 todo();
+if (location.hash.length > 1) document.getElementById(location.hash.slice(1))?.scrollIntoView();
 document.fonts?.ready.then(todo);
