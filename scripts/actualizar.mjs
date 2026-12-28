@@ -395,6 +395,98 @@ async function butano() {
   return { revisado, precios };
 }
 
+async function hogares() {
+  const tabla = async (id) => {
+    const m = new Map();
+    let anio;
+    for (const x of await pedir(`${INE}DATOS_TABLA/${id}?nult=1&tip=A`)) {
+      const d = x.Data?.[0];
+      if (d?.Valor == null) continue;
+      m.set(llano(x.Nombre), d.Valor);
+      anio = d.Anyo;
+    }
+    exigir(m.size, `Tabla ${id} vacía`);
+    return { anio, de: (...p) => {
+      const k = llano(p.join(" "));
+      exigir(m.has(k), `Tabla ${id}: falta «${p.join(". ")}»`);
+      return m.get(k);
+    }, quiza: (...p) => m.get(llano(p.join(" "))) };
+  };
+  const subgrupos = await tabla(73779);
+  const codigos = await tabla(73781);
+  const conGasto = await tabla(75412);
+  const tamanos = await tabla(73806);
+  const ingresos = await tabla(73809);
+  const zonas = await tabla(73992);
+  const sub = (n) => subgrupos.de(n, "Dato base. Gasto monetario. Gasto medio por hogar. Precios corrientes");
+  const cod = (n) => codigos.de(n, "Gasto monetario. Gasto medio por hogar. Precios corrientes. Dato base");
+  const con = (n) => conGasto.de("Gasto medio por hogar", n, "Dato base");
+  const pct = (n) => conGasto.de("Porcentaje de hogares con gasto", n, "Dato base") / 100;
+  const total = (f, l) => l.reduce((a, n) => a + f(n), 0);
+  const COCHE = "Utilización de vehículos personales";
+  const ENERGIA = "Electricidad, gas y otros combustibles";
+  const VIAJE = ["Paquetes turísticos", "Servicios de alojamiento"];
+  const MESA = ["Productos alimenticios", "Bebidas no alcohólicas", "Bebidas alcohólicas"];
+  const ROPA = ["Artículos de vestir", "Calzado"];
+  const RED = ["Servicios de información y comunicaciones", "Equipos de información y de comunicaciones y software"];
+  const SALUD = ["Medicamentos y productos sanitarios", "Servicios médicos y paramédicos y otros servicios de salud"];
+  const OCIO = ["Equipos para el ocio, la cultura y el deporte", "Juegos, juguetes y pasatiempos", "Jardinería y mascotas", "Servicios recreativos y deportivos y juegos de azar", "Servicios culturales", "Libros, prensa y papelería"];
+  const HOGAR = ["Artículos textiles para el hogar", "Bienes y servicios para el mantenimiento corriente del hogar", "Muebles, artículos de amueblamiento, alfombras y otros revestimientos para suelos", "Electrodomésticos", "Cristalería, vajilla, cubertería y otros utensilios del hogar", "Herramientas para casa y jardín"];
+  const ESTUDIOS = ["Enseñanza Infantil y Primaria", "Enseñanza Secundaria y Postsecundaria no superior", "Enseñanza Superior", "Enseñanzas no relacionadas con el sistema educativo"];
+  const combustible = cod("Gasolina") + cod("Gasóleo");
+  const conCoche = pct("Seguros ligados al transporte");
+  const PASAJE = ["Tren de largo recorrido (distancias superiores a 50 km) y transporte por ferrocarril no desglosable", "Tren de cercanías (distancias no superiores a 50 km)", "Metro y tranvía", "Autobús urbano y escolar", "Autobús y autocar interurbano no escolar", "Taxi y coche de alquiler con conductor"];
+  const partidas = {
+    comida: [total(sub, MESA), "alimentos", MESA],
+    luz: [cod("Electricidad"), "vivienda", [ENERGIA]],
+    gas: [con("Gas ciudad y natural"), "vivienda", [ENERGIA]],
+    butano: [con("Gas licuado"), "vivienda", [ENERGIA]],
+    agua: [total(cod, ["Suministro de agua", "Servicio de recogida de basura", "Servicio de saneamiento"]), "vivienda", []],
+    comunidad: [con("Gastos comunitarios y otros servicios relativos a la vivienda"), "vivienda", []],
+    alquiler: [con("Alquileres reales (vivienda principal)"), "vivienda", []],
+    combustible: [combustible / conCoche, "transporte", [COCHE]],
+    coche: [(sub(COCHE) - combustible) / conCoche + con("Seguros ligados al transporte"), "transporte", [COCHE]],
+    transporte: [total(cod, PASAJE), "transporte", ["Servicios de transporte de pasajeros y de mercancías"]],
+    telefono: [total(sub, RED), "comunicaciones", RED],
+    seguros: [sub("Servicios de seguros") - cod("Seguros ligados al transporte"), "seguros", ["Servicios de seguros"]],
+    bares: [sub("Restauración"), "restaurantes", ["Restauración"]],
+    salud: [total(sub, SALUD), "salud", SALUD],
+    higiene: [sub("Cuidados personales"), "personal", ["Cuidados personales"]],
+    hogar: [total(sub, HOGAR) - cod("Servicio doméstico"), "hogar", HOGAR],
+    ropa: [total(sub, ROPA), "ropa", ROPA],
+    ocio: [total(sub, OCIO), "ocio", OCIO],
+    viajes: [total(sub, VIAJE) + cod("Vuelos nacionales") + cod("Vuelos internacionales"), "ocio", VIAJE],
+    estudios: [total(sub, ESTUDIOS), "educacion", ESTUDIOS],
+  };
+  const GRUPO = { ...PARTIDAS, educacion: "Servicios de educación" };
+  delete GRUPO.general;
+  const porGrupo = (f) => Object.fromEntries(Object.entries(GRUPO).map(([k, n]) => [k, f(n)]));
+  const media = porGrupo((n) => tamanos.de("Total. Gasto medio por hogar", n, "Dato base"));
+  const nombresTamano = ["1 miembro", "2 miembros", "3 miembros", "4 miembros", "5 o más miembros"];
+  const porTamano = nombresTamano.map((t) => porGrupo((n) => tamanos.de(t, "Gasto medio por hogar", n, "Dato base")));
+  const TRAMOS = [[750, "De 500 a 999 euros"], [1250, "De 1.000 a 1.499 euros"], [1750, "De 1.500 a 1.999 euros"], [2250, "De 2.000 a 2.499 euros"], [2750, "De 2.500 a 2.999 euros"], [3900, "De 3.000 a 4.999 euros"], [6200, "5.000 euros o más"]];
+  const redondo = (v) => Math.round(v * 1000) / 1000;
+  const nivel = TRAMOS.map(([centro, t]) => {
+    const gente = ingresos.de(t, "Gasto medio por hogar. Índice general. Dato base") / ingresos.de(t, "Gasto medio por persona. Índice general. Dato base");
+    const i = Math.min(3, Math.max(0, Math.floor(gente) - 1));
+    const r = gente - 1 - i;
+    return [centro, porGrupo((n) => {
+      const k = Object.keys(GRUPO).find((x) => GRUPO[x] === n);
+      const esperado = porTamano[i][k] + r * (porTamano[i + 1][k] - porTamano[i][k]);
+      return redondo(ingresos.de(t, "Gasto medio por hogar", n, "Dato base") / esperado);
+    })];
+  });
+  const uc = "Dato base. Gasto medio por unidad de consumo";
+  const COMUNIDADES = ["Andalucía", "Aragón", "Asturias, Principado de", "Balears, Illes", "Canarias", "Cantabria", "Castilla y León", "Castilla - La Mancha", "Cataluña", "Comunitat Valenciana", "Extremadura", "Galicia", "Madrid, Comunidad de", "Murcia, Región de", "Navarra, Comunidad Foral de", "País Vasco", "Rioja, La", "Ceuta", "Melilla"];
+  const comunidades = Object.fromEntries(COMUNIDADES.map((c) => [c, Object.fromEntries(Object.entries(partidas).filter(([, p]) => p[2].length).map(([k, p]) => {
+    const suma = (z) => p[2].reduce((a, n) => a + (zonas.quiza(z, n, uc) ?? 0), 0);
+    return [k, redondo(suma(c) / suma("Total Nacional"))];
+  }))]));
+  const salida = Object.fromEntries(Object.entries(partidas).map(([k, [v, grupo]]) => [k, { mes: redondo(v / 12), grupo }]));
+  exigir(Object.values(salida).every((x) => x.mes > 1 && x.mes < 1500), "Gasto de los hogares fuera de rango");
+  return { anio: String(subgrupos.anio), partidas: salida, miembros: porTamano.map((t) => Object.fromEntries(Object.keys(t).map((k) => [k, redondo(t[k] / media[k])]))), ingresos: nivel, comunidades };
+}
+
 async function gasto() {
   const claves = { total: "TOTAL", administracion: "GF01", deuda: "GF0107", defensa: "GF02", seguridad: "GF03", economia: "GF04", ambiente: "GF05", vivienda: "GF06", sanidad: "GF07", cultura: "GF08", educacion: "GF09", social: "GF10", mayores: "GF1002", viudedad: "GF1003", paro: "GF1005", enfermedad: "GF1001", familia: "GF1004" };
   const salida = {};
@@ -417,7 +509,7 @@ async function gasto() {
 await mkdir(CARPETA, { recursive: true });
 const estado = await leer("estado.json", {});
 let fallos = 0;
-for (const [nombre, fuente] of Object.entries({ ipc, vivienda, euribor, luz, carburantes, butano, provincias, pais, europa, gasto })) {
+for (const [nombre, fuente] of Object.entries({ ipc, vivienda, euribor, luz, carburantes, butano, provincias, pais, europa, gasto, hogares })) {
   try {
     await guardar(`${nombre}.json`, await fuente());
     estado[nombre] = { leido: fechaMadrid(HOY) };
@@ -429,4 +521,4 @@ for (const [nombre, fuente] of Object.entries({ ipc, vivienda, euribor, luz, car
   }
 }
 await guardar("estado.json", estado);
-if (fallos === 10) process.exit(1);
+if (fallos === 11) process.exit(1);
