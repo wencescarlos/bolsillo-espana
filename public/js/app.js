@@ -223,7 +223,7 @@ function pintarPrecios() {
   const li = ([t, v]) => `<li${v < 0 ? ' class="baja"' : ""}>${limpio(t)}<b>${signo(v, pct)}</b></li>`;
   const busca = llano($("busca-precio").value.trim());
   const originales = D.ipc.subclases.map(([t, v]) => [NOMBRES[t] ?? t, v, llano(`${t} ${NOMBRES[t] ?? ""}`)]);
-  const hallados = busca.length > 1 ? originales.filter((x) => busca.split(/\s+/).every((b) => x[2].includes(b))).sort((a, b) => a[0].localeCompare(b[0], "es")) : [];
+  const hallados = busca.length > 1 ? originales.filter((x) => busca.split(/\s+/).every((b) => ` ${x[2]}`.includes(` ${b}`))).sort((a, b) => a[0].localeCompare(b[0], "es")) : [];
   $("precios-hallados").innerHTML = hallados.slice(0, 12).map(li).join("");
   $("busca-nota").textContent = busca.length < 2 ? "Por ejemplo: ordenadores, móviles, leche o tren." : hallados.length ? (hallados.length > 12 ? `Hay ${hallados.length}. Escribe algo más para afinar.` : "") : "No aparece. Prueba con otra palabra o en singular.";
   $("suben").innerHTML = orden.slice(0, 8).map(li).join("");
