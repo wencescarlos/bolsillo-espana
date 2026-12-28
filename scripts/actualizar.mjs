@@ -153,8 +153,14 @@ const redondo = (n, d = 1) => +n.toFixed(d);
 const media = (l) => l.reduce((a, b) => a + b, 0) / l.length;
 const valores = (serie, n) => serie.Data.filter((d) => d.Valor != null).slice(-n).map((d) => d.Valor);
 
+async function tablaINE(url) {
+  const tabla = await pedir(url);
+  for (const s of tabla) s.Data?.sort((a, b) => (a.Fecha < b.Fecha ? -1 : 1));
+  return tabla;
+}
+
 async function porProvincia(tabla, condiciones, resumir, { nult = 1, minimo = 50 } = {}) {
-  const datos = Array.isArray(tabla) ? tabla : await pedir(`${INE}DATOS_TABLA/${tabla}?nult=${nult}&tip=A`);
+  const datos = Array.isArray(tabla) ? tabla : await tablaINE(`${INE}DATOS_TABLA/${tabla}?nult=${nult}&tip=A`);
   const salida = {};
   let nacional = null;
   let cuando = "";
@@ -183,22 +189,22 @@ async function provincias() {
   const semilla = JSON.parse(await readFile(new URL("semilla.json", import.meta.url), "utf8"));
   const ultimo = (s) => valores(s, 1)[0];
   const capas = {};
-  const epa = await pedir(`${INE}DATOS_TABLA/65349?nult=1&tip=A`);
+  const epa = await tablaINE(`${INE}DATOS_TABLA/65349?nult=1&tip=A`);
   capas.paro = await porProvincia(epa, ["Tasa de paro de la población", "Ambos sexos"], ultimo);
   capas.actividad = await porProvincia(epa, ["Tasa de actividad", "Ambos sexos"], ultimo);
   capas.ipc = await porProvincia(76141, ["Índice general", "Variación anual"], ultimo);
-  const pc = await pedir(`${INE}DATOS_TABLA/82285?nult=1&tip=A`);
+  const pc = await tablaINE(`${INE}DATOS_TABLA/82285?nult=1&tip=A`);
   capas.pib = await porProvincia(pc, ["Dato base"], ultimo);
-  const pib = await pedir(`${INE}DATOS_TABLA/82284?nult=1&tip=A`);
+  const pib = await tablaINE(`${INE}DATOS_TABLA/82284?nult=1&tip=A`);
   capas.crece = await porProvincia(pib, ["Tasa de Variación Interanual"], ultimo);
-  const gente = await pedir(`${INE}DATOS_TABLA/80113?nult=1&tip=A`);
+  const gente = await tablaINE(`${INE}DATOS_TABLA/80113?nult=1&tip=A`);
   capas.poblacion = await porProvincia(gente, ["Dato base"], (s) => Math.round(ultimo(s) * 1000));
   capas.poblacionCrece = await porProvincia(gente, ["Tasa de Variación Interanual"], ultimo);
   const suma12 = (s) => valores(s, 12).reduce((a, b) => a + b, 0);
   const ventas = await porProvincia(6150, ["General", "Compraventa", "Número"], suma12, { nult: 12 });
   const porMil = (v, c) => redondo((v / (c ? capas.poblacion.valores[c] : capas.poblacion.nacional)) * 1000);
   capas.ventas = { cuando: ventas.cuando, nacional: porMil(ventas.nacional), valores: Object.fromEntries(Object.entries(ventas.valores).map(([c, v]) => [c, porMil(v, c)])) };
-  const hpt = await pedir(`${INE}DATOS_TABLA/76317?nult=12&tip=A`);
+  const hpt = await tablaINE(`${INE}DATOS_TABLA/76317?nult=12&tip=A`);
   const numero = await porProvincia(hpt, ["Viviendas", "Número de hipotecas"], suma12);
   const importe = await porProvincia(hpt, ["Viviendas", "Importe de hipotecas"], suma12);
   capas.hipoteca = {
@@ -209,7 +215,7 @@ async function provincias() {
   const noches = await porProvincia(2074, ["Pernoctaciones", "Total"], suma12, { nult: 12, minimo: 45 }).catch((e) => console.warn(e.message));
   if (noches) capas.turismo = { cuando: noches.cuando, nacional: null, valores: Object.fromEntries(Object.entries(noches.valores).map(([c, v]) => [c, redondo(v / capas.poblacion.valores[c])])) };
 
-  const sueldos = await pedir(`${INE}DATOS_TABLA/6061?nult=4&tip=A`);
+  const sueldos = await tablaINE(`${INE}DATOS_TABLA/6061?nult=4&tip=A`);
   capas.sueldo = { cuando: "", nacional: null, valores: {} };
   for (const s of sueldos) {
     const p = partes(s.Nombre);
@@ -225,7 +231,7 @@ async function provincias() {
   }
   exigir(Object.keys(capas.sueldo.valores).length >= 50, "Faltan sueldos por comunidad");
 
-  const ipva = await pedir(`${INE}DATOS_TABLA/59058?nult=8&tip=A`);
+  const ipva = await tablaINE(`${INE}DATOS_TABLA/59058?nult=8&tip=A`);
   const sube = (s) => {
     const base = s.Data.find((d) => d.Anyo === semilla.alquiler.anio)?.Valor;
     return base ? s.Data.at(-1).Valor / base : null;
@@ -249,7 +255,7 @@ async function pais() {
     exigir(s, `No aparece ${todo.join(", ")}`);
     return s.COD;
   };
-  const [epa, turistas, sueldos] = await Promise.all([65349, 13864, 6061].map((t) => pedir(`${INE}DATOS_TABLA/${t}?nult=1&tip=A`)));
+  const [epa, turistas, sueldos] = await Promise.all([65349, 13864, 6061].map((t) => tablaINE(`${INE}DATOS_TABLA/${t}?nult=1&tip=A`)));
   const T = "Total Nacional";
   const datos = {
     pib: await historia("CNTR6723", trimestre, 48),
