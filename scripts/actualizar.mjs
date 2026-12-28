@@ -45,6 +45,8 @@ const puntos = (serie, clave = mes) =>
     .sort((a, b) => (a[0] < b[0] ? -1 : 1));
 const partes = (nombre) => nombre.split(". ").map((p) => p.replace(/\.\s*$/, "").trim()).filter(Boolean);
 
+const llano = (t) => t.normalize("NFD").replace(/[^a-zA-Z0-9]+/g, " ").toLowerCase().trim();
+
 const PARTIDAS = {
   general: "Índice general",
   alimentos: "Alimentos y bebidas no alcohólicas",
@@ -86,9 +88,13 @@ async function ipc() {
   const buscar = (tabla, nombre, dato) => {
     const s = tabla.find((x) => {
       const p = partes(x.Nombre);
-      return p[0] === "Nacional" && p[1] === nombre && p.at(-1) === dato;
+      return p[0] === "Nacional" && llano(p.slice(1, -1).join(" ")) === llano(nombre) && p.at(-1) === dato;
     });
-    exigir(s, `No aparece la serie «${nombre}: ${dato}»`);
+    exigir(s, `No aparece la serie «${nombre}: ${dato}». Parecidas: ${tabla
+      .filter((x) => llano(x.Nombre).includes(llano(nombre).split(" ")[0]))
+      .slice(0, 6)
+      .map((x) => x.Nombre)
+      .join(" | ")}`);
     return s.COD;
   };
   const serie = async (cod, desde) => puntos(await pedir(`${INE}DATOS_SERIE/${cod}?date=${desde}:&tip=A`));
@@ -239,7 +245,7 @@ for (const [nombre, fuente] of Object.entries({ ipc, vivienda, euribor, luz, car
     console.log(`${nombre}: bien`);
   } catch (e) {
     fallos++;
-    estado[nombre] = { ...estado[nombre], error: String(e.message).slice(0, 300), fallo: fechaMadrid(HOY) };
+    estado[nombre] = { ...estado[nombre], error: String(e.message).slice(0, 700), fallo: fechaMadrid(HOY) };
     console.error(`${nombre}: ${e.message}`);
   }
 }
