@@ -244,6 +244,38 @@ async function provincias() {
   };
   const V = semilla.vivienda;
   capas.vivienda = { cuando: V.trimestre, nacional: V.espana[0], valores: Object.fromEntries(Object.entries(V.provincias).map(([c, v]) => [c, v[0]])) };
+  const extra = async (nombre, hacer) => {
+    try {
+      capas[nombre] = await hacer();
+    } catch (e) {
+      const antes = (await leer("provincias.json", {}))[nombre];
+      if (antes) capas[nombre] = antes;
+      console.warn(`Capa ${nombre}: ${e.message}`);
+    }
+  };
+  const habitantes = (x, por, d = 2) => ({
+    cuando: x.cuando,
+    nacional: redondo((x.nacional / capas.poblacion.nacional) * por, d),
+    valores: Object.fromEntries(Object.entries(x.valores).map(([c, v]) => [c, redondo((v / capas.poblacion.valores[c]) * por, d)])),
+  });
+  await extra("alquilerSube", () => porProvincia(59058, ["Total", "Variación anual"], ultimo, { minimo: 45 }));
+  await extra("alquilerNuevo", () => porProvincia(59005, ["Variación anual", "Nuevo contrato"], ultimo, { minimo: 45 }));
+  await extra("turisticas", () => porProvincia(39365, ["Porcentaje de viviendas turísticas sobre el total de viviendas censadas"], ultimo));
+  await extra("esperanza", async () => {
+    const x = await porProvincia(1485, ["Mortalidad", "Ambos sexos"], ultimo);
+    const n = await pedir(`${INE}DATOS_TABLA/48882?nult=1&tip=A`);
+    return { ...x, cuando: x.cuando || String(n[0].Data[0].Anyo), nacional: valores(n.find((q) => /Ambos sexos/.test(q.Nombre)), 1)[0] };
+  });
+  await extra("edadMedia", () => porProvincia(3199, ["Edad media de la población", "Ambos sexos"], ultimo));
+  await extra("mayores", () => porProvincia(1492, ["Indicadores de crecimiento y estructura de la población"], ultimo));
+  await extra("natalidad", () => porProvincia(1470, ["Fecundidad"], ultimo));
+  await extra("migracion", () => porProvincia(61572, ["Tasa de Migración Neta con el extranjero"], ultimo));
+  const sectores = await tablaINE(`${INE}DATOS_TABLA/65355?nult=1&tip=A`).catch(() => []);
+  await extra("industria", () => porProvincia(sectores, ["Ocupados", "Industria", "Porcentaje"], ultimo, { minimo: 48 }));
+  await extra("campo", () => porProvincia(sectores, ["Ocupados", "Agricultura", "Porcentaje"], ultimo, { minimo: 45 }));
+  await extra("empresas", async () => habitantes(await porProvincia(6451, ["Sociedades Constituídas", "Número de Sociedades"], ultimo), 1000));
+  await extra("cierres", async () => habitantes(await porProvincia(6451, ["Disueltas", "Número de Sociedades"], ultimo), 1000));
+  await extra("embargos", async () => habitantes(await porProvincia(10743, ["Fincas urbanas: viviendas", "Número"], ultimo, { minimo: 45 }), 10000));
   capas.viviendaSube = { cuando: V.trimestre, nacional: V.espana[1], valores: Object.fromEntries(Object.entries(V.provincias).map(([c, v]) => [c, v[1]])) };
   return capas;
 }
@@ -395,6 +427,133 @@ async function butano() {
   return { revisado, precios };
 }
 
+const COMUNIDADES = Object.keys(CCAA);
+
+async function lector(id, nult = 1) {
+  const l = (await tablaINE(`${INE}DATOS_TABLA/${id}?nult=${nult}&tip=A`)).map((x) => [partes(x.Nombre).map(llano), x]);
+  const buscar = (...p) => l.find(([n]) => p.every((q) => n.includes(llano(q))))?.[1];
+  const ok = (x) => (x?.Data ?? []).filter((d) => d.Valor != null);
+  return {
+    filas: l,
+    de: (...p) => ok(buscar(...p)).at(-1)?.Valor ?? null,
+    serie: (...p) => ok(buscar(...p)),
+    cuando: () => {
+      const d = ok(l.find(([, x]) => ok(x).length)?.[1]).at(-1);
+      return d ? `${d.Anyo}${/^[MT]/.test(d.T3_Periodo ?? "") ? ` ${d.T3_Periodo}` : ""}` : "";
+    },
+  };
+}
+
+async function salarios() {
+  const SEXOS = { todos: "Ambos sexos", mujeres: "Mujeres", hombres: "Hombres" };
+  const CORTES = ["Percentil 10", "Cuartil inferior", "Mediana", "Cuartil superior", "Percentil 90"];
+  const v = (x) => (x == null ? null : Math.round(Math.abs(x)));
+  const fila = (t, ...p) => {
+    const l = CORTES.map((c) => v(t.de(...p, c)));
+    return l.every((x) => x > 0) ? { media: v(t.de(...p, "Media")), cortes: l } : null;
+  };
+  const zona = await lector(28191);
+  const edad = await lector(28189);
+  const oficio = await lector(28186);
+  const jornada = await lector(28187);
+  const oficioCortes = await lector(36846);
+  const estudios = await lector(36847);
+  const sector = await lector(36829);
+  const nombres = (t, i, fuera) => [...new Set(t.filas.map(([, x]) => partes(x.Nombre)[i]))].filter((n) => n && !fuera.test(n));
+  const porSexo = (f) => Object.fromEntries(Object.entries(SEXOS).map(([k, n]) => [k, f(n)]));
+  const anual = await tablaINE(`${INE}DATOS_TABLA/6061?nult=16&tip=A`);
+  const nac = anual.find((x) => partes(x.Nombre)[0] === "Total Nacional" && /Coste salarial total/.test(x.Nombre) && /Industria, construcción y servicios/.test(x.Nombre));
+  const mediaDe = (a) => {
+    const l = nac.Data.filter((d) => d.Anyo === a && d.Valor != null);
+    return l.length === 4 ? media(l.map((d) => d.Valor)) : null;
+  };
+  const hoy = media(valores(nac, 4));
+  const factor = (a) => redondo(hoy / mediaDe(a), 4);
+  const secciones = nombres(sector, 3, /^\d/).filter((n) => /^(Industria manufacturera|Construcción|Comercio al por mayor y al por menor|Transporte y almacenamiento|Hostelería|Información y comunicaciones|Actividades financieras y de seguros|Actividades inmobiliarias|Actividades profesionales, científicas y técnicas|Actividades administrativas y servicios auxiliares|Administración Pública|Educación|Actividades sanitarias|Actividades artísticas|Otros servicios|Suministro de)/.test(n));
+  const detalle = (n) => partes(sector.filas.find(([, x]) => partes(x.Nombre)[3] === n)[1].Nombre)[2];
+  exigir(detalle(secciones[0]), "Sectores sin leer");
+  const salida = {
+    anio: +zona.cuando().slice(0, 4),
+    anioDetalle: 2022,
+    factor: factor(+zona.cuando().slice(0, 4)),
+    zonas: Object.fromEntries(["Total Nacional", ...COMUNIDADES].map((c) => [c, porSexo((s) => fila(zona, s, c))]).filter(([, x]) => x.todos)),
+    edades: nombres(edad, 1, /Todas/).map((n) => [n, porSexo((s) => v(edad.de(s, n)))]),
+    oficios: nombres(oficio, 0, /Todas|militares/).map((n) => [n, porSexo((s) => v(oficio.de(n, s)))]),
+    jornada: Object.fromEntries(["Jornada a tiempo completo", "Jornada a tiempo parcial"].map((n) => [n, porSexo((s) => v(jornada.de(s, n)))])),
+    grupos: nombres(oficioCortes, 3, /Todas|militares/).map((n) => [n, porSexo((s) => fila(oficioCortes, "Total Nacional", s, n))]).filter(([, x]) => x.todos),
+    estudios: nombres(estudios, 3, /^Total$/).map((n) => [n, porSexo((s) => fila(estudios, "Total Nacional", s, n))]).filter(([, x]) => x.todos),
+    sectores: secciones.map((n) => {
+      const g = (s) => {
+        const l = ["10", "25", "50", "75", "90"].map((c) => v(sector.de("Total Nacional", s, n, c)));
+        return l.every((x) => x > 0) ? { media: v(sector.de("Total Nacional", s, n, "Media")), cortes: l } : null;
+      };
+      return [n, { todos: g("Total"), mujeres: g("Mujeres"), hombres: g("Hombres") }];
+    }).filter(([, x]) => x.todos),
+  };
+  salida.factorDetalle = redondo(salida.factor * (salida.zonas["Total Nacional"].todos.media / v(oficioCortes.de("Total Nacional", "Ambos sexos", "Todas las ocupaciones", "Media"))), 4);
+  exigir(salida.factor > 0.95 && salida.factor < 1.5, `Factor de salarios raro: ${salida.factor}`);
+  return salida;
+}
+
+async function vida() {
+  const [finMes, tenencia, pobreza, carencias, ocio, renta, vacantes, horas, paroEdad, tiempoParo, jornada, contrato, sectores] = await Promise.all([9990, 9997, 60264, 9972, 60162, 49146, 6064, 6063, 65334, 65340, 65319, 65328, 65326].map((x) => lector(x)));
+  const TODOS = "Industria, construcción y servicios (excepto actividades de los hogares como empleadores y de organizaciones y organismos extraterritoriales)";
+  const uno = (c) => {
+    const tasa = (e) => paroEdad.de("Tasa de paro de la población", "Ambos sexos", c, e);
+    const temporal = contrato.filas.find(([n]) => n.includes("ambos sexos") && n.includes(llano(c)) && n.includes("porcentaje") && n.some((x) => /temporal/.test(x)) && !n.some((x) => /indefinid/.test(x)))?.[1];
+    return {
+      finMes: ["Con mucha dificultad", "Con dificultad", "Con cierta dificultad", "Con cierta facilidad", "Con facilidad", "Con mucha facilidad"].map((n) => finMes.de(c, n)),
+      tenencia: ["Propiedad sin hipoteca", "Propiedad con hipoteca", "Alquiler a precio de mercado", "Alquiler inferior al precio de mercado", "Cesión"].map((n) => tenencia.de(c, n)),
+      pobreza: pobreza.de(c, "Tasa de riesgo de pobreza o exclusión social (indicador AROPE)"),
+      imprevistos: carencias.de(c, "No tiene capacidad para afrontar gastos imprevistos"),
+      vacaciones: carencias.de(c, "No puede permitirse ir de vacaciones al menos una semana al año"),
+      temperatura: carencias.de(c, "No puede permitirse mantener la vivienda con una temperatura adecuada"),
+      ocio: ocio.de(c, "No puede permitirse participar regularmente en actividades de ocio"),
+      renta: renta.de(c, "Renta neta media por hogar"),
+      vacantes: vacantes.de(c, "Puestos de trabajo vacantes en un CCC"),
+      parados: null,
+      horas: horas.de(c, TODOS, "Horas efectivas", "Ambas jornadas"),
+      horasExtra: horas.de(c, TODOS, "Horas extras por trabajador", "Ambas jornadas"),
+      paro: { total: tasa("Total"), jovenes: tasa("Menores de 25 años"), centro: tasa("De 25 a 54 años"), mayores: tasa("De 55 y más años") },
+      largo: [tiempoParo.de(c, "Ambos sexos", "De 1 año a menos de 2 años"), tiempoParo.de(c, "Ambos sexos", "2 años o más")].reduce((a, b) => a + (b ?? 0), 0) || null,
+      parcial: jornada.de(c, "Ambos sexos", "Jornada a tiempo parcial", "Porcentaje"),
+      ocupados: jornada.de(c, "Ambos sexos", "Total", "Valor absoluto"),
+      temporal: temporal?.Data?.at(-1)?.Valor ?? null,
+      sectores: ["Agricultura", "Industria", "Construcción", "Servicios"].map((n) => sectores.de(c, "Ambos sexos", n)),
+    };
+  };
+  const zonas = Object.fromEntries(["Total Nacional", ...COMUNIDADES].map((c) => [c, uno(c)]));
+  const E = zonas["Total Nacional"];
+  exigir(E.finMes.every((x) => x > 0) && E.paro.total > 1 && E.temporal > 1, `Vida incompleta: ${JSON.stringify(E)}`);
+  return { condiciones: finMes.cuando(), empleo: paroEdad.cuando(), trabajo: vacantes.cuando(), zonas };
+}
+
+async function alquiler() {
+  const l = await tablaINE(`${INE}DATOS_TABLA/72975?nult=36&tip=A`);
+  const irav = puntos(l[0]);
+  exigir(irav.length > 10 && irav.at(-1)[1] < 10, "Índice de alquileres sin leer");
+  return { irav };
+}
+
+async function futuro() {
+  const l = await tablaINE(`${INE}DATOS_TABLA/36643?nult=52&tip=A`);
+  const anios = {};
+  for (const s of l) {
+    const p = partes(s.Nombre);
+    if (p[0] !== "Total") continue;
+    const e = p.at(-1);
+    const n = /^(\d+)/.exec(e)?.[1];
+    if (n == null) continue;
+    for (const d of s.Data) {
+      const a = (anios[d.Anyo] ??= [0, 0, 0]);
+      a[+n < 16 ? 0 : +n < 67 ? 1 : 2] += d.Valor;
+    }
+  }
+  const serie = Object.entries(anios).map(([a, v]) => [+a, ...v.map((x) => Math.round(x))]).sort((a, b) => a[0] - b[0]);
+  exigir(serie.length > 40 && serie.every((x) => x[1] + x[2] + x[3] > 4e7), "Proyección de población incompleta");
+  return { serie };
+}
+
 async function hogares() {
   const tabla = async (id) => {
     const m = new Map();
@@ -477,8 +636,8 @@ async function hogares() {
     })];
   });
   const uc = "Dato base. Gasto medio por unidad de consumo";
-  const COMUNIDADES = ["Andalucía", "Aragón", "Asturias, Principado de", "Balears, Illes", "Canarias", "Cantabria", "Castilla y León", "Castilla - La Mancha", "Cataluña", "Comunitat Valenciana", "Extremadura", "Galicia", "Madrid, Comunidad de", "Murcia, Región de", "Navarra, Comunidad Foral de", "País Vasco", "Rioja, La", "Ceuta", "Melilla"];
-  const comunidades = Object.fromEntries(COMUNIDADES.map((c) => [c, Object.fromEntries(Object.entries(partidas).filter(([, p]) => p[2].length).map(([k, p]) => {
+  const ZONAS = ["Andalucía", "Aragón", "Asturias, Principado de", "Balears, Illes", "Canarias", "Cantabria", "Castilla y León", "Castilla - La Mancha", "Cataluña", "Comunitat Valenciana", "Extremadura", "Galicia", "Madrid, Comunidad de", "Murcia, Región de", "Navarra, Comunidad Foral de", "País Vasco", "Rioja, La", "Ceuta", "Melilla"];
+  const comunidades = Object.fromEntries(ZONAS.map((c) => [c, Object.fromEntries(Object.entries(partidas).filter(([, p]) => p[2].length).map(([k, p]) => {
     const suma = (z) => p[2].reduce((a, n) => a + (zonas.quiza(z, n, uc) ?? 0), 0);
     return [k, redondo(suma(c) / suma("Total Nacional"))];
   }))]));
@@ -509,7 +668,7 @@ async function gasto() {
 await mkdir(CARPETA, { recursive: true });
 const estado = await leer("estado.json", {});
 let fallos = 0;
-for (const [nombre, fuente] of Object.entries({ ipc, vivienda, euribor, luz, carburantes, butano, provincias, pais, europa, gasto, hogares })) {
+for (const [nombre, fuente] of Object.entries({ ipc, vivienda, euribor, luz, carburantes, butano, provincias, pais, europa, gasto, hogares, salarios, vida, alquiler, futuro })) {
   try {
     await guardar(`${nombre}.json`, await fuente());
     estado[nombre] = { leido: fechaMadrid(HOY) };
@@ -521,4 +680,4 @@ for (const [nombre, fuente] of Object.entries({ ipc, vivienda, euribor, luz, car
   }
 }
 await guardar("estado.json", estado);
-if (fallos === 11) process.exit(1);
+if (fallos === 15) process.exit(1);
