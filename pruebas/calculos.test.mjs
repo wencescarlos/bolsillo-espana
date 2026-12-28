@@ -6,6 +6,7 @@ import { calcular, devengo, finiquito, hora } from "../public/js/pagas.js";
 import { readFile } from "node:fs/promises";
 import { orientativos, GASTOS } from "../public/js/gastos.js";
 import { plazo, proyeccion } from "../public/js/ahorro.js";
+import { posicion, topeAlquiler } from "../public/js/sociedad.js";
 import { cuota, pendiente, capitalMaximo } from "../public/js/hipoteca.js";
 
 const TABLA = [
@@ -131,4 +132,25 @@ test("ahorro", () => {
   assert.equal(plazo(1000, 0, 0, 0), Infinity);
   assert.ok(Math.abs(proyeccion(1000, 0, 2, 2, 10).at(-1).real - 1000) < 1e-6);
   assert.equal(proyeccion(0, 100, 0, 0, 2).at(-1).saldo, 2400);
+});
+
+test("posición del sueldo", () => {
+  const c = [12000, 17000, 24000, 37000, 52000];
+  assert.equal(Math.round(posicion(24000, c)), 50);
+  assert.equal(Math.round(posicion(52000, c)), 90);
+  let antes = 0;
+  for (let x = 1000; x < 400000; x += 1000) {
+    const p = posicion(x, c);
+    assert.ok(p >= antes && p <= 99, `${x}: ${p}`);
+    antes = p;
+  }
+});
+
+test("subida máxima del alquiler", () => {
+  const b = { antigua: false, pacto: false, supera: false, irav: 2.32, ipc: 4, hoy: "2026-12-28" };
+  assert.equal(topeAlquiler(b).tope, 2);
+  assert.equal(topeAlquiler({ ...b, irav: 1.5 }).tope, 1.5);
+  assert.equal(topeAlquiler({ ...b, supera: true }).tope, 0);
+  assert.equal(topeAlquiler({ ...b, antigua: true }).tope, 2);
+  assert.equal(topeAlquiler({ ...b, hoy: "2028-01-01" }).tope, 2.32);
 });

@@ -9,6 +9,8 @@ const CAPITALES = {
   "Pamplona/Iruña": "31", "Ourense": "32", "Oviedo": "33", "Palencia": "34", "Palmas de Gran Canaria, Las": "35", "Pontevedra": "36", "Salamanca": "37", "Santa Cruz de Tenerife": "38", "Santander": "39",
   "Segovia": "40", "Sevilla": "41", "Soria": "42", "Tarragona": "43", "Teruel": "44", "Toledo": "45", "València": "46", "Valencia": "46", "Valladolid": "47", "Bilbao": "48", "Zamora": "49", "Zaragoza": "50", "Ceuta": "51", "Melilla": "52",
 };
+const PROVINCIAS = new Set(Object.keys(CAPITALES).concat("Alicante/Alacant", "Palma", "València/Valencia"));
+const capital = (n) => CAPITALES[n] ?? (/^(Alacant|Alicante)/.test(n) ? "03" : /^Castell(ó|ón) de la Plana/.test(n) ? "12" : /^(València|Valencia)(\/|$)/.test(n) ? "46" : undefined);
 const bonito = (n) => n.replace(/^(.+), (.+)$/, (_, a, b) => `${b}${b.endsWith("'") ? "" : " "}${a}`);
 
 async function pedir(ruta) {
@@ -27,7 +29,7 @@ async function pedir(ruta) {
 }
 
 const antes = await readFile(new URL("indice.json", CARPETA), "utf8").then(JSON.parse).catch(() => null);
-if (antes && Date.now() - Date.parse(antes.leido) < 25 * 864e5) process.exit(0);
+if (antes?.provincias >= 52 && Date.now() - Date.parse(antes.leido) < 25 * 864e5) process.exit(0);
 await mkdir(CARPETA, { recursive: true });
 
 const tablas = (await pedir("TABLAS_OPERACION/ADRH")).filter((t) => /renta media y mediana/.test(t.Nombre)).map((t) => t.Id).sort((a, b) => a - b);
@@ -37,7 +39,7 @@ const simple = async (id, medida) => {
     const p = s.Nombre.split(". ").map((x) => x.trim().replace(/\.$/, "")).filter(Boolean);
     if (!p.includes(medida) || s.Data?.[0]?.Valor == null) continue;
     const n = p.find((x) => x !== medida && x !== "Total" && x !== "Dato base");
-    m.set(n, m.has(n) ? null : s.Data[0].Valor);
+    m.set(n, m.has(n) && !PROVINCIAS.has(n) ? null : s.Data[0].Valor);
   }
   return m;
 };
@@ -69,9 +71,9 @@ for (const id of tablas) {
     lugares.set(nombre, l);
   }
   const nombres = [...lugares.keys()].filter((n) => !/ (distrito|sección) \d+$/.test(n));
-  const cod = lugares.has("Total Nacional") ? null : nombres.map((n) => CAPITALES[n]).find((c) => c && !hechas.has(c));
+  const cod = lugares.has("Total Nacional") ? null : nombres.map(capital).find((c) => c && !hechas.has(c));
   if (!cod) {
-    console.warn(`Tabla ${id}: sin provincia (${nombres.slice(0, 3).join(", ")})`);
+    console.warn(`Tabla ${id}: sin provincia (${nombres.slice(0, 3).join(", ")}; ${nombres.filter((n) => /plana|alacant|alicante/i.test(n)).join(", ")})`);
     continue;
   }
   hechas.add(cod);
@@ -100,5 +102,5 @@ if (hechas.size < 50 || indice.length < 5000) {
   process.exit(antes ? 0 : 1);
 }
 indice.sort((a, b) => a[0].localeCompare(b[0], "es"));
-await writeFile(new URL("indice.json", CARPETA), JSON.stringify({ leido: new Date().toISOString().slice(0, 10), anio, municipios: indice }) + "\n");
+await writeFile(new URL("indice.json", CARPETA), JSON.stringify({ leido: new Date().toISOString().slice(0, 10), anio, provincias: hechas.size, municipios: indice }) + "\n");
 console.log(`${indice.length} municipios de ${hechas.size} provincias`);

@@ -469,9 +469,8 @@ async function salarios() {
   };
   const hoy = media(valores(nac, 4));
   const factor = (a) => redondo(hoy / mediaDe(a), 4);
-  const secciones = nombres(sector, 3, /^\d/).filter((n) => /^(Industria manufacturera|Construcción|Comercio al por mayor y al por menor|Transporte y almacenamiento|Hostelería|Información y comunicaciones|Actividades financieras y de seguros|Actividades inmobiliarias|Actividades profesionales, científicas y técnicas|Actividades administrativas y servicios auxiliares|Administración Pública|Educación|Actividades sanitarias|Actividades artísticas|Otros servicios|Suministro de)/.test(n));
-  const detalle = (n) => partes(sector.filas.find(([, x]) => partes(x.Nombre)[3] === n)[1].Nombre)[2];
-  exigir(detalle(secciones[0]), "Sectores sin leer");
+  const secciones = nombres(sector, 3, /^\d/).filter((n) => /^(Industria manufacturera|Construcción|Comercio al por mayor y al por menor|Transporte y almacenamiento|Hostelería|Información y comunicaciones|Actividades financieras y de seguros|Actividades inmobiliarias|Actividades profesionales, científicas y técnicas|Actividades administrativas y servicios auxiliares|Administración Pública|Educación|Actividades sanitarias|Actividades artísticas|Otros servicios|Suministro de)/.test(n) && !/^(Construcción de edificios|Actividades sanitarias|Otros servicios personales)$/.test(n));
+  exigir(secciones.length > 12, "Sectores sin leer");
   const salida = {
     anio: +zona.cuando().slice(0, 4),
     anioDetalle: 2022,
@@ -511,7 +510,6 @@ async function vida() {
       ocio: ocio.de(c, "No puede permitirse participar regularmente en actividades de ocio"),
       renta: renta.de(c, "Renta neta media por hogar"),
       vacantes: vacantes.de(c, "Puestos de trabajo vacantes en un CCC"),
-      parados: null,
       horas: horas.de(c, TODOS, "Horas efectivas", "Ambas jornadas"),
       horasExtra: horas.de(c, TODOS, "Horas extras por trabajador", "Ambas jornadas"),
       paro: { total: tasa("Total"), jovenes: tasa("Menores de 25 años"), centro: tasa("De 25 a 54 años"), mayores: tasa("De 55 y más años") },

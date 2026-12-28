@@ -31,7 +31,7 @@ export function topeAlquiler({ antigua, pacto, supera, irav, ipc, hoy }) {
 }
 
 const EDADES = [[20, "Menos de 20 años"], [25, "De 20 a 24 años"], [30, "De 25 a 29 años"], [35, "De 30 a 34 años"], [40, "De 35 a 39 años"], [45, "De 40 a 44 años"], [50, "De 45 a 49 años"], [55, "De 50 a 54 años"], [60, "De 55 a 59 años"], [65, "De 60 a 64 años"], [200, "65 y más años"]];
-const FIN = [["Con mucha dificultad", "#a33b2e", "#fff"], ["Con dificultad", "#cf6a45", "#13262d"], ["Con cierta dificultad", "#e8b27a", "#13262d"], ["Con cierta facilidad", "#a9c9b8", "#13262d"], ["Con facilidad", "#4f9a7c", "#13262d"], ["Con mucha facilidad", "#17765a", "#fff"]];
+const FIN = [["Con mucha dificultad", "#a33b2e", "#fff"], ["Con dificultad", "#dd7b55", "#13262d"], ["Con cierta dificultad", "#e8b27a", "#13262d"], ["Con cierta facilidad", "#a9c9b8", "#13262d"], ["Con facilidad", "#4f9a7c", "#13262d"], ["Con mucha facilidad", "#17765a", "#fff"]];
 const CASA = [["Propia y pagada", "#17765a", "#fff"], ["Propia con hipoteca", "#2f6f9f", "#fff"], ["Alquiler de mercado", "#f47b20", "#13262d"], ["Alquiler más barato", "#ffcf9e", "#13262d"], ["Cedida", "#6b8790", "#13262d"]];
 const SECTORES = [["Campo y pesca", "#8c9a3c", "#13262d"], ["Industria", "#2f6f9f", "#fff"], ["Construcción", "#e0a93b", "#13262d"], ["Servicios", "#17765a", "#fff"]];
 const VIDA = [
@@ -105,16 +105,16 @@ export function crearSociedad({ $, D, sueldo, otros, comunidad, nombres, alquile
     if (sec) con(sec, S.sectores.find(([t]) => t === sec)?.[1], f2);
     sin("Jornada completa", S.jornada["Jornada a tiempo completo"], f);
     const p = Math.round(filas[0][2]);
-    const quien = { todos: "trabajadores", mujeres: "trabajadoras", hombres: "trabajadores hombres" }[sexo];
+    const quien = { todos: "personas con sueldo", mujeres: "mujeres con sueldo", hombres: "hombres con sueldo" }[sexo];
     $("compara-titulo").textContent = b ? `Ganas más que ${p} de cada 100 ${quien}` : "¿Cobras más o menos que los demás?";
     $("compara-texto").textContent = b
-      ? `Con ${e0(b)} brutos al año. El sueldo más común está en el medio: la mitad gana menos de ${e0(filas[0][3])} y la otra mitad, más. La media es mayor, ${e0(filas[0][1])}, porque la suben los sueldos altos.`
+      ? `Con ${e0(b)} brutos al año. La mitad gana menos de ${e0(filas[0][3])} y la otra mitad, más. La media es mayor, ${e0(filas[0][1])}, porque la suben los sueldos altos.`
       : "Escribe tu sueldo arriba para saberlo.";
     $("gente").innerHTML = Array.from({ length: 100 }, (_, i) => {
       const x = (i % 20) * 20 + 10;
       const y = Math.floor(i / 20) * 34 + 6;
       const mio = b && i === Math.min(99, p);
-      return `<g fill="${mio ? "#f47b20" : b && i < p ? "#17765a" : "#c3d0ce"}"><circle cx="${x}" cy="${y + 4}" r="4.6"/><path d="M${x - 6} ${y + 24}v-9q0-5 6-5t6 5v9z"/></g>`;
+      return `<g fill="${mio ? "#f47b20" : b && i < p ? "#8fdcc0" : "#5b7c85"}"><circle cx="${x}" cy="${y + 4}" r="4.6"/><path d="M${x - 6} ${y + 24}v-9q0-5 6-5t6 5v9z"/></g>`;
     }).join("");
     $("gente").setAttribute("aria-label", $("compara-titulo").textContent);
     $("tabla-compara").innerHTML = `<table><thead><tr><th scope="col">Comparado con</th><th scope="col">Sueldo medio</th><th scope="col">Tú</th><th scope="col">Ganas más que</th></tr></thead><tbody>${filas
@@ -197,7 +197,7 @@ export function crearSociedad({ $, D, sueldo, otros, comunidad, nombres, alquile
     const hoy = new Date().toISOString().slice(0, 10);
     const r = topeAlquiler({ antigua: n("firma") === "antes", pacto: n("pacto") === "si", supera: n("referencia") === "si", irav: I.at(-1)[1], ipc: P.at(-1)[1], hoy });
     const nuevo = renta * (1 + r.tope / 100);
-    $("tope-titulo").textContent = !renta ? "Cuánto te pueden subir el alquiler" : r.tope ? `Como mucho, de ${e0(renta)} a ${e0(nuevo)}` : "Ahora no te pueden subir el alquiler";
+    $("tope-titulo").textContent = !renta ? "Cuánto te pueden subir el alquiler" : r.motivo === "pacto" ? `Con el índice pasaría de ${e0(renta)} a ${e0(nuevo)}` : r.tope ? `Como mucho, de ${e0(renta)} a ${e0(nuevo)}` : "Ahora no te pueden subir el alquiler";
     const nombre = n("firma") === "antes" ? "el IPC" : "el índice de alquileres del INE";
     $("tope-texto").textContent = {
       tope: `La subida máxima es del 2 %, salvo que firmes un nuevo acuerdo con el propietario. El límite dura hasta el 31 de diciembre de 2027. Sin él, se aplicaría ${nombre}, que está en el ${N2.format(r.indice)} %.`,
@@ -218,7 +218,7 @@ export function crearSociedad({ $, D, sueldo, otros, comunidad, nombres, alquile
     const E = V.zonas["Total Nacional"];
     if (!$("zona").options.length) $("zona").innerHTML = `<option value="Total Nacional">Toda España</option>${Object.keys(V.zonas).filter((k) => k !== "Total Nacional").map((k) => `<option value="${k}">${nombres[k]}</option>`).join("")}`;
     $("zona").value = c;
-    const t = c === "Total Nacional" ? "España" : nombres[c];
+    const t = { "Total Nacional": "España", "País Vasco": "el País Vasco", "Comunitat Valenciana": "la Comunidad Valenciana" }[c] ?? nombres[c];
     const mal = Z.finMes[0] + Z.finMes[1];
     const malE = E.finMes[0] + E.finMes[1];
     $("vida-titulo").textContent = `En ${t}, ${N0.format(mal)} de cada 100 llegan con dificultad a fin de mes`;
@@ -226,7 +226,7 @@ export function crearSociedad({ $, D, sueldo, otros, comunidad, nombres, alquile
     barra("fin-mes", FIN, Z.finMes);
     barra("tenencia", CASA, Z.tenencia);
     barra("sectores", SECTORES, Z.sectores);
-    const fila = ([t, x, v, e]) => (v == null ? "" : `<div class="regla"><div>${t}</div><b>${pc(v)}</b><span><i style="width:${Math.min(100, (v / Math.max(40, v, e)) * 100)}%;background:${v > e + 0.05 ? "#cf6a45" : "#17765a"}"></i><em style="left:${(e / Math.max(40, v, e)) * 100}%"></em></span><small>${x ? `${x} ` : ""}España: ${pc(e)}</small></div>`);
+    const fila = ([t, x, v, e]) => (v == null ? "" : `<div class="regla"><div>${t}</div><b>${pc(v)}</b><span><i style="width:${Math.min(100, (v / Math.max(40, v, e)) * 100)}%;background:${v > e + 0.05 ? "#dd7b55" : "#17765a"}"></i><em style="left:${(e / Math.max(40, v, e)) * 100}%"></em></span><small>${x ? `${x} ` : ""}España: ${pc(e)}</small></div>`);
     $("vida-datos").innerHTML = VIDA.map(([k, t, x]) => fila([t, x, Z[k], E[k]])).join("");
     const dato = (q, k) => q.paro[k] ?? q[k];
     $("trabajo-datos").innerHTML = TRABAJO.map(([k, t, x]) => fila([t, x, dato(Z, k), dato(E, k)])).join("");
