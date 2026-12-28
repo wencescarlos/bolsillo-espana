@@ -267,6 +267,17 @@ footer p{margin:0}
 .puesto.general{font-weight:720}
 .puesto.general i{background:var(--menta)}
 .puesto b{text-align:right}
+.accion.clara{background:var(--butano);color:var(--tinta)}
+.accion:disabled{opacity:.6}
+#informe-elige{margin-top:26px}
+.partes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:2px 20px}
+.partes label{display:flex;gap:11px;align-items:center;min-height:46px}
+.partes input{width:24px;height:24px;min-height:0;flex:none;accent-color:var(--butano)}
+.botones{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:16px}
+.botones .accion{margin:0}
+.botones a{display:grid;place-items:center;text-decoration:none;min-height:50px}
+.informe .grafica,.informe .flujo{width:680px!important;height:270px;max-width:none}
+.informe .flujo{height:290px}
 @media(max-width:860px){.lienzo{grid-template-columns:1fr}.lados{grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}}
 @media(max-width:640px){.columnas{columns:1}.recibo{margin-inline:-8px;padding:18px 14px}.total b{font-size:25px}#tabla-tramos table,#tabla-anios table{font-size:15px}#tabla-tramos th,#tabla-tramos td,#tabla-anios th,#tabla-anios td{padding-right:5px}#mapa{width:calc(100% + 24px);margin-inline:-12px}#mapa text{font-size:34px}.indicadores{grid-template-columns:1fr 1fr}.indicadores b{font-size:23px}.indicadores button{padding:11px 12px}.provincia{margin-inline:-10px;padding:18px 12px}.provincia table{font-size:15px}.provincia td{white-space:normal}.provincia th,.provincia td{padding-inline:5px;overflow-wrap:anywhere}section{padding-block:48px}.resultado{grid-template-columns:1fr}.tira span{padding:0 13px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}

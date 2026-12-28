@@ -16,6 +16,7 @@ Es una web estática, sin compilación. Lo que escribe cada persona no sale de s
 | `public/js/despido.js` | Indemnización por despido y finiquito |
 | `public/js/flujo.js` | Flujo del sueldo, calendario de impuestos y carrera de precios |
 | `public/js/animar.js` | Animaciones |
+| `public/js/informe.js`, `public/js/pdf.js` | Informe en PDF, creado en el navegador. Usa `public/fuentes/informe*` |
 | `public/js/gastos.js` | Gasto medio de un hogar como el tuyo |
 | `public/js/ahorro.js` | Ahorro, metas y proyección |
 | `public/js/sociedad.js` | Comparación de sueldos, municipios, condiciones de vida, alquiler y población |

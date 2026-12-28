@@ -70,7 +70,7 @@
     <p class="aviso" id="foral" hidden></p>
   </div>
 </header>
-<nav class="indice" aria-label="Secciones"><div class="ancho"><a href="#sueldo">Tu sueldo</a><a href="#ahorro">Ahorro</a><a href="#nomina">Nómina</a><a href="#compara">Compárate</a><a href="#extras">Pagas extra</a><a href="#despido">Despido</a><a href="#irpf">IRPF</a><a href="#estado">Impuestos</a><a href="#territorio">Mapa</a><a href="#municipio">Tu municipio</a><a href="#vida">Cómo se vive</a><a href="#poblacion">Población</a><a href="#pais">España</a><a href="#gastos">Tu inflación</a><a href="#precios">Precios</a><a href="#energia">Energía</a><a href="#subida-alquiler">Alquiler</a><a href="#hipoteca">Hipoteca</a></div></nav>
+<nav class="indice" aria-label="Secciones"><div class="ancho"><a href="#sueldo">Tu sueldo</a><a href="#ahorro">Ahorro</a><a href="#nomina">Nómina</a><a href="#compara">Compárate</a><a href="#extras">Pagas extra</a><a href="#despido">Despido</a><a href="#irpf">IRPF</a><a href="#estado">Impuestos</a><a href="#territorio">Mapa</a><a href="#municipio">Tu municipio</a><a href="#vida">Cómo se vive</a><a href="#poblacion">Población</a><a href="#pais">España</a><a href="#gastos">Tu inflación</a><a href="#precios">Precios</a><a href="#energia">Energía</a><a href="#subida-alquiler">Alquiler</a><a href="#hipoteca">Hipoteca</a><a href="#informe">Informe PDF</a></div></nav>
 <main>
   <section class="ancho" id="reparto">
     <h2>A dónde va cada euro</h2>
@@ -522,6 +522,25 @@
     <figure><figcaption>Euríbor a un año, media de cada mes</figcaption><svg id="euribor" class="grafica" role="img"></svg></figure>
     <p id="revision"></p>
   </section>
+
+  <section class="oscura" id="informe"><div class="ancho">
+    <h2>Llévate tu informe en PDF</h2>
+    <p>Se hace con los datos que has puesto en la página. Se crea en tu dispositivo y no se envía a ningún sitio.</p>
+    <fieldset class="tira aparte"><legend>Qué quieres</legend>
+      <label><input type="radio" name="informe" value="resumen" checked><span>Resumen, 1 página</span></label>
+      <label><input type="radio" name="informe" value="completo"><span>Completo</span></label>
+    </fieldset>
+    <fieldset id="informe-elige" hidden><legend>Qué incluye</legend>
+      <div class="partes" id="informe-partes"></div>
+      <p class="nota">Pagas extra, despido e hipoteca empiezan con datos de ejemplo. Pon los tuyos en su apartado y se añaden solos. Tu municipio sale si lo has buscado.</p>
+    </fieldset>
+    <button type="button" class="accion clara" id="informe-crear">Crear PDF</button>
+    <p id="informe-estado" aria-live="polite"></p>
+    <div class="botones" id="informe-listo" hidden>
+      <button type="button" class="accion clara" id="informe-compartir">Compartir o guardar</button>
+      <a class="volver" id="informe-guardar">Descargar</a>
+    </div>
+  </div></section>
 
   <section class="ancho" id="fuentes">
     <h2>De dónde sale todo</h2>

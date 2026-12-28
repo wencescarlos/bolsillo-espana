@@ -2,6 +2,7 @@ import { REGLAS, nomina, recibo, brutoDesdePaga } from "./fiscal.js";
 import { declaracion, esCiudad } from "./renta.js";
 import { crearNomina } from "./nomina.js";
 import { crearPagas } from "./pagas.js";
+import { crearInforme } from "./informe.js";
 import { crearDespido } from "./despido.js";
 import { crearCarrera, pintarFlujo } from "./flujo.js";
 import { animarEntradas, contar, pon } from "./animar.js";
@@ -451,6 +452,20 @@ $("fecha").value = `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padSta
 if (!$("entrada").value) $("entrada").value = `${ahora.getFullYear() - 3}-03-01`;
 $("casa").value = casa;
 despido.copiar();
+crearInforme({
+  $,
+  medir: (lee) => {
+    if (!$("prueba-volver").hidden) $("prueba-volver").click();
+    document.documentElement.classList.add("informe");
+    todo();
+    try {
+      return lee();
+    } finally {
+      document.documentElement.classList.remove("informe");
+      todo();
+    }
+  },
+});
 
 document.addEventListener("input", (e) => {
   if (e.target.id === "casa") {
