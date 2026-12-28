@@ -82,6 +82,7 @@ const anioHoy = Math.max(2026, Math.min(2027, new Date().getFullYear()));
 let ficha = "general";
 let casa = "alquiler";
 let tocado = false;
+let cargado = false;
 
 const radio = (n) => document.querySelector(`input[name="${n}"]:checked`).value;
 const perfil = () => ({
@@ -211,7 +212,7 @@ function pintarEnergia() {
     $("luz").setAttribute("aria-label", `Precio de la luz por horas. La más barata, a las ${barata}; la más cara, a las ${cara}.`);
     horas($("luz"), v, D.luz.dia === hoy ? h : -1, kwh);
     $("luz-texto").textContent = `La hora más barata es de ${barata} a ${barata + 1} y la más cara, de ${cara} a ${cara + 1}. La media del día es ${kwh(media)}; la de los últimos ${treinta.length} días, ${kwh(m30)}. Es la tarifa regulada PVPC, sin potencia ni impuestos: si estás en el mercado libre, pagas lo que diga tu contrato.`;
-  } else $("luz-titulo").textContent = "El precio de la luz no está disponible ahora";
+  } else $("luz-titulo").textContent = !cargado ? "Precio de la luz" : "El precio de la luz no está disponible ahora";
   let h = "";
   if (D.butano) {
     const [a, b] = D.butano.precios.slice(-2);
@@ -250,6 +251,8 @@ function pintarHipoteca() {
   const variable = $("clase").value === "variable";
   const E = D.euribor?.mensual;
   const eu = E?.at(-1)[1] ?? 0;
+  const falta = variable && !E;
+  $("hipoteca-datos").hidden = falta;
   $("interes-rotulo").textContent = variable ? "Diferencial" : "Interés";
   const propio = numero($("interes").value);
   const tipo = variable ? eu + propio : propio;
@@ -277,6 +280,10 @@ function pintarHipoteca() {
     ["Entrada y gastos habituales (30 %)", eur(precio * 0.3)],
   ];
   $("hipoteca-datos").innerHTML = datos.map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join("");
+  if (falta) {
+    $("hipoteca-titulo").textContent = "La hipoteca";
+    $("hipoteca-texto").textContent = cargado ? "El euríbor no está disponible ahora. Prueba con un interés fijo." : "Buscando el último euríbor…";
+  }
   if (!E) return;
   $("euribor").setAttribute("aria-label", `Euríbor a un año: ${n2.format(eu)} % en ${mesLargo(E.at(-1)[0])}`);
   lineas($("euribor"), { puntos: E.filter(([m]) => m >= "2008-01"), formato: (v) => `${n2.format(v)} %`, color: "#2f6f9f", cero: true });
@@ -314,7 +321,7 @@ function pintarFuentes() {
   ];
   $("lista-fuentes").innerHTML = F.map(([k, t, q, u, f]) => {
     const e = D.estado?.[k];
-    return `<li><div>${t}, de <a href="${u}">${q}</a></div><span>${f ? `Dato: ${f}${e?.error ? ". La última consulta falló" : ""}` : "Sin datos por ahora"}</span></li>`;
+    return `<li><div>${t}, de <a href="${u}">${q}</a></div><span>${f ? `Dato: ${f}${e?.error ? ". La última consulta falló" : ""}` : cargado ? "Sin datos por ahora" : "Cargando…"}</span></li>`;
   }).join("");
 }
 
@@ -400,5 +407,6 @@ await Promise.all(
     } catch {}
   }),
 );
+cargado = true;
 todo();
 document.fonts?.ready.then(todo);
