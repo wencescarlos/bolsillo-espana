@@ -28,8 +28,9 @@ async function pedir(ruta) {
   throw new Error(`${ruta}: ${fallo.message}`);
 }
 
+const VERSION = 2;
 const antes = await readFile(new URL("indice.json", CARPETA), "utf8").then(JSON.parse).catch(() => null);
-if (antes?.provincias >= 52 && Date.now() - Date.parse(antes.leido) < 25 * 864e5) process.exit(0);
+if (antes?.version === VERSION && antes.provincias >= 52 && Date.now() - Date.parse(antes.leido) < 25 * 864e5) process.exit(0);
 await mkdir(CARPETA, { recursive: true });
 
 const tablas = (await pedir("TABLAS_OPERACION/ADRH")).filter((t) => /renta media y mediana/.test(t.Nombre)).map((t) => t.Id).sort((a, b) => a - b);
@@ -42,6 +43,13 @@ const simple = async (id, medida) => {
     m.set(n, m.has(n) && !PROVINCIAS.has(n) ? null : s.Data[0].Valor);
   }
   return m;
+};
+const claves = (n) => n.split("/").map((x) => x.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim());
+const buscar = (mapa, n) => {
+  if (mapa.has(n)) return mapa.get(n);
+  const mias = claves(n);
+  const iguales = [...mapa].filter(([x]) => claves(x).some((k) => mias.includes(k)));
+  return iguales.length === 1 ? iguales[0][1] : null;
 };
 const alquileres = await simple(59060, "Variación anual").catch(() => new Map());
 const turisticas = await simple(39366, "Porcentaje de viviendas turísticas sobre el total de viviendas censadas").catch(() => new Map());
@@ -94,7 +102,7 @@ for (const id of tablas) {
   for (const n of nombres) {
     const v = lugares.get(n);
     if (v[0] == null) continue;
-    indice.push([bonito(n), cod, v[0], v[1], v[2], alquileres.get(n) ?? null, turisticas.get(n) ?? null]);
+    indice.push([bonito(n), cod, v[0], v[1], v[2], buscar(alquileres, n), buscar(turisticas, n)]);
   }
 }
 if (hechas.size < 50 || indice.length < 5000) {
@@ -102,5 +110,5 @@ if (hechas.size < 50 || indice.length < 5000) {
   process.exit(antes ? 0 : 1);
 }
 indice.sort((a, b) => a[0].localeCompare(b[0], "es"));
-await writeFile(new URL("indice.json", CARPETA), JSON.stringify({ leido: new Date().toISOString().slice(0, 10), anio, provincias: hechas.size, municipios: indice }) + "\n");
+await writeFile(new URL("indice.json", CARPETA), JSON.stringify({ leido: new Date().toISOString().slice(0, 10), anio, version: VERSION, provincias: hechas.size, municipios: indice }) + "\n");
 console.log(`${indice.length} municipios de ${hechas.size} provincias`);
