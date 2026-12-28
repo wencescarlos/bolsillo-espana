@@ -28,6 +28,7 @@ const signo = (n, f) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${f(Math.abs(n))}`;
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 const mesLargo = (m) => `${MESES[+m.slice(5, 7) - 1]} de ${m.slice(0, 4)}`;
 const diaLargo = (d) => `${+d.slice(8)} de ${MESES[+d.slice(5, 7) - 1]}`;
+const llano = (t) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 const limpio = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export function numero(texto) {
@@ -68,6 +69,13 @@ const NOMBRES = {
   "Transporte de pasajeros por tren": "Billetes de tren",
   "Aceites vegetales": "Aceite de oliva y otros aceites",
   "Hortalizas cultivadas por su fruto, frescas o refrigeradas": "Tomates, pimientos y similares",
+  "Ordenadores de videojuegos, consolas, aplicaciones y programas informáticos de videojuegos": "Consolas y videojuegos",
+  "Accesorios para vehículos personales": "Accesorios para coche y moto",
+  "Pequeños electrodomésticos para cocinar y procesar alimentos": "Pequeños aparatos de cocina",
+  "Pequeños electrodomésticos para preparar bebidas": "Cafeteras y similares",
+  "Chocolate, cacao y productos alimenticios a base de cacao": "Chocolate y cacao",
+  "Equipos de telefonía móvil": "Teléfonos móviles",
+  "Servicios de comunicación móvil": "Tarifas de móvil",
   "Legumbres verdes, frescas o refrigeradas": "Judías verdes y guisantes",
 };
 
@@ -212,7 +220,12 @@ function pintarPrecios() {
   $("evolucion").setAttribute("aria-label", $("evolucion-titulo").textContent);
   lineas($("evolucion"), { puntos: s.anual, formato: (v) => signo(v, pct), color: "#ff9a4d", cero: true, claro: true });
   const orden = D.ipc.subclases.map(([t, v]) => [NOMBRES[t] ?? t, v]).sort((a, b) => b[1] - a[1]);
-  const li = ([t, v]) => `<li>${limpio(t)}<b>${signo(v, pct)}</b></li>`;
+  const li = ([t, v]) => `<li${v < 0 ? ' class="baja"' : ""}>${limpio(t)}<b>${signo(v, pct)}</b></li>`;
+  const busca = llano($("busca-precio").value.trim());
+  const originales = D.ipc.subclases.map(([t, v]) => [NOMBRES[t] ?? t, v, llano(`${t} ${NOMBRES[t] ?? ""}`)]);
+  const hallados = busca.length > 1 ? originales.filter((x) => busca.split(/\s+/).every((b) => x[2].includes(b))).sort((a, b) => a[0].localeCompare(b[0], "es")) : [];
+  $("precios-hallados").innerHTML = hallados.slice(0, 12).map(li).join("");
+  $("busca-nota").textContent = busca.length < 2 ? "Por ejemplo: ordenadores, móviles, leche o tren." : hallados.length ? (hallados.length > 12 ? `Hay ${hallados.length}. Escribe algo más para afinar.` : "") : "No aparece. Prueba con otra palabra o en singular.";
   $("suben").innerHTML = orden.slice(0, 8).map(li).join("");
   $("bajan").innerHTML = orden.slice(-8).reverse().filter((x) => x[1] < 0).map(li).join("");
 }
