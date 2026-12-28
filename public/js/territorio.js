@@ -227,6 +227,7 @@ export function crearTerritorio({ $, D, sueldo, credito, impuesto }) {
     const svg = $("nube");
     const W = svg.clientWidth;
     const H = svg.clientHeight;
+    if (!W) return;
     $("eje-x").value = ejeX;
     $("eje-y").value = ejeY;
     if (!W || p.length < 5) return;

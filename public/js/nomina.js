@@ -202,6 +202,7 @@ ${r.empresa.length ? `<h3>Lo que paga la empresa por ti</h3><p>No sale de tu sue
     const svg = $("escalera");
     const W = svg.clientWidth;
     const H = svg.clientHeight;
+    if (!W) return;
     const tope = Math.max(65000, Math.min(base * 1.12, 340000));
     if (W) {
       const maxT = Math.max(...tabla.filter((t, k) => !k || tabla[k - 1][0] < tope).map((t) => t[1]));

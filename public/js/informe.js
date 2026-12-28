@@ -334,7 +334,6 @@ export async function hacerInforme({ $, medir, completo, elegidos }) {
     const frase = (id) => visible($(`${id}-titulo`)) && limpio($(`${id}-titulo`).textContent);
     return {
       perfil: limpio($("situacion-texto").textContent),
-      reglas: `Reglas de ${document.querySelector('input[name="anio"]:checked').value}`,
       paga: limpio($("paga-aviso").textContent),
       claves: [...$("desglose").children].map((d) => [limpio(d.firstElementChild.textContent), limpio(d.lastElementChild.textContent)]),
       flujo: q.svg("flujo"),
@@ -356,7 +355,7 @@ export async function hacerInforme({ $, medir, completo, elegidos }) {
   pdf.texto("Bolsillo España", M, 42, { tam: 13, fuerte: true, c: NARANJA });
   pdf.texto(hoy, M + UTIL, 42, { tam: 9.5, c: claro, lado: "end" });
   pdf.texto(completo ? "Informe completo de tu bolsillo" : "Resumen de tu bolsillo", M, 72, { tam: 22, fuerte: true, c: "#ffffff" });
-  pdf.texto(`${datos.perfil}. ${datos.reglas}.`, M, 90, { tam: 10, c: claro });
+  pdf.texto(`${datos.perfil}.`, M, 90, { tam: 10, c: claro });
   const [cifra, resto] = datos.paga.split(/(?<=€) (.*)/);
   pdf.texto(cifra, M, 136, { tam: 38, fuerte: true, c: NARANJA });
   pdf.partir(resto ?? "", UTIL - pdf.ancho(cifra, 38, true) - 16, 10.5).forEach((t, i) => pdf.texto(t, M + pdf.ancho(cifra, 38, true) + 14, 122 + i * 14, { tam: 10.5, c: "#ffffff" }));

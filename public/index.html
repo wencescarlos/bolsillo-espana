@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-vista="inicio">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -31,8 +31,9 @@
 <body>
 <header class="cabeza">
   <div class="ancho">
-    <p class="marca"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 7V4h10v3M8 12q0-5 8-5t8 5v14q0 3-3 3H11q-3 0-3-3z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><path d="M8 17h16" stroke="currentColor" stroke-width="2.6"/></svg>Bolsillo España<span class="pais"><svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#aa151b" d="M0 0h30v20H0z"/><path fill="#f1bf00" d="M0 5h30v10H0z"/></svg>Solo para España</span></p>
-    <h1>¿Cuánto te queda de verdad?</h1>
+    <p class="marca"><a href="#inicio"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 7V4h10v3M8 12q0-5 8-5t8 5v14q0 3-3 3H11q-3 0-3-3z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><path d="M8 17h16" stroke="currentColor" stroke-width="2.6"/></svg>Bolsillo España</a><span class="pais"><svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#aa151b" d="M0 0h30v20H0z"/><path fill="#f1bf00" d="M0 5h30v10H0z"/></svg>Solo para España</span></p>
+    <h1 id="portada">¿Cuánto te queda de verdad?</h1>
+    <div class="breve"><p id="breve"></p><button type="button" id="cambiar" aria-expanded="false" aria-controls="sueldo">Cambiar</button></div>
     <form id="sueldo" autocomplete="off">
       <div class="linea">
         <label class="grande" for="cantidad"><span id="rotulo">Sueldo bruto al año</span>
@@ -41,16 +42,18 @@
           <label><input type="radio" name="modo" value="bruto" checked><span>Bruto al año</span></label>
           <label><input type="radio" name="modo" value="neto"><span>Neto al mes</span></label>
         </fieldset>
-        <fieldset class="tira"><legend>Pagas</legend>
-          <label><input type="radio" name="pagas" value="12"><span>12</span></label>
-          <label><input type="radio" name="pagas" value="14" checked><span>14</span></label>
-        </fieldset>
-        <fieldset class="tira"><legend>Reglas de</legend>
-          <label><input type="radio" name="anio" value="2026"><span>2026</span></label>
-          <label><input type="radio" name="anio" value="2027"><span>2027</span></label>
-        </fieldset>
       </div>
       <details class="perfil"><summary>Tu situación: <span id="situacion-texto"></span></summary>
+        <div class="linea junto">
+          <fieldset class="tira"><legend>Pagas</legend>
+            <label><input type="radio" name="pagas" value="12"><span>12</span></label>
+            <label><input type="radio" name="pagas" value="14" checked><span>14</span></label>
+          </fieldset>
+          <fieldset class="tira"><legend>Reglas de</legend>
+            <label><input type="radio" name="anio" value="2026"><span>2026</span></label>
+            <label><input type="radio" name="anio" value="2027"><span>2027</span></label>
+          </fieldset>
+        </div>
         <div class="campos">
           <label>Comunidad<select id="comunidad"></select></label>
           <label>Edad<input id="edad" type="number" min="16" max="99" value="35" inputmode="numeric"></label>
@@ -66,14 +69,25 @@
     <p class="oculto" id="paga-aviso" aria-live="polite"></p>
     <div class="resultado">
       <p class="cifra"><b id="paga"></b><span id="paga-texto"></span></p>
-      <dl id="desglose"></dl>
+      <details class="perfil"><summary>Ver el desglose</summary><dl id="desglose"></dl></details>
     </div>
     <p class="aviso" id="foral" hidden></p>
     <p class="legal">Cálculos orientativos, sin valor oficial. No sustituyen a tu nómina ni a un profesional. <a href="#aviso-legal">Aviso legal</a></p>
   </div>
 </header>
-<nav class="indice" aria-label="Secciones"><div class="ancho"><a href="#sueldo">Tu sueldo</a><a href="#ahorro">Ahorro</a><a href="#simulador">Tu futuro</a><a href="#pension">Pensión</a><a href="#plan-pensiones">Plan de pensiones</a><a href="#nomina">Nómina</a><a href="#compara">Compárate</a><a href="#extras">Pagas extra</a><a href="#despido">Despido</a><a href="#irpf">IRPF</a><a href="#estado">Impuestos</a><a href="#ofertas">Compara trabajos</a><a href="#autonomos">Autónomos</a><a href="#territorio">Mapa</a><a href="#municipio">Tu municipio</a><a href="#vida">Cómo se vive</a><a href="#poblacion">Población</a><a href="#pais">España</a><a href="#gastos">Tu inflación</a><a href="#precios">Precios</a><a href="#energia">Energía</a><a href="#subida-alquiler">Alquiler</a><a href="#hipoteca">Hipoteca</a><a href="#gastos-compra">Gastos de compra</a><a href="#comprar">Comprar o alquilar</a><a href="#adelantar">Adelantar hipoteca</a><a href="#informe">Informe PDF</a></div></nav>
+<nav class="indice" aria-label="Secciones"><div class="ancho"><span id="atras"></span><div id="hermanas"></div></div></nav>
 <main>
+  <section class="ancho vista" id="inicio">
+    <h2>¿Qué quieres mirar?</h2>
+    <ul class="temas" id="temas"></ul>
+  </section>
+
+  <section class="ancho" id="tema">
+    <h2 id="tema-titulo"></h2>
+    <p id="tema-texto"></p>
+    <ul class="apartados" id="tema-lista"></ul>
+  </section>
+
   <section class="ancho" id="reparto">
     <h2>A dónde va cada euro</h2>
     <p id="reparto-texto"></p>
@@ -110,12 +124,12 @@
           <label>Tu meta, si tienes una<span class="euro"><input id="meta" inputmode="decimal" value="10.000" maxlength="11"><i>€</i></span></label>
         </div>
         <div id="metas"></div>
-        <h3 class="aparte" id="recorte-titulo"></h3>
+        <details class="bloque"><summary><h3 id="recorte-titulo"></h3></summary>
         <p id="recorte-texto"></p>
-        <div id="recortes"></div>
+        <div id="recortes"></div></details>
       </div>
     </div>
-    <h3 class="aparte" id="futuro-titulo"></h3>
+    <details class="bloque"><summary><h3 id="futuro-titulo"></h3></summary>
     <p id="futuro-texto"></p>
     <div class="campos junto">
       <label class="mando" for="anios-ahorro"><span>Tiempo: <b id="anios-valor"></b></span><input id="anios-ahorro" type="range" min="1" max="40" value="10"></label>
@@ -123,7 +137,7 @@
       <label>Inflación anual, en %<input id="inflacion-ahorro" inputmode="decimal" value="2" maxlength="5"></label>
     </div>
     <svg id="futuro" class="grafica" role="img"></svg>
-    <ul class="leyenda corta"><li><i style="background:#17765a"></i>Lo que pones</li><li><i style="background:#f47b20"></i>Intereses</li><li><i style="background:#13262d"></i>Lo que valdría hoy</li></ul>
+    <ul class="leyenda corta"><li><i style="background:#17765a"></i>Lo que pones</li><li><i style="background:#f47b20"></i>Intereses</li><li><i style="background:#13262d"></i>Lo que valdría hoy</li></ul></details>
   </section>
 
   <section class="oscura" id="simulador"><div class="ancho">
@@ -176,7 +190,7 @@
           <label>Tu sueldo sube al año<span class="euro"><input id="sim-sueldo" inputmode="decimal" value="2" maxlength="5"><i>%</i></span></label><label>Los precios suben al año<span class="euro"><input id="sim-precios" inputmode="decimal" value="2" maxlength="5"><i>%</i></span></label><label>El alquiler sube al año<span class="euro"><input id="sim-alquiler" inputmode="decimal" value="2" maxlength="5"><i>%</i></span></label><label>Tus ahorros ganan al año<span class="euro"><input id="sim-interes" inputmode="decimal" value="2" maxlength="5"><i>%</i></span></label>
           <label>Los tramos del IRPF<select id="sim-tramos"><option value="no">Suben con los precios</option><option value="si">Se quedan como están</option></select></label>
         </div>
-        <p class="nota" id="sim-supuestos">A lo que ganan tus ahorros ya se le resta un 19&nbsp;% de impuestos. Al comprar casa se paga de golpe el 30&nbsp;% del precio, entre entrada y gastos, y su valor sube igual que los precios. Desde que te jubilas, el sueldo se cambia por la pensión del apartado siguiente.</p>
+        <p class="nota" id="sim-supuestos">A lo que ganan tus ahorros ya se le resta un 19&nbsp;% de impuestos. Al comprar casa se paga de golpe el 30&nbsp;% del precio, entre entrada y gastos, y su valor sube igual que los precios. Desde que te jubilas, el sueldo se cambia por la pensión de <a href="#pension">ese apartado</a>.</p>
       </div>
     </div>
     <details class="tablas"><summary>Ver los números de cada año</summary><div class="tabla" id="sim-tabla" tabindex="0" role="region" aria-label="Simulación año a año"></div></details>
@@ -219,7 +233,7 @@
         <li><b>Puedes adelantarla hasta dos años</b> si tienes 35 cotizados, con un recorte para siempre. Si esperas, sube un 4&nbsp;% por año.</li>
         <li><b>Hay un máximo y un mínimo.</b> En 2027 son 3.481&nbsp;€ y 1.019&nbsp;€ al mes, o 1.434,90&nbsp;€ de mínimo con cónyuge a cargo.</li>
       </ul>
-      <p class="nota" id="pension-nota">Es una estimación con las reglas de 2027 para trabajadores por cuenta ajena. Usa las subidas de sueldo y precios que elijas en «Tu futuro». Los meses de paro con prestación también cotizan. No incluye el complemento por hijos ni despidos, trabajos duros o discapacidad, que tienen reglas propias. Las leyes pueden cambiar antes de que te jubiles.</p>
+      <p class="nota" id="pension-nota">Es una estimación con las reglas de 2027 para trabajadores por cuenta ajena. Usa las subidas de sueldo y precios que elijas en «Año a año». Los meses de paro con prestación también cotizan. No incluye el complemento por hijos ni despidos, trabajos duros o discapacidad, que tienen reglas propias. Las leyes pueden cambiar antes de que te jubiles.</p>
     </div>
   </section>
 
@@ -257,16 +271,13 @@
           <div id="pp-barras"></div>
           <ul class="reglas" id="pp-claves"></ul>
         </div>
-        <h3 class="aparte">Si cambian las cosas</h3>
-        <div class="tabla" id="pp-tabla" tabindex="0" role="region" aria-label="Plan y fondo en distintos casos"></div>
+        <details class="bloque"><summary><h3>Si cambian las cosas</h3></summary>
+        <div class="tabla" id="pp-tabla" tabindex="0" role="region" aria-label="Plan y fondo en distintos casos"></div></details>
       </div>
-      <div class="dos aparte">
-        <div id="pp-cobrando">
-          <h3>IRPF según cómo lo cobres</h3>
+      <details class="bloque" id="pp-cobrando"><summary><h3>IRPF según cómo lo cobres</h3></summary>
           <div id="pp-formas"></div>
-        </div>
-        <div>
-          <h3>Las reglas</h3>
+        </details>
+        <details class="bloque"><summary><h3>Las reglas</h3></summary>
           <ul class="reglas">
             <li><b>1.500&nbsp;€ al año en un plan individual,</b> o el 30&nbsp;% de lo que ganas si es menos.</li>
             <li><b>Hasta 10.000&nbsp;€ con plan de empresa,</b> sumando lo que ponéis los dos. Lo tuyo depende de lo que ponga ella.</li>
@@ -275,9 +286,8 @@
             <li><b>Al cobrarlo, paga IRPF como un sueldo.</b> Todo, no solo lo que ha ganado. Lo metido antes de 2007 puede tener una rebaja del 40&nbsp;% si se cobra de golpe.</li>
             <li><b>Se cobra al jubilarte,</b> o antes por paro largo, enfermedad grave, incapacidad o dependencia. También lo que lleve dentro 10 años o más.</li>
           </ul>
-        </div>
-      </div>
-      <p class="nota" id="pp-nota">Es una cuenta con supuestos, no una recomendación. Nadie puede asegurar lo que ganará una inversión, y se puede perder dinero. De media, los planes individuales han dado un 3,2&nbsp;% al año en los últimos 20 años, ya sin comisiones, según <a href="https://www.inverco.es/notas-de-prensa/planes-de-pensiones-individuales-octubre-2026/">Inverco</a> (octubre de 2026). Supone que metes lo mismo cada año, porque el límite no ha subido desde 2022, y que las leyes no cambian. El sueldo, los precios y los tramos son los de «Tu futuro», y la fecha y la pensión, las del apartado anterior. El fondo paga IRPF como ahorro, solo por lo que gana.</p>
+        </details>
+      <p class="nota" id="pp-nota">Es una cuenta con supuestos, no una recomendación. Nadie puede asegurar lo que ganará una inversión, y se puede perder dinero. De media, los planes individuales han dado un 3,2&nbsp;% al año en los últimos 20 años, ya sin comisiones, según <a href="https://www.inverco.es/notas-de-prensa/planes-de-pensiones-individuales-octubre-2026/">Inverco</a> (octubre de 2026). Supone que metes lo mismo cada año, porque el límite no ha subido desde 2022, y que las leyes no cambian. El sueldo, los precios y los tramos son los de «Año a año», y la fecha y la pensión, las de <a href="#pension">Pensión</a>. El fondo paga IRPF como ahorro, solo por lo que gana.</p>
     </div>
   </section>
 
@@ -345,18 +355,15 @@
         <div class="tabla" id="tabla-pagas" tabindex="0" role="region" aria-label="Extras aparte o prorrateadas"></div>
       </div>
     </div>
-    <h3 class="aparte">Cómo se calculan en cada empresa</h3>
+    <details class="bloque"><summary><h3>Cómo se calculan en cada empresa</h3></summary>
     <ul class="reglas">
       <li><b>La ley obliga a dos al año.</b> Una es en Navidad. La otra, casi siempre en verano, la fija el convenio.</li>
       <li><b>La ley no dice cuánto.</b> Lo decide el convenio. Lo más habitual es un mes de salario base y antigüedad, y a veces algún plus.</li>
       <li><b>Lo que suele quedar fuera:</b> nocturnidad, turnos, horas extra, comisiones y transporte, salvo que tu convenio los incluya.</li>
       <li><b>Prorratearlas depende del convenio.</b> La empresa no puede decidirlo por su cuenta.</li>
       <li><b>Para saber cuál es la tuya,</b> busca «gratificaciones extraordinarias» en tu convenio o compara la última extra con tu salario base.</li>
-    </ul>
-
-    <div class="aparte estrecho">
-      <div>
-        <h3 id="devengo-titulo"></h3>
+    </ul></details>
+      <details class="bloque"><summary><h3 id="devengo-titulo"></h3></summary>
         <p id="devengo-texto"></p>
         <div class="campos junto">
           <label>Entraste el<input type="date" id="entrada"></label>
@@ -364,11 +371,9 @@
           <label>Se ganan por<select id="devengo"><option value="semestral">Semestres</option><option value="anual">Años completos</option></select></label>
         </div>
         <div id="devengos"></div>
-      </div>
-    </div>
+      </details>
 
-    <div class="aparte" id="hora">
-      <h3 id="hora-titulo"></h3>
+    <details class="bloque" id="hora"><summary><h3 id="hora-titulo"></h3></summary>
       <p id="hora-texto"></p>
       <div class="dos junto">
         <div class="campos">
@@ -378,7 +383,7 @@
         </div>
         <div><ul class="lista partida" id="extra-hora"></ul><p class="nota">Las horas extra no pueden pagarse por debajo de la hora normal, y el máximo es de 80 al año. También pueden compensarse con descanso.</p></div>
       </div>
-    </div>
+    </details>
   </section>
 
   <section class="ancho" id="despido">
@@ -445,48 +450,40 @@
       <div><h3>De tu bruto al impuesto</h3><ul class="lista" id="cuentas"></ul><p class="nota" id="cuentas-nota"></p></div>
     </div>
     <div id="irpf-mas">
-      <div class="aparte">
-        <h3 id="aporta-titulo"></h3>
+      <details class="bloque"><summary><h3 id="aporta-titulo"></h3></summary>
         <p id="aporta-texto"></p>
         <div class="barra baja" id="aporta" role="img"></div>
         <ul class="leyenda" id="aporta-leyenda"></ul>
-      </div>
-      <div class="aparte">
-        <h3 id="margen-titulo"></h3>
+      </details>
+      <details class="bloque"><summary><h3 id="margen-titulo"></h3></summary>
         <p id="margen-texto"></p>
         <svg id="margen" class="grafica alta" role="img"></svg>
         <ul class="leyenda corta"><li><i style="background:#f47b20"></i>Lo que pagas de media</li><li><i style="background:#8fdcc0"></i>Lo que pagan los siguientes euros</li></ul>
-      </div>
-      <div class="aparte" id="mitades-caja">
-        <h3 id="mitades-titulo"></h3>
+      </details>
+      <details class="bloque" id="mitades-caja"><summary><h3 id="mitades-titulo"></h3></summary>
         <p id="mitades-texto"></p>
         <svg id="mitades" class="grafica alta" role="img"></svg>
         <ul class="leyenda corta" id="mitades-leyenda"></ul>
-      </div>
-      <div class="aparte" id="rebajas-caja">
-        <h3>Qué puede bajar tu IRPF</h3>
+      </details>
+      <details class="bloque" id="rebajas-caja"><summary><h3>Qué puede bajar tu IRPF</h3></summary>
         <p id="rebajas-nota"></p>
         <div class="columnas" id="rebajas"></div>
         <p class="nota">Tu comunidad puede tener otras deducciones, por ejemplo por alquiler, estudios o hijos.</p>
-      </div>
+      </details>
     </div>
-    <div class="provincia">
-      <h3 id="renta-titulo">La declaración de la renta</h3>
+    <details class="bloque"><summary><h3 id="renta-titulo">La declaración de la renta</h3></summary>
       <p id="renta-texto"></p>
-    </div>
-    <div id="renta" class="aparte">
-      <h3 id="comparar-titulo"></h3>
+    </details>
+    <details class="bloque" id="renta"><summary><h3 id="comparar-titulo"></h3></summary>
       <p id="comparar-texto"></p>
       <div class="columnas" id="comparar"></div>
-    </div>
-    <div class="aparte">
-      <h3>El último tramo en cada comunidad</h3>
+    </details>
+    <details class="bloque"><summary><h3>El último tramo en cada comunidad</h3></summary>
       <p>El tanto por ciento que paga el último euro según tu base, sumando el Estado y la comunidad. Cuanto más oscuro, más se paga.</p>
       <div class="tabla calor" id="calor-tramos" tabindex="0" role="region" aria-label="Tipo de IRPF por comunidad y base"></div>
       <p class="nota">Incluye las rebajas que han aprobado en diciembre de 2026 Andalucía, Galicia y Canarias para 2026, y Aragón, Castilla y León y Extremadura para 2027. Están pendientes de salir en sus boletines oficiales.</p>
-    </div>
-    <div class="provincia">
-      <h3 id="inversion-titulo"></h3>
+    </details>
+    <details class="bloque"><summary><h3 id="inversion-titulo"></h3></summary>
       <p id="inversion-texto"></p>
       <div class="dos junto">
         <div>
@@ -496,7 +493,7 @@
         </div>
         <div class="tabla" id="tabla-inversion" tabindex="0" role="region" aria-label="Tramos del ahorro"></div>
       </div>
-    </div>
+    </details>
   </div></section>
 
   <section class="ancho" id="estado">
@@ -611,10 +608,10 @@
       <div id="provincia-texto"></div>
       <div class="tabla" id="provincia-tabla" tabindex="0" role="region" aria-label="Datos de la provincia"></div>
     </div>
-    <h3 class="cruce">Cruza dos datos</h3>
+    <details class="bloque"><summary><h3>Cruza dos datos</h3></summary>
     <div class="pareja"><select id="eje-y" aria-label="Dato vertical"></select><select id="eje-x" aria-label="Dato horizontal"></select></div>
     <svg id="nube" class="grafica" role="img"></svg>
-    <p id="nube-texto"></p>
+    <p id="nube-texto"></p></details>
   </div></section>
 
   <section class="ancho" id="municipio">
@@ -757,6 +754,7 @@
       <label>La casa es<select id="gc-clase"><option value="usada">De segunda mano</option><option value="nueva">Nueva</option></select></label>
       <label><span id="gc-tipo-rotulo">Impuesto de transmisiones</span><span class="euro"><input id="gc-tipo" inputmode="decimal" value="" maxlength="5"><i>%</i></span></label>
     </div>
+    <p class="nota">El precio y la entrada son los que pongas en <a href="#hipoteca">Hipoteca</a>.</p>
     <p class="aviso" id="gc-aviso" hidden>En Ceuta y Melilla la casa nueva paga otro impuesto, el IPSI, que no está en este cálculo. Ves el de segunda mano.</p>
     <div id="gc-datos">
       <div class="dos aparte">
@@ -785,7 +783,7 @@
         <div><h3>Si compras</h3><ul class="lista partida" id="co-compra"></ul></div>
         <div><h3>Si alquilas</h3><ul class="lista partida" id="co-alquila"></ul></div>
       </div>
-      <p class="nota" id="co-nota">El precio, la entrada, los años y el interés son los de la hipoteca de arriba. El alquiler es un ejemplo, un 5&nbsp;% del precio al año: pon el de tu zona, porque cambia mucho el resultado. Los gastos de comprar son los del apartado anterior, y los gastos de cada año son un porcentaje del precio de la casa. Si vendes para comprar otra vivienda habitual, o tienes 65 años o más, no pagarías IRPF por la ganancia. Si la hipoteca es variable, supone que el euríbor no cambia. Los importes son los de cada año, sin descontar la subida de los precios. Es una cuenta con supuestos, no una recomendación.</p>
+      <p class="nota" id="co-nota">El precio, la entrada, los años y el interés son los de <a href="#hipoteca">Hipoteca</a>. El alquiler es un ejemplo, un 5&nbsp;% del precio al año: pon el de tu zona, porque cambia mucho el resultado. Los gastos de comprar son los de <a href="#gastos-compra">Gastos de compra</a>, y los gastos de cada año son un porcentaje del precio de la casa. Si vendes para comprar otra vivienda habitual, o tienes 65 años o más, no pagarías IRPF por la ganancia. Si la hipoteca es variable, supone que el euríbor no cambia. Los importes son los de cada año, sin descontar la subida de los precios. Es una cuenta con supuestos, no una recomendación.</p>
     </div>
   </section>
 
@@ -805,7 +803,7 @@
       <svg id="ad-grafica" class="grafica alta" role="img"></svg>
       <ul class="leyenda corta" id="ad-leyenda"><li><i style="background:#7d979f"></i>Sin adelantar</li><li><i style="background:#2f6f9f"></i>Menos cuota</li><li><i style="background:#f47b20"></i>Menos años</li></ul>
       <ul class="reglas" id="ad-claves"></ul>
-      <p class="nota" id="ad-nota">Empieza con los datos de la hipoteca de arriba: pon los de la tuya. La comisión está en tu contrato. En las hipotecas firmadas desde junio de 2019, la ley pone un tope: en las variables, un 0,25&nbsp;% los tres primeros años o un 0,15&nbsp;% los cinco primeros, y después nada. En las fijas, un 2&nbsp;% los diez primeros años y un 1,5&nbsp;% después. Supone que el interés no cambia.</p>
+      <p class="nota" id="ad-nota">Empieza con los datos de <a href="#hipoteca">Hipoteca</a>: pon los de la tuya. La comisión está en tu contrato. En las hipotecas firmadas desde junio de 2019, la ley pone un tope: en las variables, un 0,25&nbsp;% los tres primeros años o un 0,15&nbsp;% los cinco primeros, y después nada. En las fijas, un 2&nbsp;% los diez primeros años y un 1,5&nbsp;% después. Supone que el interés no cambia.</p>
     </div>
   </section>
 
@@ -857,7 +855,8 @@
     <p class="nota">Última revisión: 28 de diciembre de 2026.</p>
   </section>
 </main>
-<footer><div class="ancho"><p>Bolsillo España, por <a href="https://github.com/wencescarlos">wencescarlos</a>. <a href="https://github.com/wencescarlos/bolsillo-espana">Código abierto</a> con licencia MIT. <a href="#aviso-legal">Aviso legal</a></p></div></footer>
+<nav class="sigue" aria-label="Seguir"><div class="ancho" id="sigue"></div></nav>
+<footer><div class="ancho"><p>Bolsillo España, por <a href="https://github.com/wencescarlos">wencescarlos</a>. <a href="https://github.com/wencescarlos/bolsillo-espana">Código abierto</a> con licencia MIT. <a href="#fuentes">Fuentes de los datos</a>. <a href="#aviso-legal">Aviso legal</a></p></div></footer>
 <noscript><p class="ancho">Esta página necesita JavaScript para calcular.</p></noscript>
 </body>
 </html>

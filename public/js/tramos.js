@@ -70,6 +70,7 @@ export function crearTramos({ $, nombres, numero }) {
     const svg = $("mitades");
     const W = svg.clientWidth;
     const H = svg.clientHeight;
+    if (!W) return;
     const tope = Math.max(80000, Math.min(base * 1.25, 350000));
     const de = (t, b) => t.find((x) => b <= x[0])[1] * 100;
     const enE = enTramos(base, ESTATAL).reduce((s, x) => s + x.cuota, 0);
@@ -113,6 +114,7 @@ export function crearTramos({ $, nombres, numero }) {
     const svg = $("margen");
     const W = svg.clientWidth;
     const H = svg.clientHeight;
+    if (!W) return;
     const desde = 14000;
     const tope = Math.max(80000, Math.min(N.bruto * 1.25, 400000));
     const medio = (b) => (total(b) / b) * 100;

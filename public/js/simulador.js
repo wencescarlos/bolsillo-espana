@@ -211,6 +211,7 @@ export function crearSimulador({ $, numero, sueldo, gastos, otros, tipoCasa, man
     const svg = $("sim-grafica");
     const W = svg.clientWidth;
     const H = svg.clientHeight;
+    if (!W) return;
     let marca = () => {};
     if (W) {
       const todo = [...mio.lista, ...igual.lista, ...bandas.flat()].map((q) => q.total);

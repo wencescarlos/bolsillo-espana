@@ -1,3 +1,4 @@
+import { crearVistas } from "./vistas.js";
 import { REGLAS, nomina, recibo, brutoDesdePaga } from "./fiscal.js";
 import { declaracion, esCiudad } from "./renta.js";
 import { crearNomina } from "./nomina.js";
@@ -136,7 +137,8 @@ function calcularSueldo() {
   ];
   $("desglose").innerHTML = datos.map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join("");
   const s = [COMUNIDADES[$("comunidad").value], `${p.edad} años`, p.hijos ? `${p.hijos} ${p.hijos === 1 ? "hijo" : "hijos"}` : "sin hijos"];
-  $("situacion-texto").textContent = s.join(", ");
+  $("situacion-texto").textContent = [...s, `${p.pagas} pagas`, `reglas de ${p.anio}`].join(", ");
+  $("breve").innerHTML = `Con ${eur(bruto)} brutos al año: <b>${eur2(N.paga)}</b> netos al mes`;
   const a = AVISOS[$("comunidad").value];
   const smi = REGLAS[p.anio].smi;
   const avisos = [a, bruto > 0 && bruto < smi - 1 ? `Está por debajo del salario mínimo a jornada completa de ${p.anio}, ${eur(smi)} al año.` : ""].filter(Boolean);
@@ -493,6 +495,8 @@ function recuperar() {
   } catch {}
 }
 
+const vistas = crearVistas({ $, alCambiar: () => todo() });
+
 function todo() {
   calcularSueldo();
   ajustarGastos();
@@ -518,6 +522,7 @@ function todo() {
   pintarTerritorio();
   pintarPais();
   pintarFuentes();
+  vistas.pintar();
 }
 
 document.querySelector(`input[name="anio"][value="${anioHoy}"]`).checked = true;
@@ -540,11 +545,14 @@ crearInforme({
   medir: (lee) => {
     if (!$("prueba-volver").hidden) $("prueba-volver").click();
     document.documentElement.classList.add("informe");
+    const plegados = [...document.querySelectorAll("details:not([open])")];
+    plegados.forEach((x) => (x.open = true));
     todo();
     try {
       return lee();
     } finally {
       document.documentElement.classList.remove("informe");
+      plegados.forEach((x) => (x.open = false));
       todo();
     }
   },
@@ -579,6 +587,7 @@ $("fichas").addEventListener("click", (e) => {
   pintarPrecios();
   $("fichas").querySelector(`[data-k="${ficha}"]`).focus({ preventScroll: true });
 });
+document.addEventListener("toggle", (e) => e.target.matches(".bloque[open]") && todo(), true);
 let espera;
 let ancho = innerWidth;
 addEventListener("resize", () => {
@@ -588,7 +597,7 @@ addEventListener("resize", () => {
   espera = setTimeout(todo, 150);
 });
 
-todo();
+vistas.empezar();
 document.documentElement.dataset.listo = "si";
 await Promise.all(
   ["ipc", "vivienda", "euribor", "luz", "butano", "carburantes", "provincias", "pais", "europa", "gasto", "hogares", "salarios", "vida", "alquiler", "futuro", "estado"].map(async (k) => {
@@ -600,7 +609,7 @@ await Promise.all(
 );
 cargado = true;
 todo();
+vistas.revisar();
 if (D.ipc) crearCarrera({ $, partidas: D.ipc.partidas, nombres: CARRERA });
 animarEntradas();
-if (location.hash.length > 1) document.getElementById(location.hash.slice(1))?.scrollIntoView();
 document.fonts?.ready.then(todo);
