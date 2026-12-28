@@ -91,6 +91,8 @@ La web está en https://bolsillo-espana.wencescarlos.workers.dev
 
 Cloudflare publica la rama `main` con `npx wrangler deploy`, según `wrangler.jsonc`.
 
-## Aviso
+## Licencia y aviso
+
+El código tiene licencia MIT, en `LICENSE`. No cubre los datos, el mapa ni la letra, que tienen sus propias condiciones.
 
 Los cálculos son orientativos y no tienen valor oficial. El aviso legal está en la página. La letra Archivo usa la licencia SIL OFL 1.1, en `public/fuentes/OFL.txt`. Los datos pertenecen a los organismos que se citan en la página.
