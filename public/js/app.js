@@ -1,0 +1,404 @@
+import { REGLAS, nomina, brutoDesdeNeto } from "./fiscal.js";
+import { resumen, capitalMaximo, cuota, pendiente } from "./hipoteca.js";
+import { lineas, horas, mesCorto } from "./graficas.js";
+
+const $ = (id) => document.getElementById(id);
+const nf = (d) => new Intl.NumberFormat("es-ES", { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: "always" });
+const n0 = nf(0);
+const n1 = nf(1);
+const n2 = nf(2);
+const eur = (n) => `${n0.format(n)}\u00a0€`;
+const eur2 = (n) => `${n2.format(n)}\u00a0€`;
+const pct = (n) => `${n1.format(n)}\u00a0%`;
+const signo = (n, f) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${f(Math.abs(n))}`;
+const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const mesLargo = (m) => `${MESES[+m.slice(5, 7) - 1]} de ${m.slice(0, 4)}`;
+const diaLargo = (d) => `${+d.slice(8)} de ${MESES[+d.slice(5, 7) - 1]}`;
+const limpio = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+export function numero(texto) {
+  let t = String(texto).replace(/[^\d.,-]/g, "");
+  if (t.includes(",")) t = t.replace(/\./g, "").replace(",", ".");
+  else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, "");
+  const n = parseFloat(t);
+  return Number.isFinite(n) ? n : 0;
+}
+
+const COMUNIDADES = {
+  "Andalucía": "Andalucía", "Aragón": "Aragón", "Asturias, Principado de": "Asturias", "Balears, Illes": "Baleares", "Canarias": "Canarias",
+  "Cantabria": "Cantabria", "Castilla y León": "Castilla y León", "Castilla - La Mancha": "Castilla-La Mancha", "Cataluña": "Cataluña",
+  "Comunitat Valenciana": "Comunidad Valenciana", "Extremadura": "Extremadura", "Galicia": "Galicia", "Madrid, Comunidad de": "Madrid",
+  "Murcia, Región de": "Murcia", "Navarra, Comunidad Foral de": "Navarra", "País Vasco": "País Vasco", "Rioja, La": "La Rioja", "Ceuta": "Ceuta", "Melilla": "Melilla",
+};
+const AVISOS = {
+  "Navarra, Comunidad Foral de": "Navarra tiene su propio IRPF. Aquí ves el cálculo del resto de España, así que tu nómina será distinta.",
+  "País Vasco": "El País Vasco tiene su propio IRPF. Aquí ves el cálculo del resto de España, así que tu nómina será distinta.",
+  "Ceuta": "En Ceuta la retención se reduce mucho si vives y trabajas allí. Ese descuento no está aplicado: tu neto real será más alto.",
+  "Melilla": "En Melilla la retención se reduce mucho si vives y trabajas allí. Ese descuento no está aplicado: tu neto real será más alto.",
+};
+const GASTOS = [
+  ["casa", "Alquiler", 700, "alquiler", "#2f6f9f"],
+  ["comida", "Comida", 380, "alimentos", "#17765a"],
+  ["luz", "Luz", 60, "luz", "#e0a93b"],
+  ["gas", "Gas natural", 0, "gas", "#e0a93b"],
+  ["butano", "Butano", 20, "butano", "#e0a93b"],
+  ["agua", "Agua", 20, "agua", "#e0a93b"],
+  ["gasolina", "Gasolina", 90, "gasolina", "#8c5a8a"],
+  ["gasoleo", "Gasóleo del coche", 0, "gasoleo", "#8c5a8a"],
+  ["telefono", "Móvil e internet", 45, "comunicaciones", "#6b8790"],
+  ["seguros", "Seguros", 50, "seguros", "#6b8790"],
+  ["bares", "Bares y restaurantes", 90, "restaurantes", "#c45a5a"],
+  ["ropa", "Ropa y calzado", 40, "ropa", "#c45a5a"],
+  ["ocio", "Ocio y cultura", 50, "ocio", "#c45a5a"],
+];
+const GRUPOS = [
+  ["Casa", ["casa"], "#2f6f9f", "#fff"],
+  ["Comida", ["comida"], "#17765a", "#fff"],
+  ["Luz, gas y agua", ["luz", "gas", "butano", "agua"], "#e0a93b", "#13262d"],
+  ["Coche", ["gasolina", "gasoleo"], "#8c5a8a", "#fff"],
+  ["Teléfono y seguros", ["telefono", "seguros"], "#6b8790", "#fff"],
+  ["Ocio y ropa", ["bares", "ropa", "ocio"], "#b84f4f", "#fff"],
+];
+const FICHAS = [
+  ["general", "Todo"], ["alimentos", "Comida"], ["alquiler", "Alquiler"], ["luz", "Luz"], ["butano", "Butano"], ["gas", "Gas natural"], ["gasolina", "Gasolina"], ["gasoleo", "Gasóleo"],
+  ["restaurantes", "Restaurantes"], ["pan", "Pan"], ["carne", "Carne"], ["pescado", "Pescado"], ["leche", "Leche"], ["huevos", "Huevos"], ["aceite", "Aceite"], ["cafe", "Café"], ["seguros", "Seguros"], ["agua", "Agua"],
+];
+
+const NOMBRES = {
+  "Hidrocarburos licuados": "Butano y propano",
+  "Combustibles líquidos": "Gasóleo de calefacción",
+  "Bayas frescas": "Fresas, arándanos y otras bayas",
+  "Electricidad": "Luz",
+  "Café y sucedáneos de café": "Café",
+  "Transporte de pasajeros por tren": "Billetes de tren",
+  "Aceites vegetales": "Aceite de oliva y otros aceites",
+  "Hortalizas cultivadas por su fruto, frescas o refrigeradas": "Tomates, pimientos y similares",
+  "Legumbres verdes, frescas o refrigeradas": "Judías verdes y guisantes",
+};
+
+const D = {};
+const CLAVE = "bolsillo";
+const anioHoy = Math.max(2026, Math.min(2027, new Date().getFullYear()));
+let ficha = "general";
+let casa = "alquiler";
+let tocado = false;
+
+const radio = (n) => document.querySelector(`input[name="${n}"]:checked`).value;
+const perfil = () => ({
+  anio: +radio("anio"),
+  pagas: +radio("pagas"),
+  edad: +$("edad").value || 35,
+  situacion: +$("situacion").value,
+  hijos: +$("hijos").value,
+  hijosMenores3: +$("menores").value,
+  compartidos: $("compartidos").value === "si",
+  discapacidad: +$("discapacidad").value,
+  temporal: $("contrato").value === "temporal",
+});
+
+let N = null;
+
+function calcularSueldo() {
+  const p = perfil();
+  if (p.situacion === 1 && !p.hijos) p.situacion = 3;
+  const c = Math.min(numero($("cantidad").value), 5e6);
+  const neto = radio("modo") === "neto";
+  const bruto = neto ? brutoDesdeNeto(c * p.pagas, p) : c;
+  N = { ...nomina(bruto, p), perfil: p };
+  const sube = nomina(bruto + 1000, p).neto - N.neto;
+  $("rotulo").textContent = neto ? "Lo que te llega en cada paga" : "Sueldo bruto al año";
+  $("paga").textContent = neto ? eur(bruto) : eur2(N.paga);
+  $("paga-texto").textContent = neto ? `brutos al año, unos ${eur(bruto / p.pagas)} en cada una de las ${p.pagas} pagas` : `netos en cada una de las ${p.pagas} pagas`;
+  const datos = [
+    ["Neto al año", eur(N.neto)],
+    ["Retención de IRPF", `${n2.format(N.tipo)} %`],
+    ["IRPF al año", eur(N.irpf)],
+    ["Seguridad Social al año", eur(N.ss)],
+    ["De 1.000 € de subida te llegan", eur(Math.max(0, sube))],
+    ["Lo que cuestas a la empresa", eur(N.bruto + N.empresa)],
+  ];
+  $("desglose").innerHTML = datos.map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join("");
+  const s = [COMUNIDADES[$("comunidad").value], `${p.edad} años`, p.hijos ? `${p.hijos} ${p.hijos === 1 ? "hijo" : "hijos"}` : "sin hijos"];
+  $("situacion-texto").textContent = s.join(", ");
+  const a = AVISOS[$("comunidad").value];
+  const smi = REGLAS[p.anio].smi;
+  const avisos = [a, bruto > 0 && bruto < smi - 1 ? `Está por debajo del salario mínimo a jornada completa de ${p.anio}, ${eur(smi)} al año.` : ""].filter(Boolean);
+  $("foral").hidden = !avisos.length;
+  $("foral").textContent = avisos.join(" ");
+}
+
+const gastos = () => Object.fromEntries(GASTOS.map(([k]) => [k, Math.max(0, numero($(`g-${k}`).value))]));
+
+function pintarReparto() {
+  const g = gastos();
+  const total = Object.values(g).reduce((a, b) => a + b, 0);
+  const mes = N.bruto / 12;
+  const queda = N.mes - total;
+  const trozos = [
+    ["Seguridad Social", N.ss / 12, "#13262d", "#fff"],
+    ["IRPF", N.irpf / 12, "#4a636b", "#fff"],
+    ...GRUPOS.map(([t, ks, c, l]) => [t, ks.reduce((a, k) => a + g[k], 0), c, l]),
+    ["Te queda", Math.max(0, queda), "#f47b20", "#13262d"],
+  ].filter((t) => t[1] > 0.5);
+  const suma = trozos.reduce((a, t) => a + t[1], 0) || 1;
+  $("barra").innerHTML = trozos.map(([, v, c, l]) => `<i style="flex:${(v / suma) * 100} 1 0;background:${c};color:${l}">${v / suma > 0.085 ? `${n0.format((v / suma) * 100)} %` : ""}</i>`).join("");
+  $("barra").setAttribute("aria-label", trozos.map(([t, v]) => `${t}: ${eur(v)}`).join(", "));
+  $("leyenda").innerHTML = trozos.map(([t, v, c]) => `<li><i style="background:${c}"></i>${t}<b>${eur(v)}</b></li>`).join("");
+  $("reparto-texto").textContent = !N.bruto
+    ? "Escribe tu sueldo arriba para ver el reparto."
+    : queda >= 0
+      ? `De los ${eur(mes)} brutos que ganas al mes, repartiendo el año entre 12, te quedan ${eur(queda)} después de impuestos y gastos.`
+      : `Con estos gastos te faltan ${eur(-queda)} cada mes. Ganas ${eur(N.mes)} netos, repartiendo el año entre 12, y gastas ${eur(total)}.`;
+}
+
+function pintarInflacion() {
+  if (!D.ipc) return;
+  const g = gastos();
+  const filas = GASTOS.map(([k, t, , serie]) => {
+    const sinSubida = k === "casa" && casa !== "alquiler";
+    const v = sinSubida ? 0 : D.ipc.partidas[serie].anual.at(-1)[1];
+    return { t: k === "casa" ? { alquiler: "Alquiler", hipoteca: "Hipoteca", pagada: "Casa pagada" }[casa] : t, gasto: g[k], v, mas: g[k] - g[k] / (1 + v / 100) };
+  }).filter((f) => f.gasto > 0);
+  const total = filas.reduce((a, f) => a + f.gasto, 0);
+  const mas = filas.reduce((a, f) => a + f.mas, 0);
+  const general = D.ipc.partidas.general.anual.at(-1)[1];
+  if (!total) {
+    $("gastos-titulo").textContent = "Tu inflación";
+    $("gastos-texto").textContent = "Escribe tus gastos y te digo cuánto te han subido.";
+    $("mas").innerHTML = "";
+    return;
+  }
+  const tuya = (total / (total - mas) - 1) * 100;
+  $("gastos-titulo").textContent = `Tu inflación es del ${pct(tuya)}`;
+  $("gastos-texto").textContent = `La de España es del ${pct(general)} en ${mesLargo(D.ipc.mes)}. Comprar lo mismo te cuesta ${eur(Math.abs(mas))} ${mas >= 0 ? "más" : "menos"} al mes que hace un año, unos ${eur(Math.abs(mas) * 12)} al año.`;
+  const max = Math.max(...filas.map((f) => Math.abs(f.mas)), 0.01);
+  $("mas").innerHTML = filas
+    .sort((a, b) => b.mas - a.mas)
+    .map((f) => `<div class="mas${f.mas < 0 ? " menos" : ""}"><div>${f.t} <small>(${signo(f.v, pct)})</small></div><b>${signo(f.mas, eur2)}</b><span><i style="width:${(Math.abs(f.mas) / max) * 100}%"></i></span></div>`)
+    .join("");
+}
+
+function pintarPrecios() {
+  if (!D.ipc) return;
+  const P = D.ipc.partidas;
+  $("precios-titulo").textContent = `Los precios suben un ${pct(P.general.anual.at(-1)[1])}`;
+  $("precios-texto").textContent = `Es lo que han subido en un año, según el INE. Último dato: ${mesLargo(D.ipc.mes)}. Toca uno para ver su historia.`;
+  $("fichas").innerHTML = FICHAS.map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="${k === ficha}">${t}<b>${signo(P[k].anual.at(-1)[1], pct)}</b></button>`).join("");
+  const s = P[ficha];
+  const desde = s.indice.find(([m]) => m === "2021-01");
+  const acumulado = (s.indice.at(-1)[1] / desde[1] - 1) * 100;
+  $("evolucion-titulo").textContent = `${FICHAS.find(([k]) => k === ficha)[1]}: cambio en un año. Desde enero de 2021 ${acumulado >= 0 ? "ha subido" : "ha bajado"} un ${pct(Math.abs(acumulado))}.`;
+  $("evolucion").setAttribute("aria-label", $("evolucion-titulo").textContent);
+  lineas($("evolucion"), { puntos: s.anual, formato: (v) => signo(v, pct), color: "#ff9a4d", cero: true, claro: true });
+  const orden = D.ipc.subclases.map(([t, v]) => [NOMBRES[t] ?? t, v]).sort((a, b) => b[1] - a[1]);
+  const li = ([t, v]) => `<li>${limpio(t)}<b>${signo(v, pct)}</b></li>`;
+  $("suben").innerHTML = orden.slice(0, 8).map(li).join("");
+  $("bajan").innerHTML = orden.slice(-8).reverse().filter((x) => x[1] < 0).map(li).join("");
+}
+
+function pintarEnergia() {
+  const kwh = (v) => `${nf(3).format(v)} €/kWh`;
+  if (D.luz) {
+    const hoy = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid" }).format(new Date());
+    const h = +new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", hour: "numeric", hourCycle: "h23" }).format(new Date());
+    const v = D.luz.horas;
+    const barata = v.indexOf(Math.min(...v));
+    const cara = v.indexOf(Math.max(...v));
+    const media = D.luz.dias.at(-1)[1];
+    const treinta = D.luz.dias.slice(-30);
+    const m30 = treinta.reduce((a, d) => a + d[1], 0) / treinta.length;
+    $("luz-titulo").textContent = `Luz por horas, ${diaLargo(D.luz.dia)}`;
+    $("luz").setAttribute("aria-label", `Precio de la luz por horas. La más barata, a las ${barata}; la más cara, a las ${cara}.`);
+    horas($("luz"), v, D.luz.dia === hoy ? h : -1, kwh);
+    $("luz-texto").textContent = `La hora más barata es de ${barata} a ${barata + 1} y la más cara, de ${cara} a ${cara + 1}. La media del día es ${kwh(media)}; la de los últimos ${treinta.length} días, ${kwh(m30)}. Es la tarifa regulada PVPC, sin potencia ni impuestos: si estás en el mercado libre, pagas lo que diga tu contrato.`;
+  } else $("luz-titulo").textContent = "El precio de la luz no está disponible ahora";
+  let h = "";
+  if (D.butano) {
+    const [a, b] = D.butano.precios.slice(-2);
+    const u = b ?? a;
+    const bot = (x) => x.kilo * 12.5 * 1.21;
+    h += `<div class="precio"><h3>Bombona de butano de 12,5 kg</h3><b>${eur2(bot(u))}</b><p>Precio máximo con IVA del 21 %, sin contar el impuesto de hidrocarburos. Publicado en el BOE el ${diaLargo(u.publicado)}.${b ? ` En la revisión anterior, ${eur2(bot(a))}.` : ""}</p></div>`;
+  }
+  if (D.carburantes) {
+    const e = D.carburantes.lugares["España"];
+    h += `<div class="precio"><h3>Gasolina 95</h3><b>${nf(3).format(e.gasolina)} €/l</b><p>Media de las gasolineras de España, ${diaLargo(D.carburantes.dia)}. Llenar 50 litros cuesta ${eur2(e.gasolina * 50)}.</p></div><div class="precio"><h3>Gasóleo A</h3><b>${nf(3).format(e.gasoleo)} €/l</b><p>Llenar 50 litros cuesta ${eur2(e.gasoleo * 50)}.</p></div>`;
+  } else if (D.ipc) {
+    h += ["gasolina", "gasoleo"].map((k) => `<div class="precio"><h3>${k === "gasolina" ? "Gasolina" : "Gasóleo"}</h3><b>${signo(D.ipc.partidas[k].anual.at(-1)[1], pct)}</b><p>Cambio en un año, ${mesLargo(D.ipc.mes)}.</p></div>`).join("");
+  }
+  $("combustibles").innerHTML = h;
+}
+
+function pintarPoder() {
+  if (!D.ipc) return;
+  const I = D.ipc.partidas.general.indice;
+  const a = $("anio-antes").value;
+  const deAnio = I.filter(([m]) => m.startsWith(a));
+  const antes = deAnio.reduce((s, x) => s + x[1], 0) / deAnio.length;
+  const s = numero($("sueldo-antes").value);
+  const hoy = (s * I.at(-1)[1]) / antes;
+  const dif = N.bruto - hoy;
+  const p = hoy ? (dif / hoy) * 100 : 0;
+  $("poder-titulo").textContent = !s ? "¿Ganas más o menos que antes?" : Math.abs(p) < 0.5 ? `Ganas lo mismo que en ${a}` : dif > 0 ? `Has ganado un ${pct(p)} desde ${a}` : `Has perdido un ${pct(-p)} desde ${a}`;
+  $("poder-texto").textContent = s ? `Para comprar lo mismo que con ${eur(s)} en ${a} harían falta ${eur(hoy)} hoy. Tu sueldo bruto es de ${eur(N.bruto)}: ${dif >= 0 ? `${eur(dif)} por encima` : `${eur(-dif)} por debajo`}.` : "";
+  const puntos = I.filter(([m]) => m >= `${a}-01`).map(([m, v]) => [m, (s * v) / antes]);
+  $("poder-grafica").setAttribute("aria-label", "Sueldo bruto que haría falta cada mes para comprar lo mismo");
+  if (s) lineas($("poder-grafica"), { puntos, formato: eur, color: "#a84600" });
+  else $("poder-grafica").innerHTML = "";
+}
+
+function pintarHipoteca() {
+  const variable = $("clase").value === "variable";
+  const E = D.euribor?.mensual;
+  const eu = E?.at(-1)[1] ?? 0;
+  $("interes-rotulo").textContent = variable ? "Diferencial" : "Interés";
+  const propio = numero($("interes").value);
+  const tipo = variable ? eu + propio : propio;
+  const precio = numero($("precio").value);
+  const entrada = numero($("entrada").value);
+  const capital = Math.max(0, precio - entrada);
+  const anios = Math.max(1, Math.min(40, +$("plazo").value || 30));
+  const r = resumen(capital, tipo, anios);
+  const parte = N.mes ? (r.cuota / N.mes) * 100 : 0;
+  $("hipoteca-titulo").textContent = r.cuota ? `Pagarías ${eur(r.cuota)} al mes` : "La hipoteca";
+  $("hipoteca-texto").textContent = !capital
+    ? "Con esos ahorros no necesitas hipoteca."
+    : !N.mes
+      ? "Escribe tu sueldo arriba para saber si puedes pagarla."
+      : parte <= 30
+        ? `Es el ${pct(parte)} de tu sueldo neto. Entra en el límite del 30 al 35 % que suelen pedir los bancos.`
+        : parte <= 35
+          ? `Es el ${pct(parte)} de tu sueldo neto. Está en el límite del 30 al 35 % que suelen pedir los bancos.`
+          : `Es el ${pct(parte)} de tu sueldo neto. Pasa del 35 % que suelen poner como tope los bancos.`;
+  const datos = [
+    ["Te prestan", eur(capital)],
+    [variable ? `Interés: ${n2.format(eu)} + ${n2.format(propio)}` : "Interés", `${n2.format(tipo)} %`],
+    ["Intereses en total", eur(r.intereses)],
+    ["Con tu sueldo, préstamo al 35 %", eur(capitalMaximo(N.mes * 0.35, tipo, anios))],
+    ["Entrada y gastos habituales (30 %)", eur(precio * 0.3)],
+  ];
+  $("hipoteca-datos").innerHTML = datos.map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join("");
+  if (!E) return;
+  $("euribor").setAttribute("aria-label", `Euríbor a un año: ${n2.format(eu)} % en ${mesLargo(E.at(-1)[0])}`);
+  lineas($("euribor"), { puntos: E.filter(([m]) => m >= "2008-01"), formato: (v) => `${n2.format(v)} %`, color: "#2f6f9f", cero: true });
+  const [m0, antes] = E.at(-13) ?? [];
+  if (variable && capital && m0 && anios > 1) {
+    const c0 = cuota(capital, antes + propio, anios * 12);
+    const c1 = cuota(pendiente(capital, antes + propio, anios * 12, 12), eu + propio, anios * 12 - 12);
+    const d = c1 - c0;
+    $("revision").textContent = `Si hubieras firmado esta hipoteca variable con el euríbor de ${mesLargo(m0)} (${n2.format(antes)} %) y te la revisaran ahora (${n2.format(eu)} %), la cuota pasaría de ${eur(c0)} a ${eur(c1)}: ${eur(Math.abs(d))} ${d >= 0 ? "más" : "menos"} al mes.`;
+  } else $("revision").textContent = "";
+}
+
+function pintarComunidades() {
+  if (!D.ipc || !D.vivienda) return;
+  const t = D.vivienda.trimestre;
+  const mia = $("comunidad").value;
+  $("comunidades-texto").textContent = `Cuánto han subido en un año todos los precios (${mesLargo(D.ipc.mes)}) y el precio de compra de la vivienda (${{ 1: "primer", 2: "segundo", 3: "tercer", 4: "cuarto" }[t.at(-1)]} trimestre de ${t.slice(0, 4)}).`;
+  const filas = Object.keys(COMUNIDADES)
+    .map((c) => [c, D.ipc.comunidades[c], D.vivienda.comunidades[c]])
+    .sort((a, b) => (b[2] ?? 0) - (a[2] ?? 0));
+  const v = (x) => (x == null ? "Sin dato" : signo(x, pct));
+  $("tabla").innerHTML = `<table><thead><tr><th scope="col">Comunidad</th><th scope="col">Precios</th><th scope="col">Comprar vivienda</th></tr></thead><tbody>${filas
+    .map(([c, a, b]) => `<tr${c === mia ? ' class="tuya"' : ""}><td>${COMUNIDADES[c]}</td><td>${v(a)}</td><td>${v(b)}</td></tr>`)
+    .join("")}</tbody></table>`;
+}
+
+function pintarFuentes() {
+  const F = [
+    ["ipc", "Precios (IPC)", "INE", "https://www.ine.es/dyngs/INEbase/es/operacion.htm?c=Estadistica_C&cid=1254736176802&menu=ultiDatos&idp=1254735976607", D.ipc && mesLargo(D.ipc.mes)],
+    ["vivienda", "Precio de la vivienda (IPV)", "INE", "https://www.ine.es/dyngs/INEbase/es/operacion.htm?c=Estadistica_C&cid=1254736152838&menu=ultiDatos&idp=1254735976607", D.vivienda && `${D.vivienda.trimestre.replace("-T", ", trimestre ")}`],
+    ["euribor", "Euríbor a un año", "Banco de España", "https://www.bde.es/webbe/es/estadisticas/", D.euribor && mesLargo(D.euribor.mensual.at(-1)[0])],
+    ["luz", "Precio de la luz (PVPC)", "Red Eléctrica", "https://www.ree.es/es/datos/apidatos", D.luz && diaLargo(D.luz.dia)],
+    ["butano", "Bombona de butano", "BOE", D.butano ? `https://www.boe.es/buscar/doc.php?id=${D.butano.precios.at(-1).boe}` : "https://www.boe.es", D.butano && diaLargo(D.butano.precios.at(-1).publicado)],
+    ["carburantes", "Precio de las gasolineras", "Ministerio para la Transición Ecológica", "https://geoportalgasolineras.es/", D.carburantes && diaLargo(D.carburantes.dia)],
+  ];
+  $("lista-fuentes").innerHTML = F.map(([k, t, q, u, f]) => {
+    const e = D.estado?.[k];
+    return `<li><div>${t}, de <a href="${u}">${q}</a></div><span>${f ? `Dato: ${f}${e?.error ? ". La última consulta falló" : ""}` : "Sin datos por ahora"}</span></li>`;
+  }).join("");
+}
+
+function guardar() {
+  try {
+    if (!$("recordar").checked) return localStorage.removeItem(CLAVE);
+    const campos = Object.fromEntries([...document.querySelectorAll("input[id]:not([type=checkbox]),select[id]")].map((x) => [x.id, x.value]));
+    localStorage.setItem(CLAVE, JSON.stringify({ campos, radios: Object.fromEntries(["modo", "pagas", "anio"].map((n) => [n, radio(n)])), casa }));
+  } catch {}
+}
+
+function recuperar() {
+  try {
+    const s = JSON.parse(localStorage.getItem(CLAVE));
+    if (!s) return;
+    casa = s.casa ?? casa;
+    for (const [k, v] of Object.entries(s.campos)) if ($(k)) $(k).value = v;
+    for (const [n, v] of Object.entries(s.radios)) {
+      const x = document.querySelector(`input[name="${n}"][value="${v}"]`);
+      if (x) x.checked = true;
+    }
+    $("recordar").checked = true;
+    tocado = true;
+  } catch {}
+}
+
+function todo() {
+  calcularSueldo();
+  pintarReparto();
+  pintarInflacion();
+  pintarPrecios();
+  pintarEnergia();
+  pintarPoder();
+  pintarHipoteca();
+  pintarComunidades();
+  pintarFuentes();
+  $("ejemplo").hidden = tocado;
+}
+
+document.querySelector(`input[name="anio"][value="${anioHoy}"]`).checked = true;
+$("comunidad").innerHTML = Object.entries(COMUNIDADES).map(([k, t]) => `<option value="${k}"${t === "Madrid" ? " selected" : ""}>${t}</option>`).join("");
+$("lista-gastos").innerHTML = GASTOS.map(([k, t, v]) =>
+  k === "casa"
+    ? `<div class="gasto"><select id="casa" aria-label="Tu casa"><option value="alquiler">Alquiler</option><option value="hipoteca">Hipoteca</option><option value="pagada">Comunidad e IBI</option></select><span class="euro"><input id="g-casa" inputmode="decimal" value="${v}" aria-label="Gasto de la casa al mes"><i>€</i></span></div>`
+    : `<div class="gasto"><label for="g-${k}">${t}</label><span class="euro"><input id="g-${k}" inputmode="decimal" value="${v}"><i>€</i></span></div>`,
+).join("");
+const ultimoAnio = new Date().getFullYear() - 1;
+$("anio-antes").innerHTML = Array.from({ length: ultimoAnio - 2001 }, (_, i) => ultimoAnio - i).map((a) => `<option${a === 2021 ? " selected" : ""}>${a}</option>`).join("");
+recuperar();
+$("casa").value = casa;
+
+document.addEventListener("input", (e) => {
+  if (e.target.id === "casa") casa = e.target.value;
+  if (e.target.id?.startsWith("g-") || e.target.id === "casa") tocado = true;
+  if (e.target.id === "clase") $("interes").value = e.target.value === "variable" ? "0,6" : "3";
+  if (e.target.name === "modo" && N) $("cantidad").value = e.target.value === "neto" ? n0.format(N.paga) : n0.format(N.bruto);
+  todo();
+  guardar();
+});
+document.addEventListener("submit", (e) => e.preventDefault());
+$("fichas").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  ficha = b.dataset.k;
+  pintarPrecios();
+  $("fichas").querySelector(`[data-k="${ficha}"]`).focus({ preventScroll: true });
+});
+let espera;
+let ancho = innerWidth;
+addEventListener("resize", () => {
+  if (innerWidth === ancho) return;
+  ancho = innerWidth;
+  clearTimeout(espera);
+  espera = setTimeout(todo, 150);
+});
+
+todo();
+await Promise.all(
+  ["ipc", "vivienda", "euribor", "luz", "butano", "carburantes", "estado"].map(async (k) => {
+    try {
+      const r = await fetch(`datos/${k}.json`);
+      if (r.ok) D[k] = await r.json();
+    } catch {}
+  }),
+);
+todo();
+document.fonts?.ready.then(todo);

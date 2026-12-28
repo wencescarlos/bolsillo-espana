@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bolsillo España: tu sueldo, tus gastos y los precios reales</title>
+<meta name="description" content="Calcula tu sueldo neto y tu IRPF de 2026 y 2027, mira cuánto te queda tras la vivienda, la comida y la luz, y cuánto te cuesta la inflación. Datos oficiales de España que se actualizan solos.">
+<meta name="theme-color" content="#12313a">
+<meta property="og:title" content="Bolsillo España">
+<meta property="og:description" content="Tu sueldo neto, tus gastos y la inflación de verdad, con datos oficiales.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_ES">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="preload" href="fuentes/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/estilo.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<header class="cabeza">
+  <div class="ancho">
+    <p class="marca"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 7V4h10v3M8 12q0-5 8-5t8 5v14q0 3-3 3H11q-3 0-3-3z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><path d="M8 17h16" stroke="currentColor" stroke-width="2.6"/></svg>Bolsillo España</p>
+    <h1>¿Cuánto te queda de verdad?</h1>
+    <form id="sueldo" autocomplete="off">
+      <div class="linea">
+        <label class="grande" for="cantidad"><span id="rotulo">Sueldo bruto al año</span>
+          <span class="euro"><input id="cantidad" inputmode="decimal" value="26000" maxlength="10"><i>€</i></span></label>
+        <fieldset class="tira"><legend>Tu sueldo es</legend>
+          <label><input type="radio" name="modo" value="bruto" checked><span>Bruto al año</span></label>
+          <label><input type="radio" name="modo" value="neto"><span>Neto en cada paga</span></label>
+        </fieldset>
+        <fieldset class="tira"><legend>Pagas</legend>
+          <label><input type="radio" name="pagas" value="12"><span>12</span></label>
+          <label><input type="radio" name="pagas" value="14" checked><span>14</span></label>
+        </fieldset>
+        <fieldset class="tira"><legend>Reglas de</legend>
+          <label><input type="radio" name="anio" value="2026"><span>2026</span></label>
+          <label><input type="radio" name="anio" value="2027"><span>2027</span></label>
+        </fieldset>
+      </div>
+      <details class="perfil"><summary>Tu situación: <span id="situacion-texto"></span></summary>
+        <div class="campos">
+          <label>Comunidad<select id="comunidad"></select></label>
+          <label>Edad<input id="edad" type="number" min="16" max="99" value="35" inputmode="numeric"></label>
+          <label>Familia<select id="situacion"><option value="3">General</option><option value="2">Con cónyuge que gana menos de 1.500 € al año</option><option value="1">Familia monoparental con hijos a mi cargo</option></select></label>
+          <label>Hijos menores de 25 en casa<select id="hijos"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+          <label>De ellos, menores de 3 años<select id="menores"><option>0</option><option>1</option><option>2</option></select></label>
+          <label>Los hijos cuentan<select id="compartidos"><option value="si">A medias con el otro progenitor</option><option value="no">Enteros para mí</option></select></label>
+          <label>Discapacidad<select id="discapacidad"><option value="0">No</option><option value="33">Del 33 % al 64 %</option><option value="65">65 % o más</option></select></label>
+          <label>Contrato<select id="contrato"><option value="fijo">Indefinido</option><option value="temporal">Temporal de menos de un año</option></select></label>
+        </div>
+      </details>
+    </form>
+    <div class="resultado" aria-live="polite">
+      <p class="cifra"><b id="paga"></b><span id="paga-texto"></span></p>
+      <dl id="desglose"></dl>
+    </div>
+    <p class="aviso" id="foral" hidden></p>
+  </div>
+</header>
+<main>
+  <section class="ancho" id="reparto">
+    <h2>A dónde va cada euro</h2>
+    <p id="reparto-texto"></p>
+    <div class="barra" id="barra" role="img"></div>
+    <ul class="leyenda" id="leyenda"></ul>
+  </section>
+
+  <section class="ancho" id="gastos">
+    <h2 id="gastos-titulo">Tu inflación</h2>
+    <p id="gastos-texto"></p>
+    <div class="dos">
+      <div>
+        <h3>Tus gastos al mes</h3>
+        <p class="nota" id="ejemplo">Son un ejemplo: cámbialos por los tuyos.</p>
+        <div class="gastos" id="lista-gastos"></div>
+      </div>
+      <div>
+        <h3>Lo que pagas de más que hace un año</h3>
+        <div id="mas"></div>
+      </div>
+    </div>
+    <label class="recordar"><input type="checkbox" id="recordar"> Recordar mis datos en este dispositivo</label>
+  </section>
+
+  <section class="oscura" id="precios"><div class="ancho">
+    <h2 id="precios-titulo">Los precios, mes a mes</h2>
+    <p id="precios-texto"></p>
+    <div class="fichas" id="fichas" role="group" aria-label="Elige un precio"></div>
+    <figure><figcaption id="evolucion-titulo"></figcaption><svg id="evolucion" class="grafica" role="img"></svg></figure>
+    <div class="dos">
+      <div><h3>Lo que más sube</h3><ol class="lista" id="suben"></ol></div>
+      <div><h3>Lo que baja</h3><ol class="lista" id="bajan"></ol></div>
+    </div>
+  </div></section>
+
+  <section class="ancho" id="energia">
+    <h2>Luz, butano y gasolina hoy</h2>
+    <div class="dos">
+      <div><h3 id="luz-titulo"></h3><svg id="luz" class="grafica baja" role="img"></svg><p id="luz-texto"></p></div>
+      <div id="combustibles"></div>
+    </div>
+  </section>
+
+  <section class="ancho" id="poder">
+    <h2 id="poder-titulo">¿Ganas más o menos que antes?</h2>
+    <div class="frase"><label>En <select id="anio-antes" aria-label="Año"></select></label> <label>ganaba <span class="euro"><input id="sueldo-antes" inputmode="decimal" value="21000" aria-label="Sueldo bruto anual de entonces"><i>€</i></span></label> brutos al año</div>
+    <p class="fuerte" id="poder-texto"></p>
+    <svg id="poder-grafica" class="grafica" role="img"></svg>
+  </section>
+
+  <section class="ancho" id="hipoteca">
+    <h2 id="hipoteca-titulo">La hipoteca</h2>
+    <div class="dos">
+      <form class="campos" id="datos-hipoteca" autocomplete="off">
+        <label>Precio de la casa<span class="euro"><input id="precio" inputmode="decimal" value="190000"><i>€</i></span></label>
+        <label>Ahorros para la entrada<span class="euro"><input id="entrada" inputmode="decimal" value="57000"><i>€</i></span></label>
+        <label>Años<input id="plazo" type="number" min="5" max="40" value="30" inputmode="numeric"></label>
+        <label>Tipo<select id="clase"><option value="variable">Variable: euríbor más diferencial</option><option value="fija">Fija</option></select></label>
+        <label><span id="interes-rotulo"></span><span class="euro"><input id="interes" inputmode="decimal" value="0,6"><i>%</i></span></label>
+      </form>
+      <div>
+        <p class="fuerte" id="hipoteca-texto"></p>
+        <dl class="datos" id="hipoteca-datos"></dl>
+      </div>
+    </div>
+    <figure><figcaption>Euríbor a un año, media de cada mes</figcaption><svg id="euribor" class="grafica" role="img"></svg></figure>
+    <p id="revision"></p>
+  </section>
+
+  <section class="ancho" id="comunidades">
+    <h2>Por comunidades</h2>
+    <p id="comunidades-texto"></p>
+    <div class="tabla" id="tabla" tabindex="0" role="region" aria-label="Precios por comunidad"></div>
+  </section>
+
+  <section class="ancho" id="fuentes">
+    <h2>De dónde sale todo</h2>
+    <p>Un programa consulta las fuentes oficiales cada mañana y guarda lo nuevo. Si una falla, se mantiene el último dato bueno.</p>
+    <ul class="fuentes" id="lista-fuentes"></ul>
+    <p>La retención sigue el método que publica la <a href="https://sede.agenciatributaria.gob.es/Sede/ayuda/consultas-informaticas/retenciones-ayuda-tecnica/calculo-retenciones.html">Agencia Tributaria</a> para 2026 y 2027. Es la de un contrato con un solo pagador durante todo el año. La declaración de la renta puede cambiar el resultado, porque cada comunidad tiene su escala y sus deducciones.</p>
+    <p>Lo que escribes no sale de tu navegador. Esto es una orientación: no sustituye a tu nómina, a tu banco ni a un asesor.</p>
+  </section>
+</main>
+<footer><div class="ancho"><p>Bolsillo España, por <a href="https://github.com/wencescarlos">wencescarlos</a>. <a href="https://github.com/wencescarlos/bolsillo-espana">Ver el código</a></p></div></footer>
+<noscript><p class="ancho">Esta página necesita JavaScript para calcular.</p></noscript>
+</body>
+</html>
