@@ -158,6 +158,7 @@ async function porProvincia(tabla, condiciones, resumir, { nult = 1, minimo = 50
   const salida = {};
   let nacional = null;
   let cuando = "";
+  const sinCodigo = [];
   for (const s of datos) {
     const p = partes(s.Nombre);
     if (!condiciones.every((c) => p.includes(c))) continue;
@@ -171,9 +172,10 @@ async function porProvincia(tabla, condiciones, resumir, { nult = 1, minimo = 50
     } else {
       const c = p.map(codigo).find(Boolean);
       if (c) salida[c] = v;
+      else sinCodigo.push(s.Nombre);
     }
   }
-  exigir(Object.keys(salida).length >= minimo, `Tabla ${Array.isArray(tabla) ? condiciones[0] : tabla}: solo ${Object.keys(salida).length} provincias`);
+  exigir(Object.keys(salida).length >= minimo, `Tabla ${Array.isArray(tabla) ? condiciones[0] : tabla}: solo ${Object.keys(salida).length} provincias. Sin reconocer: ${sinCodigo.slice(0, 14).join(" | ")}`);
   return { cuando, nacional, valores: salida };
 }
 
@@ -285,7 +287,7 @@ async function europa() {
     const d = await pedir(`${base}${consulta}&geo=ES&geo=EU27_2020&lastTimePeriod=${n}&format=JSON`);
     const tiempos = Object.keys(d.dimension.time.category.index);
     const lugares = d.dimension.geo.category.index;
-    exigir(d.size.slice(0, -2).every((x, i) => x === 1 || d.id[i] === "geo"), `Eurostat ${clave}: la consulta devuelve varias series`);
+    exigir(d.size.slice(0, -2).every((x, i) => x === 1 || d.id[i] === "geo"), `Eurostat ${clave}: varias series en ${d.id.filter((x, i) => d.size[i] > 1).join(", ")}: ${JSON.stringify(d.dimension.direct?.category.label ?? "")}`);
     const serie = (g) => tiempos.map((t, i) => [t, d.value[lugares[g] * tiempos.length + i]]).filter(([, v]) => v != null);
     salida[clave] = { es: serie("ES"), ue: serie("EU27_2020") };
     exigir(salida[clave].es.length, `Eurostat ${clave}: sin datos de España`);
