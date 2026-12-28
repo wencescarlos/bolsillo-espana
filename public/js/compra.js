@@ -65,12 +65,16 @@ export function gastosCompra({ precio, comunidad, nueva = false, tipo = null, pr
 export function crearCompra({ $, numero, hipoteca, comunidad, comunidades }) {
   let mia = false;
   let tipoMio = false;
+  const general = () => {
+    tipoMio = false;
+    $("gc-tipo").blur();
+  };
   $("gc-comunidad").innerHTML = Object.entries(comunidades).map(([k, t]) => `<option value="${k}">${t}</option>`).join("");
   $("gc-comunidad").addEventListener("input", () => {
     mia = true;
-    tipoMio = false;
+    general();
   });
-  $("gc-clase").addEventListener("input", () => (tipoMio = false));
+  $("gc-clase").addEventListener("input", general);
   $("gc-tipo").addEventListener("input", (e) => (tipoMio = e.target.value.trim() !== ""));
 
   function datos() {

@@ -15,6 +15,7 @@ Es una web estática, sin compilación. Lo que escribe cada persona no sale de s
 | `public/js/tramos.js` | Gráficas de los tramos, rebajas del IRPF y tramos del ahorro |
 | `public/js/despido.js` | Indemnización por despido y finiquito |
 | `public/js/flujo.js` | Flujo del sueldo, calendario de impuestos y carrera de precios |
+| `public/js/vigia.js` | Recarga la página si se ha cargado a medias |
 | `public/js/animar.js` | Animaciones |
 | `public/js/informe.js`, `public/js/pdf.js` | Informe en PDF, creado en el navegador. Usa `public/fuentes/informe*` |
 | `public/js/gastos.js` | Gasto medio de un hogar como el tuyo |

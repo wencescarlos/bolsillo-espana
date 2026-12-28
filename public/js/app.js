@@ -589,6 +589,7 @@ addEventListener("resize", () => {
 });
 
 todo();
+document.documentElement.dataset.listo = "si";
 await Promise.all(
   ["ipc", "vivienda", "euribor", "luz", "butano", "carburantes", "provincias", "pais", "europa", "gasto", "hogares", "salarios", "vida", "alquiler", "futuro", "estado"].map(async (k) => {
     try {
