@@ -37,12 +37,13 @@
     <form id="sueldo" autocomplete="off">
       <div class="linea">
         <label class="grande" for="cantidad"><span id="rotulo">Sueldo bruto al año</span>
-          <span class="euro"><input id="cantidad" inputmode="decimal" value="26000" maxlength="10"><i>€</i></span></label>
+          <span class="euro"><input id="cantidad" inputmode="decimal" value="26.000" maxlength="12" aria-describedby="duda"><i>€</i></span></label>
         <fieldset class="tira"><legend>Tu sueldo es</legend>
           <label><input type="radio" name="modo" value="bruto" checked><span>Bruto al año</span></label>
           <label><input type="radio" name="modo" value="neto"><span>Neto al mes</span></label>
         </fieldset>
       </div>
+      <p class="aviso" id="duda" aria-live="polite"></p>
     </form>
     <div class="tuyo" id="tuyo"><p><b id="tuyo-texto"></b> <span id="situacion-texto"></span></p><a class="accion clara" id="tuyo-boton" href="#paso-sueldo">Poner mis datos</a></div>
     <p class="oculto" id="paga-aviso" aria-live="polite"></p>
@@ -85,7 +86,7 @@
       <div class="avance" id="m-avance" aria-hidden="true"><i></i></div>
       <div class="paso" data-paso="sueldo">
         <h2>¿Cuánto cobras?</h2>
-        <label class="grande" for="m-cantidad"><span>Escribe lo que sepas y marca qué es</span><span class="euro"><input id="m-cantidad" inputmode="decimal" maxlength="10"><i>€</i></span></label>
+        <label class="grande" for="m-cantidad"><span>Escribe lo que sepas y marca qué es</span><span class="euro"><input id="m-cantidad" inputmode="decimal" maxlength="12" aria-describedby="m-duda"><i>€</i></span></label>
         <fieldset><legend>Es lo que cobras</legend><div class="opciones dobles"><label><input type="radio" name="m-cada" value="mes" checked><span>Al mes</span></label><label><input type="radio" name="m-cada" value="anio"><span>Al año</span></label></div></fieldset>
         <fieldset><legend>Y es</legend><div class="opciones"><label><input type="radio" name="m-tipo" value="neto" checked><span>Neto, lo que llega al banco</span></label><label><input type="radio" name="m-tipo" value="bruto"><span>Bruto, antes de descuentos</span></label></div></fieldset>
         <fieldset><legend>¿Cuántas pagas tienes?</legend><div class="opciones"><label><input type="radio" name="pagas" value="12"><span>12, con las extras repartidas</span></label><label><input type="radio" name="pagas" value="14" checked><span>14, con dos extras</span></label></div></fieldset>
@@ -761,7 +762,7 @@
 
   <section class="ancho" id="poder">
     <h2 id="poder-titulo">¿Ganas más o menos que antes?</h2>
-    <div class="frase"><label>En <select id="anio-antes" aria-label="Año"></select></label> <label>ganaba <span class="euro"><input id="sueldo-antes" inputmode="decimal" value="21000" aria-label="Sueldo bruto anual de entonces"><i>€</i></span></label> brutos al año</div>
+    <div class="frase"><label>En <select id="anio-antes" aria-label="Año"></select></label> <label>ganaba <span class="euro"><input id="sueldo-antes" inputmode="decimal" value="21.000" aria-label="Sueldo bruto anual de entonces"><i>€</i></span></label> brutos al año</div>
     <p class="fuerte" id="poder-texto"></p>
     <svg id="poder-grafica" class="grafica" role="img"></svg>
   </section>
@@ -784,7 +785,7 @@
     <h2 id="hipoteca-titulo">La hipoteca</h2>
     <div class="dos">
       <form class="campos" id="datos-hipoteca" autocomplete="off">
-        <label>Precio de la casa<span class="euro"><input id="precio" inputmode="decimal" value="190000"><i>€</i></span></label>
+        <label>Precio de la casa<span class="euro"><input id="precio" inputmode="decimal" value="190.000"><i>€</i></span></label>
         <label>Ahorros para la entrada<span class="euro"><input id="aporte" inputmode="decimal" value="57.000"><i>€</i></span></label>
         <label>Años<input id="plazo" type="number" min="5" max="40" value="30" inputmode="numeric"></label>
         <label>Tipo<select id="clase"><option value="variable">Variable: euríbor más diferencial</option><option value="fija">Fija</option></select></label>

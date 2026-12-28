@@ -378,3 +378,13 @@ test("el bruto se deduce de lo que llega en todo el año", async () => {
     assert.ok(Math.abs(nomina(brutoDesdeNeto(neto, p), p).neto - neto) < 1);
   }
 });
+
+test("los puntos se ponen solos y no cambian la cifra", async () => {
+  const { conPuntos, duda } = await import("../public/js/cifras.js");
+  const casos = [["90000", "90.000"], ["90.0000", "900.000"], ["2.00", "200"], ["1.444,61", "1.444,61"], ["1444,", "1.444,"], ["0500", "500"], ["0", "0"], [",5", "0,5"], ["", ""], ["1234567", "1.234.567"]];
+  for (const [a, b] of casos) assert.equal(conPuntos(a), b);
+  assert.equal(conPuntos("4.", "."), "4,");
+  assert.equal(conPuntos("1.444.", "."), "1.444,");
+  assert.ok(duda(900000, false) && duda(90000, true) && duda(1700, false));
+  assert.ok(!duda(90000, false) && !duda(26000, false) && !duda(1700, true) && !duda(0, false));
+});

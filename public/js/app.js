@@ -1,3 +1,4 @@
+import { duda, vigilarCifras } from "./cifras.js";
 import { crearDatos } from "./datos.js";
 import { crearVistas } from "./vistas.js";
 import { REGLAS, nomina, recibo, brutoDesdePaga } from "./fiscal.js";
@@ -87,6 +88,8 @@ const NOMBRES = {
   "Legumbres verdes, frescas o refrigeradas": "Judías verdes y guisantes",
 };
 
+vigilarCifras();
+
 const D = {};
 const CLAVE = "bolsillo";
 const anioHoy = Math.max(2026, Math.min(2027, new Date().getFullYear()));
@@ -127,6 +130,8 @@ function calcularSueldo() {
   $("rotulo").textContent = neto ? "Lo que te llega en un mes normal" : "Sueldo bruto al año";
   contar($("paga"), neto ? bruto : N.paga, neto ? eur : eur2);
   $("paga-texto").textContent = neto ? `brutos al año, unos ${eur(recibo(bruto, p).salario)} al mes en ${p.pagas} pagas` : p.pagas > 12 ? `netos al mes, y ${eur2(N.extra)} en cada una de las dos pagas extra` : "netos al mes";
+  $("paga").style.setProperty("--n", (neto ? eur(bruto) : eur2(N.paga)).length);
+  $("duda").textContent = duda(c, neto);
   $("paga-aviso").textContent = `${neto ? eur(bruto) : eur2(N.paga)} ${$("paga-texto").textContent}`;
   const datos = [
     ["Neto al año", eur(N.neto)],
@@ -541,6 +546,7 @@ $("lista-gastos").innerHTML = GASTOS.map(([k, t, v]) =>
 const ultimoAnio = new Date().getFullYear() - 1;
 $("anio-antes").innerHTML = Array.from({ length: ultimoAnio - 2001 }, (_, i) => ultimoAnio - i).map((a) => `<option${a === 2021 ? " selected" : ""}>${a}</option>`).join("");
 const guardado = recuperar();
+if (guardado) $("cantidad").value = n2.format(numero($("cantidad").value)).replace(/,00$/, "");
 const ahora = new Date();
 $("fecha").value = `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, "0")}-${String(ahora.getDate()).padStart(2, "0")}`;
 if (!$("entrada").value) $("entrada").value = `${ahora.getFullYear() - 3}-03-01`;

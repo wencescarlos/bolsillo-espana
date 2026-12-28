@@ -1,4 +1,5 @@
 import { nomina } from "./fiscal.js";
+import { duda } from "./cifras.js";
 import { pon } from "./animar.js";
 
 const PASOS = ["sueldo", "lugar", "familia", "casa", "trabajo", "recordar"];
@@ -62,7 +63,7 @@ export function crearDatos({ $, numero, sueldo, perfil, comunidades, formato, ir
     const directo = neto && mes;
     document.querySelector(`input[name="modo"][value="${directo ? "neto" : "bruto"}"]`).checked = true;
     const total = directo ? v : neto ? brutoDesdeNeto(v, p) : mes ? v * p.pagas : v;
-    $("cantidad").value = String(Math.round(total * 100) / 100).replace(".", ",");
+    $("cantidad").value = n2.format(total).replace(/,00$/, "");
     avisa($("cantidad"));
   }
   $("m-cantidad").addEventListener("input", (e) => {
@@ -87,7 +88,7 @@ export function crearDatos({ $, numero, sueldo, perfil, comunidades, formato, ir
     const N = sueldo();
     const v = numero($("m-cantidad").value);
     const mes = marcado("m-cada") === "mes";
-    $("m-duda").textContent = v <= 0 ? "" : !mes && v < 4000 ? "Parece poco para todo un año. ¿Es lo que cobras al mes?" : mes && v > 12000 ? "Parece mucho para un mes. ¿Es lo que cobras al año?" : "";
+    $("m-duda").textContent = duda(v, mes);
     $("m-equivale").textContent = v > 0 ? `Son ${eur(N.bruto)} brutos al año. Te llegan unos ${eur(N.paga)} al mes${N.perfil.pagas > 12 ? " y dos pagas extra" : ""}.` : "";
   }
 
