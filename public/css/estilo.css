@@ -157,6 +157,15 @@ section,form{scroll-margin-top:50px}
 .indicadores small{font-size:14px;color:var(--gris)}
 .indicadores button[aria-pressed=true] small{color:#c3d3d6}
 .junto{margin-top:18px}
+.gasto.mio input{border-color:var(--butano-texto)}
+input:disabled{background:#e1e9e7;color:var(--gris)}
+.campos .mando{margin-top:0}
+.regla{display:grid;grid-template-columns:1fr auto;gap:4px 14px;padding:12px 0;border-bottom:1px solid var(--linea)}
+.regla b{font-weight:680}
+.regla span{grid-column:1/-1;position:relative;height:14px;border-radius:5px;background:#e1e9e7}
+.regla span i{display:block;height:100%;border-radius:5px}
+.regla em{position:absolute;top:-4px;bottom:-4px;width:3px;background:var(--tinta);border-radius:2px}
+.regla small{grid-column:1/-1;font-size:15px;color:var(--gris)}
 .campos.junto .gasto{align-self:end}
 .gasto[hidden]{display:none}
 .accion{font:650 17px Archivo,system-ui,sans-serif;background:var(--petroleo);color:#fff;border:0;border-radius:9px;min-height:50px;padding:0 20px;margin-top:20px;cursor:pointer}

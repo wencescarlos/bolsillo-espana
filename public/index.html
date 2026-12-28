@@ -69,13 +69,58 @@
     <p class="aviso" id="foral" hidden></p>
   </div>
 </header>
-<nav class="indice" aria-label="Secciones"><div class="ancho"><a href="#sueldo">Tu sueldo</a><a href="#nomina">Nómina</a><a href="#extras">Pagas extra</a><a href="#irpf">IRPF</a><a href="#estado">Impuestos</a><a href="#territorio">Mapa</a><a href="#pais">España</a><a href="#gastos">Tu inflación</a><a href="#precios">Precios</a><a href="#energia">Energía</a><a href="#hipoteca">Hipoteca</a></div></nav>
+<nav class="indice" aria-label="Secciones"><div class="ancho"><a href="#sueldo">Tu sueldo</a><a href="#ahorro">Ahorro</a><a href="#nomina">Nómina</a><a href="#extras">Pagas extra</a><a href="#irpf">IRPF</a><a href="#estado">Impuestos</a><a href="#territorio">Mapa</a><a href="#pais">España</a><a href="#gastos">Tu inflación</a><a href="#precios">Precios</a><a href="#energia">Energía</a><a href="#hipoteca">Hipoteca</a></div></nav>
 <main>
   <section class="ancho" id="reparto">
     <h2>A dónde va cada euro</h2>
     <p id="reparto-texto"></p>
     <div class="barra" id="barra" role="img"></div>
     <ul class="leyenda" id="leyenda"></ul>
+  </section>
+
+  <section class="ancho" id="ahorro">
+    <h2 id="ahorro-titulo">Cuánto puedes ahorrar</h2>
+    <p id="ahorro-texto"></p>
+    <div class="dos">
+      <div>
+        <h3>Los gastos de tu casa al mes</h3>
+        <div class="campos junto">
+          <label>En casa sois<select id="personas"><option value="1">1 persona</option><option value="2">2 personas</option><option value="3">3 personas</option><option value="4">4 personas</option><option value="5">5 o más</option></select></label>
+          <label>Otros ingresos netos en casa al mes<span class="euro"><input id="otros" inputmode="decimal" value="0" maxlength="9"><i>€</i></span></label>
+          <label>Coche<select id="auto"><option value="gasolina">Gasolina</option><option value="gasoleo">Diésel</option><option value="no">No tengo</option></select></label>
+          <label>Calefacción y agua caliente<select id="calor"><option value="gas">Gas natural</option><option value="butano">Butano</option><option value="luz">Electricidad</option></select></label>
+        </div>
+        <p class="nota" id="ejemplo">Son un ejemplo: cámbialos por los tuyos.</p>
+        <div class="gastos" id="lista-gastos"></div>
+        <button type="button" class="accion" id="restaurar" hidden>Volver a los gastos medios</button>
+        <label class="recordar"><input type="checkbox" id="recordar"> Recordar mis datos en este dispositivo</label>
+        <p class="nota">El alquiler medio es el de los contratos ya firmados: uno nuevo suele costar más. No se cuenta la compra de un coche, el tabaco ni el servicio doméstico.</p>
+      </div>
+      <div>
+        <h3>La regla 50/30/20</h3>
+        <p>Es una guía: la mitad para lo necesario, un 30&nbsp;% para lo que te gusta y un 20&nbsp;% para ahorrar. La raya marca la referencia.</p>
+        <div id="reglas"></div>
+        <h3 class="aparte" id="colchon-titulo"></h3>
+        <p>El Banco de España y la CNMV aconsejan tener guardados de tres a seis meses de gastos.</p>
+        <div class="campos junto">
+          <label>Ya tienes ahorrados<span class="euro"><input id="ahorrado" inputmode="decimal" value="3.000" maxlength="11"><i>€</i></span></label>
+          <label>Tu meta, si tienes una<span class="euro"><input id="meta" inputmode="decimal" value="10.000" maxlength="11"><i>€</i></span></label>
+        </div>
+        <div id="metas"></div>
+        <h3 class="aparte" id="recorte-titulo"></h3>
+        <p id="recorte-texto"></p>
+        <div id="recortes"></div>
+      </div>
+    </div>
+    <h3 class="aparte" id="futuro-titulo"></h3>
+    <p id="futuro-texto"></p>
+    <div class="campos junto">
+      <label class="mando" for="anios-ahorro"><span>Tiempo: <b id="anios-valor"></b></span><input id="anios-ahorro" type="range" min="1" max="40" value="10"></label>
+      <label>Interés anual, en %<input id="interes-ahorro" inputmode="decimal" value="2" maxlength="5"></label>
+      <label>Inflación anual, en %<input id="inflacion-ahorro" inputmode="decimal" value="2" maxlength="5"></label>
+    </div>
+    <svg id="futuro" class="grafica" role="img"></svg>
+    <ul class="leyenda corta"><li><i style="background:#17765a"></i>Lo que pones</li><li><i style="background:#f47b20"></i>Intereses</li><li><i style="background:#13262d"></i>Lo que valdría hoy</li></ul>
   </section>
 
   <section class="ancho" id="nomina">
@@ -259,18 +304,9 @@
   <section class="ancho" id="gastos">
     <h2 id="gastos-titulo">Tu inflación</h2>
     <p id="gastos-texto"></p>
-    <div class="dos">
-      <div>
-        <h3>Tus gastos al mes</h3>
-        <p class="nota" id="ejemplo">Son un ejemplo: cámbialos por los tuyos.</p>
-        <div class="gastos" id="lista-gastos"></div>
-      </div>
-      <div>
-        <h3>Lo que pagas de más que hace un año</h3>
-        <div id="mas"></div>
-      </div>
-    </div>
-    <label class="recordar"><input type="checkbox" id="recordar"> Recordar mis datos en este dispositivo</label>
+    <h3 class="aparte">Lo que pagas de más que hace un año</h3>
+    <div class="columnas" id="mas"></div>
+    <p class="nota">Usa los gastos que has puesto en <a href="#ahorro">Ahorro</a>.</p>
   </section>
 
   <section class="oscura" id="precios"><div class="ancho">

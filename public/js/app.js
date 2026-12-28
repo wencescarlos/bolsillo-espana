@@ -2,9 +2,11 @@ import { REGLAS, nomina, recibo, brutoDesdePaga } from "./fiscal.js";
 import { declaracion, esCiudad } from "./renta.js";
 import { crearNomina } from "./nomina.js";
 import { crearPagas } from "./pagas.js";
+import { GASTOS, GRUPOS, orientativos } from "./gastos.js";
+import { crearAhorro } from "./ahorro.js";
 import { resumen, capitalMaximo, cuota, pendiente } from "./hipoteca.js";
 import { lineas, horas } from "./graficas.js";
-import { crearTerritorio } from "./territorio.js";
+import { COMUNIDAD, crearTerritorio } from "./territorio.js";
 import { crearPais } from "./pais.js";
 
 const $ = (id) => document.getElementById(id);
@@ -41,29 +43,6 @@ const AVISOS = {
   "Ceuta": "Incluye la rebaja del 60 % en la retención, que se aplica si vives y trabajas en Ceuta.",
   "Melilla": "Incluye la rebaja del 60 % en la retención, que se aplica si vives y trabajas en Melilla.",
 };
-const GASTOS = [
-  ["casa", "Alquiler", 700, "alquiler", "#2f6f9f"],
-  ["comida", "Comida", 380, "alimentos", "#17765a"],
-  ["luz", "Luz", 60, "luz", "#e0a93b"],
-  ["gas", "Gas natural", 0, "gas", "#e0a93b"],
-  ["butano", "Butano", 20, "butano", "#e0a93b"],
-  ["agua", "Agua", 20, "agua", "#e0a93b"],
-  ["gasolina", "Gasolina", 90, "gasolina", "#8c5a8a"],
-  ["gasoleo", "Gasóleo del coche", 0, "gasoleo", "#8c5a8a"],
-  ["telefono", "Móvil e internet", 45, "comunicaciones", "#6b8790"],
-  ["seguros", "Seguros", 50, "seguros", "#6b8790"],
-  ["bares", "Bares y restaurantes", 90, "restaurantes", "#c45a5a"],
-  ["ropa", "Ropa y calzado", 40, "ropa", "#c45a5a"],
-  ["ocio", "Ocio y cultura", 50, "ocio", "#c45a5a"],
-];
-const GRUPOS = [
-  ["Casa", ["casa"], "#2f6f9f", "#fff"],
-  ["Comida", ["comida"], "#17765a", "#fff"],
-  ["Luz, gas y agua", ["luz", "gas", "butano", "agua"], "#e0a93b", "#13262d"],
-  ["Coche", ["gasolina", "gasoleo"], "#8c5a8a", "#fff"],
-  ["Teléfono y seguros", ["telefono", "seguros"], "#6b8790", "#fff"],
-  ["Ocio y ropa", ["bares", "ropa", "ocio"], "#b84f4f", "#fff"],
-];
 const FICHAS = [
   ["general", "Todo"], ["alimentos", "Comida"], ["alquiler", "Alquiler"], ["luz", "Luz"], ["butano", "Butano"], ["gas", "Gas natural"], ["gasolina", "Gasolina"], ["gasoleo", "Gasóleo"],
   ["restaurantes", "Restaurantes"], ["pan", "Pan"], ["carne", "Carne"], ["pescado", "Pescado"], ["leche", "Leche"], ["huevos", "Huevos"], ["aceite", "Aceite"], ["cafe", "Café"], ["seguros", "Seguros"], ["agua", "Agua"],
@@ -86,7 +65,8 @@ const CLAVE = "bolsillo";
 const anioHoy = Math.max(2026, Math.min(2027, new Date().getFullYear()));
 let ficha = "general";
 let casa = "alquiler";
-let tocado = false;
+let mios = new Set();
+let medias = null;
 let cargado = false;
 let proporcion = 1;
 
@@ -136,13 +116,34 @@ function calcularSueldo() {
   $("foral").textContent = avisos.join(" ");
 }
 
+const otros = () => Math.max(0, Math.min(1e6, numero($("otros").value)));
+
+function ajustarGastos() {
+  const r = orientativos(D, { personas: +$("personas").value, ingresos: N.mes + otros(), comunidad: $("comunidad").value, casa, auto: $("auto").value, calor: $("calor").value });
+  if (!r) return;
+  medias = r;
+  for (const [k] of GASTOS) {
+    const apagado = (k === "gas" && $("calor").value !== "gas") || (k === "butano" && $("calor").value !== "butano") || (k === "gasolina" && $("auto").value !== "gasolina") || (k === "gasoleo" && $("auto").value !== "gasoleo") || (k === "coche" && $("auto").value === "no") || (k === "casa" && casa === "familia");
+    const campo = $(`g-${k}`);
+    if (k === "casa") campo.disabled = apagado;
+    else campo.closest(".gasto").hidden = apagado;
+    if (apagado) mios.delete(k);
+    if (apagado || (!mios.has(k) && document.activeElement !== campo)) campo.value = n0.format(r[k]);
+    campo.closest(".gasto").classList.toggle("mio", mios.has(k));
+  }
+  $("ejemplo").textContent = mios.size
+    ? `Los que has escrito tú se quedan como están. El resto es lo que gasta de media un hogar como el tuyo, según el INE.`
+    : `Es lo que gasta de media un hogar como el tuyo, según la encuesta del INE de ${D.hogares.anio} actualizada con la inflación. Cambia los que no encajen.`;
+  $("restaurar").hidden = !mios.size;
+}
+
 const gastos = () => Object.fromEntries(GASTOS.map(([k]) => [k, Math.max(0, numero($(`g-${k}`).value))]));
 
 function pintarReparto() {
   const g = gastos();
   const total = Object.values(g).reduce((a, b) => a + b, 0);
   const mes = N.bruto / 12;
-  const queda = N.mes - total;
+  const queda = N.mes + otros() - total;
   const trozos = [
     ["Seguridad Social", N.ss / 12, "#13262d", "#fff"],
     ["IRPF", N.irpf / 12, "#4a636b", "#fff"],
@@ -156,8 +157,8 @@ function pintarReparto() {
   $("reparto-texto").textContent = !N.bruto
     ? "Escribe tu sueldo arriba para ver el reparto."
     : queda >= 0
-      ? `De los ${eur(mes)} brutos que ganas al mes, repartiendo el año entre 12, te quedan ${eur(queda)} después de impuestos y gastos.`
-      : `Con estos gastos te faltan ${eur(-queda)} cada mes. Ganas ${eur(N.mes)} netos, repartiendo el año entre 12, y gastas ${eur(total)}.`;
+      ? `De los ${eur(mes)} brutos que ganas al mes, repartiendo el año entre 12${otros() ? `, y ${eur(otros())} netos más que entran en casa` : ""}, te quedan ${eur(queda)} después de impuestos y gastos.`
+      : `Con estos gastos te faltan ${eur(-queda)} cada mes. Entran ${eur(N.mes + otros())} netos, repartiendo el año entre 12, y gastas ${eur(total)}.`;
 }
 
 function pintarInflacion() {
@@ -166,7 +167,7 @@ function pintarInflacion() {
   const filas = GASTOS.map(([k, t, , serie]) => {
     const sinSubida = k === "casa" && casa !== "alquiler";
     const v = sinSubida ? 0 : D.ipc.partidas[serie].anual.at(-1)[1];
-    return { t: k === "casa" ? { alquiler: "Alquiler", hipoteca: "Hipoteca", pagada: "Casa pagada" }[casa] : t, gasto: g[k], v, mas: g[k] - g[k] / (1 + v / 100) };
+    return { t: k === "casa" ? { alquiler: "Alquiler", hipoteca: "Hipoteca", pagada: "Comunidad", familia: "Casa" }[casa] : t, gasto: g[k], v, mas: g[k] - g[k] / (1 + v / 100) };
   }).filter((f) => f.gasto > 0);
   const total = filas.reduce((a, f) => a + f.gasto, 0);
   const mas = filas.reduce((a, f) => a + f.mas, 0);
@@ -311,6 +312,7 @@ function pintarFuentes() {
     ["provincias", "Paro, PIB, población, sueldos, hipotecas y turismo", "INE", "https://www.ine.es/dyngs/INEbase/listaoperaciones.htm", D.provincias && `paro, ${D.provincias.paro.cuando.replace(" T", ", trimestre ")}`],
     ["provincias", "Precio de la vivienda y del alquiler por provincia", "Ministerio de Vivienda y Agenda Urbana", "https://www.mivau.gob.es/vivienda", D.provincias && `${D.provincias.vivienda.cuando.replace("-T", ", trimestre ")} y alquiler de ${D.provincias.alquiler.cuando}`],
     ["europa", "Comparación con la Unión Europea", "Eurostat", "https://ec.europa.eu/eurostat/data/database", D.europa && mesLargo(D.europa.precios.es.at(-1)[0])],
+    ["hogares", "Gasto de los hogares", "INE", "https://www.ine.es/dyngs/Prensa/EPF2025.htm", D.hogares && `año ${D.hogares.anio}`],
     ["gasto", "Gasto público por funciones", "Eurostat", "https://ec.europa.eu/eurostat/databrowser/view/gov_10a_exp/default/table", D.gasto && `año ${D.gasto.anio}`],
     ["euribor", "Euríbor a un año", "Banco de España", "https://www.bde.es/webbe/es/estadisticas/", D.euribor && mesLargo(D.euribor.mensual.at(-1)[0])],
     ["luz", "Precio de la luz (PVPC)", "Red Eléctrica", "https://www.ree.es/es/datos/apidatos", D.luz && diaLargo(D.luz.dia)],
@@ -351,11 +353,27 @@ const pintarPagas = crearPagas({
   },
 });
 
+const pintarAhorro = crearAhorro({
+  $,
+  D,
+  numero,
+  sueldo: () => N,
+  gastos,
+  medias: () => medias,
+  otros,
+  entrada: () => {
+    const P = D.provincias?.vivienda.valores;
+    const l = (COMUNIDAD[$("comunidad").value] ?? "").split(" ").map((c) => [P?.[c], D.provincias?.poblacion.valores[c]]).filter((x) => x[0]);
+    const gente = l.reduce((a, x) => a + x[1], 0);
+    return gente ? (l.reduce((a, x) => a + x[0] * x[1], 0) / gente) * 80 * 0.3 : 0;
+  },
+});
+
 function guardar() {
   try {
     if (!$("recordar").checked) return localStorage.removeItem(CLAVE);
     const campos = Object.fromEntries([...document.querySelectorAll("input[id]:not([type=checkbox]),select[id]")].map((x) => [x.id, x.value]));
-    localStorage.setItem(CLAVE, JSON.stringify({ campos, radios: Object.fromEntries(["modo", "pagas", "anio"].map((n) => [n, radio(n)])), casa, proporcion }));
+    localStorage.setItem(CLAVE, JSON.stringify({ campos, radios: Object.fromEntries(["modo", "pagas", "anio"].map((n) => [n, radio(n)])), casa, proporcion, mios: [...mios] }));
   } catch {}
 }
 
@@ -370,14 +388,16 @@ function recuperar() {
       const x = document.querySelector(`input[name="${n}"][value="${v}"]`);
       if (x) x.checked = true;
     }
+    mios = new Set(s.mios ?? GASTOS.map(([k]) => k).filter((k) => `g-${k}` in s.campos));
     $("recordar").checked = true;
-    tocado = true;
   } catch {}
 }
 
 function todo() {
   calcularSueldo();
+  ajustarGastos();
   pintarReparto();
+  pintarAhorro();
   pintarNomina();
   pintarPagas();
   pintarInflacion();
@@ -388,14 +408,13 @@ function todo() {
   pintarTerritorio();
   pintarPais();
   pintarFuentes();
-  $("ejemplo").hidden = tocado;
 }
 
 document.querySelector(`input[name="anio"][value="${anioHoy}"]`).checked = true;
 $("comunidad").innerHTML = Object.entries(COMUNIDADES).map(([k, t]) => `<option value="${k}"${t === "Madrid" ? " selected" : ""}>${t}</option>`).join("");
 $("lista-gastos").innerHTML = GASTOS.map(([k, t, v]) =>
   k === "casa"
-    ? `<div class="gasto"><select id="casa" aria-label="Tu casa"><option value="alquiler">Alquiler</option><option value="hipoteca">Hipoteca</option><option value="pagada">Comunidad e IBI</option></select><span class="euro"><input id="g-casa" inputmode="decimal" value="${v}" aria-label="Gasto de la casa al mes"><i>€</i></span></div>`
+    ? `<div class="gasto"><select id="casa" aria-label="Tu casa"><option value="alquiler">Alquiler</option><option value="hipoteca">Hipoteca</option><option value="pagada">Casa pagada: comunidad</option><option value="familia">Vivo sin pagar casa</option></select><span class="euro"><input id="g-casa" inputmode="decimal" value="${v}" aria-label="Gasto de la casa al mes"><i>€</i></span></div>`
     : `<div class="gasto"><label for="g-${k}">${t}</label><span class="euro"><input id="g-${k}" inputmode="decimal" value="${v}"><i>€</i></span></div>`,
 ).join("");
 const ultimoAnio = new Date().getFullYear() - 1;
@@ -407,8 +426,11 @@ if (!$("entrada").value) $("entrada").value = `${ahora.getFullYear() - 3}-03-01`
 $("casa").value = casa;
 
 document.addEventListener("input", (e) => {
-  if (e.target.id === "casa") casa = e.target.value;
-  if (e.target.id?.startsWith("g-") || e.target.id === "casa") tocado = true;
+  if (e.target.id === "casa") {
+    casa = e.target.value;
+    mios.delete("casa");
+  }
+  if (e.target.id?.startsWith("g-")) mios.add(e.target.id.slice(2));
   if (e.target.id === "clase") $("interes").value = e.target.value === "variable" ? "0,6" : "3";
   if (e.target.name === "pagas") proporcion = 1;
   if (e.target.closest?.("#extras")) $("usar-texto").textContent = "";
@@ -417,6 +439,11 @@ document.addEventListener("input", (e) => {
   guardar();
 });
 document.addEventListener("submit", (e) => e.preventDefault());
+$("restaurar").addEventListener("click", () => {
+  mios.clear();
+  todo();
+  guardar();
+});
 $("fichas").addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
@@ -435,7 +462,7 @@ addEventListener("resize", () => {
 
 todo();
 await Promise.all(
-  ["ipc", "vivienda", "euribor", "luz", "butano", "carburantes", "provincias", "pais", "europa", "gasto", "estado"].map(async (k) => {
+  ["ipc", "vivienda", "euribor", "luz", "butano", "carburantes", "provincias", "pais", "europa", "gasto", "hogares", "estado"].map(async (k) => {
     try {
       const r = await fetch(`datos/${k}.json`);
       if (r.ok) D[k] = await r.json();

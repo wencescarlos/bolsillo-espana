@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import { nomina, retencion, recibo, brutoDesdePaga } from "../public/js/fiscal.js";
 import { declaracion, AUTONOMICAS } from "../public/js/renta.js";
 import { calcular, devengo, finiquito, hora } from "../public/js/pagas.js";
+import { readFile } from "node:fs/promises";
+import { orientativos, GASTOS } from "../public/js/gastos.js";
+import { plazo, proyeccion } from "../public/js/ahorro.js";
 import { cuota, pendiente, capitalMaximo } from "../public/js/hipoteca.js";
 
 const TABLA = [
@@ -105,4 +108,27 @@ test("finiquito y hora", () => {
   assert.ok(Math.abs(f.indemnizacion - (21000 / 365) * 66) < 0.01);
   assert.ok(Math.abs(f.vacaciones - (181 / 365) * 1500) < 0.01);
   assert.ok(Math.abs(hora(r, { semana: 40, recargo: 0, horas: 1 }).bruta - 21000 / 1826) < 1e-9);
+});
+
+const leer = async (n) => JSON.parse(await readFile(new URL(`../public/datos/${n}.json`, import.meta.url), "utf8"));
+
+test("gastos orientativos razonables", async () => {
+  const D = { hogares: await leer("hogares"), ipc: await leer("ipc"), provincias: await leer("provincias") };
+  const suma = (o) => Object.values(o).reduce((a, b) => a + b, 0);
+  const base = { personas: 1, ingresos: 1700, comunidad: "Madrid, Comunidad de", casa: "alquiler", auto: "gasolina", calor: "gas" };
+  const uno = orientativos(D, base);
+  assert.deepEqual(Object.keys(uno).sort(), GASTOS.map((x) => x[0]).sort());
+  assert.ok(suma(uno) > 1100 && suma(uno) < 1900, `${suma(uno)}`);
+  assert.ok(suma(orientativos(D, { ...base, personas: 4, ingresos: 3500 })) > suma(uno) * 1.4);
+  assert.ok(suma(orientativos(D, { ...base, ingresos: 4000 })) > suma(uno));
+  assert.equal(orientativos(D, { ...base, auto: "no" }).gasolina, 0);
+  for (const c of Object.keys(D.hogares.comunidades)) for (const personas of [1, 3, 5]) assert.ok(Object.values(orientativos(D, { ...base, comunidad: c, personas })).every((v) => v >= 0 && v < 2000), c);
+});
+
+test("ahorro", () => {
+  assert.equal(plazo(1200, 0, 100, 0), 12);
+  assert.equal(plazo(1000, 2000, 0, 0), 0);
+  assert.equal(plazo(1000, 0, 0, 0), Infinity);
+  assert.ok(Math.abs(proyeccion(1000, 0, 2, 2, 10).at(-1).real - 1000) < 1e-6);
+  assert.equal(proyeccion(0, 100, 0, 0, 2).at(-1).saldo, 2400);
 });

@@ -12,6 +12,8 @@ Es una web estática, sin compilación. Lo que escribe cada persona no sale de s
 | `public/js/fiscal.js` | Seguridad Social y retención de IRPF, por año |
 | `public/js/renta.js` | Escalas y mínimos del IRPF de cada comunidad, y estimación de la declaración |
 | `public/js/nomina.js` | Nómina, tramos, impuestos, subida de sueldo y prestaciones |
+| `public/js/gastos.js` | Gasto medio de un hogar como el tuyo |
+| `public/js/ahorro.js` | Ahorro, metas y proyección |
 | `public/js/pagas.js` | Pagas extra, finiquito y precio de la hora |
 | `public/js/hipoteca.js` | Cuota, intereses y capital pendiente |
 | `public/js/mapa.js`, `public/js/territorio.js` | Contornos y datos de las 50 provincias, Ceuta y Melilla |
@@ -30,6 +32,7 @@ Es una web estática, sin compilación. Lo que escribe cada persona no sale de s
 | Precios (IPC) por producto y comunidad | INE, tablas 76125, 76128 y 76136 |
 | Precio de la vivienda (IPV) | INE, tabla 80270 |
 | Paro, actividad, PIB, población, sueldos, compraventas, hipotecas y turismo | INE |
+| Gasto de los hogares | INE, Encuesta de Presupuestos Familiares, tablas 73779, 73781, 73806, 73809, 73992 y 75412 |
 | España y la Unión Europea, y gasto público por funciones | Eurostat |
 | Euríbor a un año | Banco de España, serie D_1NBAF472 |
 | Luz por horas (PVPC) | Red Eléctrica |
@@ -53,6 +56,10 @@ El cálculo no cubre los regímenes forales de Navarra y el País Vasco.
 ## Pruebas
 
 `node --test pruebas/*.mjs`
+
+## Gastos orientativos
+
+Parten del gasto medio nacional de cada partida, en dinero de verdad y sin alquileres imputados. Se ajustan por el tamaño del hogar, por su nivel de ingresos y, con la mitad de peso, por la comunidad. Después se actualizan con el IPC de cada partida. El gas, el butano y el coche usan la media de quien sí los paga. El alquiler sale del precio medio por metro de la comunidad y de una superficie de 55 a 100 m².
 
 ## Mapa
 

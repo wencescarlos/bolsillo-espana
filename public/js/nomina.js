@@ -21,7 +21,7 @@ const LINEAS = {
   fogasa: ["Fogasa", "Paga salarios e indemnizaciones si la empresa no puede hacerlo."],
   solidaridad: ["Cuota de solidaridad", "Se aplica solo a la parte del sueldo que pasa de la base máxima. No da más pensión."],
 };
-const IVA = { comida: 8, luz: 21, gas: 21, butano: 21, agua: 10, gasolina: 21, gasoleo: 21, telefono: 21, seguros: 8, bares: 10, ropa: 21, ocio: 21 };
+const IVA = { comida: 8, luz: 21, gas: 21, butano: 21, agua: 10, gasolina: 21, gasoleo: 21, coche: 16, transporte: 10, telefono: 21, seguros: 6, salud: 4, higiene: 21, hogar: 21, bares: 10, ropa: 21, ocio: 18, viajes: 10 };
 const DESTINOS = [
   ["Pensiones de jubilación y mayores", (g) => g.mayores],
   ["Sanidad", (g) => g.sanidad],
@@ -159,7 +159,7 @@ ${r.empresa.length ? `<h3>Lo que paga la empresa por ti</h3><p>No sale de tu sue
     barra("cuna", [["Para ti", queda, C.neto, "#13262d"], ["IRPF", N.irpf, C.irpf], ["Tu Seguridad Social", N.ss, C.ss], ["Seguridad Social de la empresa", N.empresa, C.empresa, "#13262d"], ["IVA de tus gastos", iva ?? 0, C.iva, "#13262d"]]);
     $("iva-texto").textContent = iva == null
       ? "No incluye los impuestos al consumo de tu territorio, que son distintos del IVA."
-      : "El IVA es una estimación a partir de los gastos que has puesto en «Tu inflación», con los tipos habituales. No incluye los impuestos especiales de la gasolina, la luz, el alcohol o el tabaco.";
+      : "El IVA es una estimación a partir de los gastos de tu casa, en el apartado de ahorro, con los tipos habituales. No incluye los impuestos especiales de la gasolina, la luz, el alcohol o el tabaco.";
     const G = D.gasto;
     $("destino").hidden = !G || !N.bruto;
     if (!G || !N.bruto) return;
