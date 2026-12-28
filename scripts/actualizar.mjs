@@ -45,7 +45,7 @@ const puntos = (serie, clave = mes) =>
     .sort((a, b) => (a[0] < b[0] ? -1 : 1));
 const partes = (nombre) => nombre.split(". ").map((p) => p.replace(/\.\s*$/, "").trim()).filter(Boolean);
 
-const llano = (t) => t.normalize("NFD").replace(/[^a-zA-Z0-9]+/g, " ").toLowerCase().trim();
+const llano = (t) => t.normalize("NFD").replace(/\p{M}/gu, "").replace(/[^a-zA-Z0-9]+/g, " ").toLowerCase().trim();
 
 const PARTIDAS = {
   general: "Índice general",
@@ -280,7 +280,7 @@ async function europa() {
     deuda: ["gov_10q_ggdebt?unit=PC_GDP&sector=S13&na_item=GD", 32],
     deficit: ["gov_10dd_edpt1?unit=PC_GDP&sector=S13&na_item=B9", 12],
     vivienda: ["prc_hpi_q?purchase=TOTAL&unit=RCH_A", 32],
-    ahorro: ["nasq_10_ki?na_item=SRG_S14_S15&s_adj=SCA", 32],
+    ahorro: ["nasq_10_ki?na_item=SRG_S14_S15&sector=S14_S15&s_adj=SCA", 32],
   };
   const salida = {};
   for (const [clave, [consulta, n]] of Object.entries(consultas)) {
