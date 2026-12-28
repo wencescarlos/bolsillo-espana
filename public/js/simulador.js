@@ -1,5 +1,6 @@
 import { nomina, retencion } from "./fiscal.js";
 import { cuota, pendiente } from "./hipoteca.js";
+import { jubilacion } from "./pension.js";
 import { alVer, pon, sinMovimiento, tocar } from "./animar.js";
 
 const nf = (d) => new Intl.NumberFormat("es-ES", { minimumFractionDigits: 0, maximumFractionDigits: d, useGrouping: "always" });
@@ -20,6 +21,18 @@ export function simular(base, s, planes = {}, hasta = 20) {
   const interes = (s.interes / 100) * (1 - (s.interes > 0 ? FISCO : 0));
   const { ascenso, hijo, casa, coche, jornada, recorte } = planes;
   const activo = (p, t, dura = Infinity) => p && t >= p.en && t < p.en + dura;
+  const sueldoEn = (t) => {
+    let real = base.bruto * (crece(s.sueldo, t) / crece(s.precios, t));
+    if (activo(ascenso, t)) real += ascenso.euros * (crece(s.sueldo, t - ascenso.en) / crece(s.precios, t - ascenso.en));
+    if (activo(jornada, t, jornada?.dura)) real *= jornada.parte / 100;
+    return real;
+  };
+  let retiro = null;
+  if (base.jubila) {
+    let J = jubilacion({ ...base.jubila, sueldoEn, precios: s.precios });
+    if (!J.puede) J = jubilacion({ ...base.jubila, cuando: 0, sueldoEn, precios: s.precios });
+    retiro = { ...J, t: Math.round(J.m / 12) };
+  }
   let saldo = base.ahorro;
   let compra = null;
   const lista = [{ t: 0, saldo, casa: 0, total: saldo, hechos: [] }];
@@ -31,12 +44,13 @@ export function simular(base, s, planes = {}, hasta = 20) {
       perfil.hijos = Math.min(5, (perfil.hijos ?? 0) + 1);
       if (t < hijo.en + 3) perfil.hijosMenores3 = Math.min(2, (perfil.hijosMenores3 ?? 0) + 1);
     }
-    let real = base.bruto * (crece(s.sueldo, t) / P);
-    if (activo(ascenso, t)) real += ascenso.euros * (crece(s.sueldo, t - ascenso.en) / crece(s.precios, t - ascenso.en));
-    if (activo(jornada, t, jornada?.dura)) real *= jornada.parte / 100;
+    const jubilado = retiro && t >= retiro.t;
+    if (jubilado) perfil.pension = true;
+    const real = jubilado ? retiro.anual : sueldoEn(t);
     const N = nomina(real, perfil);
     const irpf = s.congelados ? retencion(real * P, perfil).importe / P : N.irpf;
     const entra = real - N.ss - irpf + base.otros * 12;
+    if (retiro && t === retiro.t) hechos.push("Te jubilas");
 
     if (casa && !compra && t >= casa.en) {
       const precio = casa.precio * P;
@@ -52,9 +66,9 @@ export function simular(base, s, planes = {}, hasta = 20) {
     const vivienda = compra ? pagada + base.mantener * 12 : base.tipoCasa === "alquiler" ? (base.casa * 12 * crece(s.alquiler, t)) / P : base.tipoCasa === "hipoteca" ? (base.casa * 12) / P : base.casa * 12;
     const vive = Math.max(0, base.gastos - (recorte?.euros ?? 0)) * 12 + (activo(hijo, t, 25) ? hijo.euros * 12 : 0);
     const unico = coche && t === coche.en ? coche.euros : 0;
-    if (ascenso?.en === t) hechos.push("Sube tu sueldo");
+    if (ascenso?.en === t && !jubilado) hechos.push("Sube tu sueldo");
     if (hijo?.en === t) hechos.push("Llega el hijo");
-    if (jornada?.en === t) hechos.push("Cambia tu jornada");
+    if (jornada?.en === t && !jubilado) hechos.push("Cambia tu jornada");
     if (unico) hechos.push("Cambias de coche");
     const queda = entra - vivienda - vive;
     saldo = saldo * (saldo > 0 ? 1 + interes : 1) + (queda * (1 + (queda > 0 ? interes / 2 : 0)) - unico) * P;
@@ -64,10 +78,10 @@ export function simular(base, s, planes = {}, hasta = 20) {
     lista.at(-1).hechos = hechos;
     lista.push({ t: t + 1, bruto: real, entra: entra / 12, vivienda: vivienda / 12, vive: vive / 12, queda: queda / 12, saldo: saldo / Q, casa: vale / Q, total: (saldo + vale) / Q, hechos: [] });
   }
-  return { lista, compra };
+  return { lista, compra, retiro };
 }
 
-export function crearSimulador({ $, numero, sueldo, gastos, otros, tipoCasa, mantener, costeHijo }) {
+export function crearSimulador({ $, numero, sueldo, gastos, otros, tipoCasa, mantener, costeHijo, jubila }) {
   const PLANES = ["ascenso", "hijo", "casa", "coche", "jornada"];
   const n = (id, max = 1e7) => Math.max(0, Math.min(max, numero($(id).value)));
   const opciones = `<option value="">No lo incluyo</option><option value="0">Ya, este año</option>${Array.from({ length: 30 }, (_, i) => `<option value="${i + 1}">Dentro de ${anios(i + 1)}</option>`).join("")}`;
@@ -143,7 +157,7 @@ export function crearSimulador({ $, numero, sueldo, gastos, otros, tipoCasa, man
     const N = sueldo();
     const g = gastos();
     const edad = N.perfil.edad;
-    const tope = Math.max(5, Math.min(40, 67 - edad));
+    const tope = Math.max(5, Math.min(75, 95 - edad));
     const hasta = Math.max(1, Math.min(tope, quiere));
     $("sim-anios").max = tope;
     $("sim-anios").value = hasta;
@@ -160,7 +174,7 @@ export function crearSimulador({ $, numero, sueldo, gastos, otros, tipoCasa, man
       return;
     }
     const total = Object.values(g).reduce((a, b) => a + b, 0);
-    const base = { bruto: N.bruto, perfil: N.perfil, otros: otros(), gastos: total - g.casa, casa: g.casa, tipoCasa: tipoCasa(), mantener: mantener(), ahorro: n("ahorrado", 1e8) };
+    const base = { bruto: N.bruto, perfil: N.perfil, otros: otros(), gastos: total - g.casa, casa: g.casa, tipoCasa: tipoCasa(), mantener: mantener(), ahorro: n("ahorrado", 1e8), jubila: jubila() };
     const planes = {
       ascenso: plan("ascenso", { euros: n("sim-ascenso-euros") }),
       hijo: plan("hijo", { euros: n("sim-hijo-euros", 1e5) }),
@@ -182,6 +196,7 @@ export function crearSimulador({ $, numero, sueldo, gastos, otros, tipoCasa, man
     $("simulador-titulo").textContent = f.total >= 0 ? `En ${este + hasta} tendrías ${e0(f.total)}` : "Este plan necesita un ajuste";
     $("simulador-texto").textContent = `Es dentro de ${anios(hasta)}, con ${edad + hasta} años de edad. Está en euros de hoy, para que lo compares con los precios de ahora. ${mio.compra ? `De ellos, ${e0(f.saldo)} son ahorros y ${e0(f.casa)} es la parte de la casa ya pagada. ` : ""}${conPlanes ? `Con tus planes tendrías ${e0(Math.abs(dif))} ${dif >= 0 ? "más" : "menos"} que si todo sigue igual.` : "Añade tus planes abajo y mira cómo cambia."}`;
     const avisos = [];
+    if (mio.retiro && mio.retiro.t < hasta) avisos.push(`Te jubilarías en ${este + mio.retiro.t} con una pensión de ${e0(mio.retiro.mes)} al mes, en 14 pagas. Puedes ajustarla en el apartado de pensión.`);
     if (planes.casa && !mio.compra) {
       const q = mio.lista[Math.min(hasta, planes.casa.en)];
       avisos.push(`Para comprar esa casa hacen falta unos ${e0(planes.casa.precio * 0.3)} ahorrados, entre entrada y gastos. En la fecha elegida tendrías ${e0(Math.max(0, q.saldo))}. En estos ${anios(hasta)} no llegas: prueba con un precio más bajo o con más ahorro al mes.`);
@@ -233,6 +248,7 @@ export function crearSimulador({ $, numero, sueldo, gastos, otros, tipoCasa, man
 
   return {
     pintar,
+    supuestos,
     recuperar: (c) => {
       hijoMio = !!c["plan-hijo"];
       quiere = +c["sim-anios"] || 20;

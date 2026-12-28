@@ -21,6 +21,7 @@ Es una web estática, sin compilación. Lo que escribe cada persona no sale de s
 | `public/js/ahorro.js` | Ahorro, metas y proyección |
 | `public/js/sociedad.js` | Comparación de sueldos, municipios, condiciones de vida, alquiler y población |
 | `public/js/pagas.js` | Pagas extra, cálculo de la indemnización y el finiquito, y precio de la hora |
+| `public/js/pension.js` | Pensión de jubilación |
 | `public/js/simulador.js` | Simulador a futuro, con planes y escenarios |
 | `public/js/hipoteca.js` | Cuota, intereses y capital pendiente |
 | `public/js/mapa.js`, `public/js/territorio.js` | Contornos y datos de las 50 provincias, Ceuta y Melilla |
@@ -65,6 +66,8 @@ El límite del 2 % en la subida de los alquileres termina el 31 de diciembre de 
 Las reglas del sueldo no se actualizan solas, porque cambian por ley. Cada enero hay que añadir el nuevo año en `REGLAS`, dentro de `public/js/fiscal.js`, y comprobar la escala, los mínimos y los límites con el algoritmo de retenciones de la Agencia Tributaria. También hay que añadir el año en `public/index.html` y en `anioHoy`, dentro de `public/js/app.js`.
 
 También cambian cada año las escalas y los mínimos autonómicos, en `public/js/renta.js`, y los límites del paro, en `public/js/nomina.js`. Las escalas nuevas de cada año están en `TIPOS`, `LIMITES` y `NUEVAS`. Las aprobadas en diciembre de 2026 hay que comprobarlas cuando salgan en su boletín oficial, y falta la rebaja de medio punto que Madrid prevé aprobar en 2027.
+
+Las cuantías de las pensiones están en `CUANTIAS`, dentro de `public/js/pension.js`. Cambian cada enero. En ese archivo están también los recortes por adelantar la jubilación.
 
 La indemnización por despido está en `indemnizacion`, dentro de `public/js/pagas.js`. El Gobierno ha anunciado una reforma: si se aprueba, hay que revisarla.
 

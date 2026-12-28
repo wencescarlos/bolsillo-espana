@@ -3,6 +3,7 @@ import { declaracion, esCiudad } from "./renta.js";
 import { crearNomina } from "./nomina.js";
 import { crearPagas } from "./pagas.js";
 import { crearSimulador } from "./simulador.js";
+import { crearPension } from "./pension.js";
 import { crearInforme } from "./informe.js";
 import { crearDespido } from "./despido.js";
 import { crearCarrera, pintarFlujo } from "./flujo.js";
@@ -386,6 +387,7 @@ const pintarAhorro = crearAhorro({
 
 const cesta = (cambios) => orientativos(D, { personas: +$("personas").value, ingresos: N.mes + otros(), comunidad: $("comunidad").value, casa: "pagada", auto: $("auto").value, calor: $("calor").value, ...cambios });
 const simulador = crearSimulador({
+  jubila: () => pension.datos(),
   $,
   numero,
   sueldo: () => N,
@@ -399,6 +401,8 @@ const simulador = crearSimulador({
     return D.hogares ? Math.round((suma(cesta({ personas: personas + 1 })) - suma(cesta({ personas }))) / 10) * 10 : 250;
   },
 });
+
+const pension = crearPension({ $, numero, sueldo: () => N, gastos, supuestos: () => simulador.supuestos() });
 
 const sociedad = crearSociedad({
   $,
@@ -425,6 +429,7 @@ function recuperar() {
     casa = s.casa ?? casa;
     sociedad.recuperar(s.campos);
     simulador.recuperar(s.campos);
+    pension.recuperar(s.campos);
     proporcion = s.proporcion ?? 1;
     for (const [k, v] of Object.entries(s.campos)) if ($(k)) $(k).value = v;
     for (const [n, v] of Object.entries(s.radios)) {
@@ -441,6 +446,7 @@ function todo() {
   ajustarGastos();
   pintarReparto();
   pintarAhorro();
+  pension.pintar();
   simulador.pintar();
   pintarNomina();
   pintarPagas();

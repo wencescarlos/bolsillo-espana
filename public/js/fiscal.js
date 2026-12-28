@@ -57,7 +57,8 @@ function solidaridad(exceso, regla) {
   return (t1 * a + t2 * m + t3 * z) / 100;
 }
 
-export function cotizacion(bruto, { anio, temporal = false }) {
+export function cotizacion(bruto, { anio, temporal = false, pension = false }) {
+  if (pension) return { trabajador: 0, empresa: 0 };
   const r = REGLAS[anio];
   const base = Math.min(bruto, r.baseMaxima * 12);
   const suma = (t) => t.comunes + (temporal ? t.desempleoTemporal : t.desempleo) + t.formacion + (t.fogasa ?? 0) + t.mei;
@@ -93,20 +94,20 @@ function deduccionBaja(d, bruto) {
 }
 
 export function pasos(bruto, perfil) {
-  const { anio, situacion = 3, hijos = 0, discapacidad = 0, temporal = false, ceutaMelilla = false } = perfil;
+  const { anio, situacion = 3, hijos = 0, discapacidad = 0, temporal = false, ceutaMelilla = false, pension = false } = perfil;
   const r = REGLAS[anio];
-  const limite = EXENTO[situacion][Math.min(hijos, 2)];
+  const limite = EXENTO[situacion][Math.min(hijos, 2)] + (pension ? 600 : 0);
   const ss = cotizacion(bruto, perfil).trabajador;
   const rnt = Math.max(0, bruto - ss);
   const gastos = 2000 + (discapacidad >= 65 ? 7750 : discapacidad >= 33 ? 3500 : 0);
   const reduccion = reduccionTrabajo(rnt);
-  const familia = hijos > 2 ? 600 : 0;
+  const familia = (hijos > 2 ? 600 : 0) + (pension ? 600 : 0);
   const base = Math.max(0, rnt - gastos - reduccion - familia);
   const minimo = minimoPersonal(perfil);
   const integra = escala(base);
   const porMinimo = Math.min(integra, escala(minimo));
   let cuota = integra - porMinimo;
-  const deduccion = Math.min(cuota, deduccionBaja(r.deduccion, bruto));
+  const deduccion = Math.min(cuota, deduccionBaja(pension ? null : r.deduccion, bruto));
   cuota -= deduccion;
   const tope = bruto <= 35200 ? Math.max(0, 0.43 * (bruto - limite)) : Infinity;
   const recorte = Math.max(0, cuota - tope);

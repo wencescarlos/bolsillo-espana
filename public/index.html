@@ -70,7 +70,7 @@
     <p class="aviso" id="foral" hidden></p>
   </div>
 </header>
-<nav class="indice" aria-label="Secciones"><div class="ancho"><a href="#sueldo">Tu sueldo</a><a href="#ahorro">Ahorro</a><a href="#simulador">Tu futuro</a><a href="#nomina">Nómina</a><a href="#compara">Compárate</a><a href="#extras">Pagas extra</a><a href="#despido">Despido</a><a href="#irpf">IRPF</a><a href="#estado">Impuestos</a><a href="#territorio">Mapa</a><a href="#municipio">Tu municipio</a><a href="#vida">Cómo se vive</a><a href="#poblacion">Población</a><a href="#pais">España</a><a href="#gastos">Tu inflación</a><a href="#precios">Precios</a><a href="#energia">Energía</a><a href="#subida-alquiler">Alquiler</a><a href="#hipoteca">Hipoteca</a><a href="#informe">Informe PDF</a></div></nav>
+<nav class="indice" aria-label="Secciones"><div class="ancho"><a href="#sueldo">Tu sueldo</a><a href="#ahorro">Ahorro</a><a href="#simulador">Tu futuro</a><a href="#pension">Pensión</a><a href="#nomina">Nómina</a><a href="#compara">Compárate</a><a href="#extras">Pagas extra</a><a href="#despido">Despido</a><a href="#irpf">IRPF</a><a href="#estado">Impuestos</a><a href="#territorio">Mapa</a><a href="#municipio">Tu municipio</a><a href="#vida">Cómo se vive</a><a href="#poblacion">Población</a><a href="#pais">España</a><a href="#gastos">Tu inflación</a><a href="#precios">Precios</a><a href="#energia">Energía</a><a href="#subida-alquiler">Alquiler</a><a href="#hipoteca">Hipoteca</a><a href="#informe">Informe PDF</a></div></nav>
 <main>
   <section class="ancho" id="reparto">
     <h2>A dónde va cada euro</h2>
@@ -127,7 +127,7 @@
   <section class="oscura" id="simulador"><div class="ancho">
     <h2 id="simulador-titulo">Tu futuro, año a año</h2>
     <p id="simulador-texto" aria-live="polite"></p>
-    <label class="mando" for="sim-anios"><span>Mirar a <b id="sim-anios-valor"></b></span><input id="sim-anios" type="range" min="1" max="40" value="20"></label>
+    <label class="mando" for="sim-anios"><span>Mirar a <b id="sim-anios-valor"></b></span><input id="sim-anios" type="range" min="1" max="75" value="20"></label>
     <div id="sim-datos">
       <svg id="sim-grafica" class="grafica alta" role="img"></svg>
       <ul class="leyenda corta" id="sim-leyenda"></ul>
@@ -174,11 +174,52 @@
           <label>Tu sueldo sube al año<span class="euro"><input id="sim-sueldo" inputmode="decimal" value="2" maxlength="5"><i>%</i></span></label><label>Los precios suben al año<span class="euro"><input id="sim-precios" inputmode="decimal" value="2" maxlength="5"><i>%</i></span></label><label>El alquiler sube al año<span class="euro"><input id="sim-alquiler" inputmode="decimal" value="2" maxlength="5"><i>%</i></span></label><label>Tus ahorros ganan al año<span class="euro"><input id="sim-interes" inputmode="decimal" value="2" maxlength="5"><i>%</i></span></label>
           <label>Los tramos del IRPF<select id="sim-tramos"><option value="no">Suben con los precios</option><option value="si">Se quedan como están</option></select></label>
         </div>
-        <p class="nota" id="sim-supuestos">A lo que ganan tus ahorros ya se le resta un 19&nbsp;% de impuestos. Al comprar casa se paga de golpe el 30&nbsp;% del precio, entre entrada y gastos, y su valor sube igual que los precios. La cuenta llega hasta los 67 años, o cinco años más si ya estás cerca, y no incluye la pensión.</p>
+        <p class="nota" id="sim-supuestos">A lo que ganan tus ahorros ya se le resta un 19&nbsp;% de impuestos. Al comprar casa se paga de golpe el 30&nbsp;% del precio, entre entrada y gastos, y su valor sube igual que los precios. Desde que te jubilas, el sueldo se cambia por la pensión del apartado siguiente.</p>
       </div>
     </div>
     <details class="tablas"><summary>Ver los números de cada año</summary><div class="tabla" id="sim-tabla" tabindex="0" role="region" aria-label="Simulación año a año"></div></details>
   </div></section>
+
+  <section class="ancho" id="pension">
+    <h2 id="pension-titulo">Tu pensión</h2>
+    <p id="pension-texto" aria-live="polite"></p>
+    <div class="campos corta">
+      <label>Años que llevas cotizados<input id="cotizados" inputmode="decimal" value="" maxlength="4"></label>
+      <label>Sueldo bruto medio de los años anteriores<span class="euro"><input id="antes-ganabas" inputmode="decimal" value="" maxlength="9"><i>€</i></span></label>
+      <label>De aquí a jubilarte cotizarás<select id="pension-ritmo"><option value="100">Todo el tiempo</option><option value="90">9 de cada 10 meses</option><option value="75">3 de cada 4 meses</option><option value="50">La mitad del tiempo</option></select></label>
+      <label>Cuándo te jubilas<select id="pension-cuando"></select></label>
+    </div>
+    <p class="nota">Los años cotizados son un ejemplo según tu edad. Los tuyos están en tu informe de vida laboral, que da gratis la Seguridad Social.</p>
+    <div id="pension-datos">
+      <p class="aviso" id="pension-aviso" hidden></p>
+      <div class="dos aparte">
+        <div>
+          <h3>El cálculo, paso a paso</h3>
+          <ul class="lista partida" id="pension-pasos"></ul>
+        </div>
+        <div>
+          <h3>Antes o después</h3>
+          <div id="pension-cuandos"></div>
+        </div>
+      </div>
+      <div class="aparte">
+        <h3 id="hueco-titulo"></h3>
+        <p id="hueco-texto"></p>
+        <div class="barra baja" id="hueco" role="img"></div>
+        <ul class="leyenda corta" id="hueco-leyenda"></ul>
+      </div>
+      <h3 class="aparte">Lo que cuenta cada año cotizado</h3>
+      <svg id="pension-curva" class="grafica alta" role="img"></svg>
+      <h3 class="aparte">Cómo funciona</h3>
+      <ul class="reglas">
+        <li><b>Hacen falta 15 años cotizados</b> para tener pensión, dos de ellos en los últimos 15. Con 15 se cobra el 50&nbsp;% y con 37, el 100&nbsp;%.</li>
+        <li><b>La edad normal es 67 años,</b> o 65 si has cotizado 38 años y medio.</li>
+        <li><b>Puedes adelantarla hasta dos años</b> si tienes 35 cotizados, con un recorte para siempre. Si esperas, sube un 4&nbsp;% por año.</li>
+        <li><b>Hay un máximo y un mínimo.</b> En 2027 son 3.481&nbsp;€ y 1.019&nbsp;€ al mes, o 1.434,90&nbsp;€ de mínimo con cónyuge a cargo.</li>
+      </ul>
+      <p class="nota" id="pension-nota">Es una estimación con las reglas de 2027 para trabajadores por cuenta ajena. Usa las subidas de sueldo y precios que elijas en «Tu futuro». Los meses de paro con prestación también cotizan. No incluye el complemento por hijos ni despidos, trabajos duros o discapacidad, que tienen reglas propias. Las leyes pueden cambiar antes de que te jubiles.</p>
+    </div>
+  </section>
 
   <section class="ancho" id="nomina">
     <h2 id="nomina-titulo">Tu nómina</h2>
@@ -588,7 +629,7 @@
     </fieldset>
     <fieldset id="informe-elige" hidden><legend>Qué incluye</legend>
       <div class="partes" id="informe-partes"></div>
-      <p class="nota">Pagas extra, despido e hipoteca empiezan con datos de ejemplo. Pon los tuyos en su apartado y se añaden solos. Tu municipio sale si lo has buscado.</p>
+      <p class="nota">Pensión, pagas extra, despido e hipoteca empiezan con datos de ejemplo. Pon los tuyos en su apartado y se añaden solos. Tu municipio sale si lo has buscado.</p>
     </fieldset>
     <button type="button" class="accion clara" id="informe-crear">Crear PDF</button>
     <p id="informe-estado" aria-live="polite"></p>

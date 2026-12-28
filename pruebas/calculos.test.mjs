@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { escala, pasos, nomina, retencion, recibo, brutoDesdePaga } from "../public/js/fiscal.js";
+import { edadOrdinaria, jubilacion, netoPension, porcentaje } from "../public/js/pension.js";
 import { simular } from "../public/js/simulador.js";
 import { AHORRO, autonomica, declaracion, AUTONOMICAS } from "../public/js/renta.js";
 import { indemnizacion, calcular, devengo, finiquito, hora } from "../public/js/pagas.js";
@@ -215,4 +216,39 @@ test("simulador a futuro", () => {
   assert.ok(Math.abs(compra.lista.at(-1).casa - 120000) < 0.01);
   assert.ok(Math.abs(compra.lista.at(-1).vivienda - 60) < 0.01);
   assert.ok(simular(base, cero, { casa: { en: 0, precio: 150000, interes: 3, plazo: 20 } }, 30).compra.t > 0);
+});
+
+test("pensión de jubilación", () => {
+  assert.equal(porcentaje(14.9), 0);
+  assert.equal(porcentaje(15), 50);
+  assert.ok(Math.abs(porcentaje(16) - 52.28) < 1e-9);
+  assert.equal(porcentaje(37), 100);
+  assert.ok(porcentaje(36.9) < 100);
+  assert.equal(edadOrdinaria(35, 11), 65);
+  assert.equal(edadOrdinaria(35, 5), 67);
+  assert.equal(edadOrdinaria(60, 32.5), 66);
+  const base = { edad: 60, cotizados: 33.5, antes: 24000, sueldoEn: () => 24000, precios: 0, este: 2026 };
+  const J = jubilacion(base);
+  assert.equal(J.ordinaria, 65);
+  assert.ok(Math.abs(J.reguladora - (2000 * 6) / 7) < 0.01);
+  assert.ok(Math.abs(J.mes - (2000 * 6) / 7) < 0.01);
+  assert.ok(Math.abs(J.anual - 24000) < 0.01);
+  assert.ok(Math.abs(jubilacion({ ...base, cuando: -24 }).recorte - 21) < 1e-9);
+  assert.ok(Math.abs(jubilacion({ ...base, cotizados: 36, cuando: -24 }).recorte - 19) < 1e-9);
+  assert.ok(Math.abs(jubilacion({ ...base, cuando: 24 }).mes - J.mes * 1.08) < 0.01);
+  assert.ok(!jubilacion({ ...base, cotizados: 20, cuando: -12 }).puede);
+  assert.ok(jubilacion({ ...base, cotizados: 5 }).derecho === false);
+  const alta = jubilacion({ ...base, antes: 90000, sueldoEn: () => 90000 });
+  assert.ok(alta.topada && alta.mes >= 3481 && alta.mes < 3520);
+  assert.equal(jubilacion({ ...base, antes: 8000, sueldoEn: () => 8000 }).mes, 1019);
+  assert.ok(jubilacion({ ...base, precios: 3 }).reguladora < J.reguladora);
+  const joven = { edad: 35, cotizados: 11, antes: 24000, sueldoEn: () => 24000, precios: 0, este: 2026 };
+  const medio = jubilacion({ ...joven, ritmo: 0.5 });
+  assert.equal(medio.ordinaria, 67);
+  assert.ok(Math.abs(medio.total - 27) < 0.01);
+  assert.ok(medio.mes < jubilacion(joven).mes * 0.75);
+  assert.ok(jubilacion({ ...joven, ritmo: 0.9 }).total > 38);
+  const perfil = { anio: 2027, pagas: 14, edad: 67, situacion: 3, hijos: 0, compartidos: true };
+  assert.equal(netoPension(14266, perfil), 14266);
+  assert.ok(netoPension(24000, perfil) > 19500 && netoPension(24000, perfil) < 21500);
 });
