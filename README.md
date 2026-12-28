@@ -22,6 +22,8 @@ Es una web estática, sin compilación. Lo que escribe cada persona no sale de s
 | `public/js/sociedad.js` | Comparación de sueldos, municipios, condiciones de vida, alquiler y población |
 | `public/js/pagas.js` | Pagas extra, cálculo de la indemnización y el finiquito, y precio de la hora |
 | `public/js/pension.js` | Pensión de jubilación |
+| `public/js/ofertas.js` | Comparador de dos trabajos |
+| `public/js/comprar.js` | Comprar o alquilar una casa |
 | `public/js/privado.js` | Plan de pensiones privado: límites, IRPF y comparación con un fondo |
 | `public/js/simulador.js` | Simulador a futuro, con planes y escenarios |
 | `public/js/hipoteca.js` | Cuota, intereses y capital pendiente |

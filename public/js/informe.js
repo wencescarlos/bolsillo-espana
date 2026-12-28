@@ -26,6 +26,8 @@ const CAPITULOS = {
   extras: ["Pagas extra", (q) => [q.cabeza("extras"), q.barras("sistemas"), q.tabla("tabla-pagas"), q.cabeza("devengo", 1), q.barras("devengos"), q.cabeza("hora", 1), q.lista("extra-hora")], "extras"],
   despido: ["Despido y finiquito", (q) => [q.cabeza("despido"), q.svg("crece"), q.leyenda("crece"), q.sub("El cálculo, paso a paso"), q.lista("calculo"), q.nota("calculo-nota"), q.cabeza("cobro", 1), q.lista("finiquito"), q.sub("Según el motivo"), q.barras("motivos")], "despido"],
   hipoteca: ["Hipoteca", (q) => [q.cabeza("hipoteca"), q.datos("hipoteca-datos"), q.nota("revision")], "hipoteca"],
+  comprar: ["Comprar o alquilar", (q) => [q.cabeza("comprar"), q.svg("co-grafica"), q.leyenda("co"), q.sub("Si compras"), q.lista("co-compra"), q.sub("Si alquilas"), q.lista("co-alquila"), q.nota("co-nota")], "comprar"],
+  ofertas: ["Comparar trabajos", (q) => [q.cabeza("ofertas"), q.tabla("of-tabla"), q.nota("of-igual")], "ofertas"],
 };
 
 function lector($) {

@@ -30,7 +30,7 @@
 <body>
 <header class="cabeza">
   <div class="ancho">
-    <p class="marca"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 7V4h10v3M8 12q0-5 8-5t8 5v14q0 3-3 3H11q-3 0-3-3z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><path d="M8 17h16" stroke="currentColor" stroke-width="2.6"/></svg>Bolsillo España</p>
+    <p class="marca"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 7V4h10v3M8 12q0-5 8-5t8 5v14q0 3-3 3H11q-3 0-3-3z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><path d="M8 17h16" stroke="currentColor" stroke-width="2.6"/></svg>Bolsillo España<span class="pais"><svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#aa151b" d="M0 0h30v20H0z"/><path fill="#f1bf00" d="M0 5h30v10H0z"/></svg>Solo para España</span></p>
     <h1>¿Cuánto te queda de verdad?</h1>
     <form id="sueldo" autocomplete="off">
       <div class="linea">
@@ -71,7 +71,7 @@
     <p class="legal">Cálculos orientativos, sin valor oficial. No sustituyen a tu nómina ni a un profesional. <a href="#aviso-legal">Aviso legal</a></p>
   </div>
 </header>
-<nav class="indice" aria-label="Secciones"><div class="ancho"><a href="#sueldo">Tu sueldo</a><a href="#ahorro">Ahorro</a><a href="#simulador">Tu futuro</a><a href="#pension">Pensión</a><a href="#plan-pensiones">Plan de pensiones</a><a href="#nomina">Nómina</a><a href="#compara">Compárate</a><a href="#extras">Pagas extra</a><a href="#despido">Despido</a><a href="#irpf">IRPF</a><a href="#estado">Impuestos</a><a href="#territorio">Mapa</a><a href="#municipio">Tu municipio</a><a href="#vida">Cómo se vive</a><a href="#poblacion">Población</a><a href="#pais">España</a><a href="#gastos">Tu inflación</a><a href="#precios">Precios</a><a href="#energia">Energía</a><a href="#subida-alquiler">Alquiler</a><a href="#hipoteca">Hipoteca</a><a href="#informe">Informe PDF</a></div></nav>
+<nav class="indice" aria-label="Secciones"><div class="ancho"><a href="#sueldo">Tu sueldo</a><a href="#ahorro">Ahorro</a><a href="#simulador">Tu futuro</a><a href="#pension">Pensión</a><a href="#plan-pensiones">Plan de pensiones</a><a href="#nomina">Nómina</a><a href="#compara">Compárate</a><a href="#extras">Pagas extra</a><a href="#despido">Despido</a><a href="#irpf">IRPF</a><a href="#estado">Impuestos</a><a href="#ofertas">Compara trabajos</a><a href="#territorio">Mapa</a><a href="#municipio">Tu municipio</a><a href="#vida">Cómo se vive</a><a href="#poblacion">Población</a><a href="#pais">España</a><a href="#gastos">Tu inflación</a><a href="#precios">Precios</a><a href="#energia">Energía</a><a href="#subida-alquiler">Alquiler</a><a href="#hipoteca">Hipoteca</a><a href="#comprar">Comprar o alquilar</a><a href="#informe">Informe PDF</a></div></nav>
 <main>
   <section class="ancho" id="reparto">
     <h2>A dónde va cada euro</h2>
@@ -531,6 +531,37 @@
     <div class="tabla" id="tabla-anios" tabindex="0" role="region" aria-label="Comparación de 2026 y 2027"></div>
   </section>
 
+  <section class="ancho" id="ofertas">
+    <h2 id="ofertas-titulo">Compara dos trabajos</h2>
+    <p id="ofertas-texto" aria-live="polite"></p>
+    <div class="dos">
+        <form class="trabajo" autocomplete="off"><h3>Trabajo A, el tuyo</h3>
+          <div class="campos">
+            <label>Bruto al año<span class="euro"><input id="of-a-bruto" inputmode="decimal" value="" maxlength="9"><i>€</i></span></label>
+            <label>Comunidad<select id="of-a-comunidad"></select></label>
+            <label>Horas a la semana<input id="of-a-horas" inputmode="decimal" value="40" maxlength="5"></label>
+            <label>Gastas en ir, al mes<span class="euro"><input id="of-a-ir" inputmode="decimal" value="0" maxlength="9"><i>€</i></span></label>
+            <label>Extras al mes, como la comida<span class="euro"><input id="of-a-extras" inputmode="decimal" value="0" maxlength="9"><i>€</i></span></label>
+          </div>
+        </form>
+        <form class="trabajo" autocomplete="off"><h3>Trabajo B, el nuevo</h3>
+          <div class="campos">
+            <label>Bruto al año<span class="euro"><input id="of-b-bruto" inputmode="decimal" value="" maxlength="9"><i>€</i></span></label>
+            <label>Comunidad<select id="of-b-comunidad"></select></label>
+            <label>Horas a la semana<input id="of-b-horas" inputmode="decimal" value="40" maxlength="5"></label>
+            <label>Gastas en ir, al mes<span class="euro"><input id="of-b-ir" inputmode="decimal" value="0" maxlength="9"><i>€</i></span></label>
+            <label>Extras al mes, como la comida<span class="euro"><input id="of-b-extras" inputmode="decimal" value="0" maxlength="9"><i>€</i></span></label>
+          </div>
+        </form>
+    </div>
+    <div id="of-resultado">
+      <div class="tabla" id="of-tabla" tabindex="0" role="region" aria-label="Comparación de los dos trabajos"></div>
+      <p class="fuerte" id="of-igual"></p>
+      <p class="aviso" id="of-foral" hidden>Navarra y el País Vasco tienen su propio IRPF. Para ellas ves el cálculo del resto de España.</p>
+      <p class="nota">Si cambias de comunidad, los gastos se ajustan con el alquiler y los precios medios de cada una, y se supone que allí vivirías de alquiler. Los extras se cuentan sin impuestos, como suele pasar con la tarjeta de comida o el seguro médico dentro de sus límites. La hora sale de unas 45 semanas trabajadas al año.</p>
+    </div>
+  </section>
+
   <section class="ancho" id="derechos">
     <h2>Lo que te cubre lo que cotizas</h2>
     <p>Importes brutos aproximados con tu sueldo actual a jornada completa. Para cobrarlos hay que cumplir los requisitos de cada ayuda.</p>
@@ -688,6 +719,28 @@
     <p class="nota">Es una estimación, no una oferta. Las condiciones reales las pone cada banco y pueden incluir comisiones, seguros y otros gastos.</p>
   </section>
 
+  <section class="ancho" id="comprar">
+    <h2 id="comprar-titulo">¿Comprar o alquilar?</h2>
+    <p id="comprar-texto" aria-live="polite"></p>
+    <label class="mando" for="co-anios"><span>Te quedarías <b id="co-anios-valor"></b></span><input id="co-anios" type="range" min="1" max="40" value="10"></label>
+    <div class="campos corta">
+      <label>Alquiler de una casa parecida, al mes<span class="euro"><input id="co-alquiler" inputmode="decimal" value="" maxlength="9"><i>€</i></span></label>
+      <label>El precio de la casa sube al año<span class="euro"><input id="co-casa" inputmode="decimal" value="2" maxlength="5"><i>%</i></span></label>
+      <label>El alquiler sube al año<span class="euro"><input id="co-sube" inputmode="decimal" value="2" maxlength="5"><i>%</i></span></label>
+      <label>El dinero invertido gana al año<span class="euro"><input id="co-gana" inputmode="decimal" value="3" maxlength="5"><i>%</i></span></label>
+      <label>Comunidad, IBI, seguro y arreglos al año<span class="euro"><input id="co-mantener" inputmode="decimal" value="1,5" maxlength="5"><i>%</i></span></label>
+    </div>
+    <div id="co-datos">
+      <svg id="co-grafica" class="grafica alta" role="img"></svg>
+      <ul class="leyenda corta" id="co-leyenda"><li><i style="background:#f47b20"></i>Si compras</li><li><i style="background:#2f6f9f"></i>Si alquilas</li></ul>
+      <div class="dos aparte">
+        <div><h3>Si compras</h3><ul class="lista partida" id="co-compra"></ul></div>
+        <div><h3>Si alquilas</h3><ul class="lista partida" id="co-alquila"></ul></div>
+      </div>
+      <p class="nota" id="co-nota">El precio, la entrada, los años y el interés son los de la hipoteca de arriba. El alquiler es un ejemplo, un 5&nbsp;% del precio al año: pon el de tu zona, porque cambia mucho el resultado. Comprar cuesta un 10&nbsp;% más en impuestos y gastos, que varían según la comunidad, y los gastos de cada año son un porcentaje del precio de la casa. Si vendes para comprar otra vivienda habitual, o tienes 65 años o más, no pagarías IRPF por la ganancia. Si la hipoteca es variable, supone que el euríbor no cambia. Los importes son los de cada año, sin descontar la subida de los precios. Es una cuenta con supuestos, no una recomendación.</p>
+    </div>
+  </section>
+
   <section class="oscura" id="informe"><div class="ancho">
     <h2>Llévate tu informe en PDF</h2>
     <p>Se hace con los datos que has puesto en la página. Se crea en tu dispositivo y no se envía a ningún sitio.</p>
@@ -697,7 +750,7 @@
     </fieldset>
     <fieldset id="informe-elige" hidden><legend>Qué incluye</legend>
       <div class="partes" id="informe-partes"></div>
-      <p class="nota">Pensión, plan de pensiones, pagas extra, despido e hipoteca empiezan con datos de ejemplo. Pon los tuyos en su apartado y se añaden solos. Tu municipio sale si lo has buscado.</p>
+      <p class="nota">Pensión, plan de pensiones, pagas extra, despido, comparar trabajos, hipoteca y comprar o alquilar empiezan con datos de ejemplo. Pon los tuyos en su apartado y se añaden solos. Tu municipio sale si lo has buscado.</p>
     </fieldset>
     <button type="button" class="accion clara" id="informe-crear">Crear PDF</button>
     <p id="informe-estado" aria-live="polite"></p>

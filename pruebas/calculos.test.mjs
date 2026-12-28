@@ -28,6 +28,8 @@ for (const [i, anio] of [[1, 2026], [2, 2027]])
     }
   });
 import { maximo, simularPlan } from "../public/js/privado.js";
+import { valorar, brutoIgual } from "../public/js/ofertas.js";
+import { comparar } from "../public/js/comprar.js";
 
 test("de neto a bruto y vuelta", () => {
   for (const pagas of [12, 14])
@@ -280,4 +282,33 @@ test("plan de pensiones: límites y comparación con un fondo", () => {
   const largo = simularPlan({ ...base, cobro: 10, precios: 2, saldo: 5000 });
   assert.ok(Math.abs(largo.rinde - (1.05 / 1.02 - 1) * 100) < 0.001);
   assert.ok(largo.neto > largo.nuevo);
+});
+
+test("comparar trabajos", () => {
+  const perfil = { anio: 2026, pagas: 14, edad: 35, situacion: 3, hijos: 0, compartidos: true };
+  const A = { bruto: 30000, comunidad: "Madrid, Comunidad de", horas: 40, ir: 50, extras: 0, gastos: 1500 };
+  const a = valorar(A, perfil);
+  assert.ok(Math.abs(a.queda - (a.neto + a.renta - 50 - 1500)) < 1e-9);
+  assert.ok(Math.abs(valorar({ ...A, extras: 100 }, perfil).queda - a.queda - 100) < 1e-9);
+  assert.ok(Math.abs(brutoIgual(A, perfil, a.queda) - 30000) < 5);
+  assert.ok(brutoIgual({ ...A, gastos: 1700 }, perfil, a.queda) > 32400);
+  assert.ok(valorar({ ...A, horas: 35 }, perfil).hora > a.hora);
+  assert.ok(valorar({ ...A, comunidad: "País Vasco" }, perfil).foral);
+});
+
+test("comprar o alquilar", () => {
+  const base = { precio: 200000, entrada: 200000, interes: 3, plazo: 30, alquiler: 0, compra: 0, venta: 0, mantener: 0, casaSube: 0, alquilerSube: 0, gana: 0 };
+  const quieto = comparar(base);
+  assert.ok(quieto.lista.every((x) => Math.abs(x.compra - 200000) < 0.01 && Math.abs(x.alquila - 200000) < 0.01));
+  const conRenta = comparar({ ...base, alquiler: 1000 });
+  assert.ok(Math.abs(conRenta.lista[10].compra - 320000) < 0.01);
+  assert.equal(conRenta.cruce, 1);
+  const banco = comparar({ ...base, entrada: 40000, interes: 0 });
+  assert.ok(Math.abs(banco.lista[30].compra - 200000) < 0.01 && Math.abs(banco.lista[30].alquila - 200000) < 0.01);
+  const real = { ...base, entrada: 57000, compra: 10, venta: 4, mantener: 1.5, casaSube: 2, alquilerSube: 2, gana: 3, alquiler: 830 };
+  const R = comparar(real);
+  assert.ok(R.lista[1].compra < R.lista[1].alquila);
+  const barato = comparar({ ...real, alquiler: 500 });
+  assert.ok((barato.cruce ?? 99) > R.cruce);
+  assert.ok((comparar({ ...real, gana: 6 }).cruce ?? 99) > R.cruce);
 });

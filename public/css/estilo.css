@@ -13,8 +13,11 @@ a{color:inherit;text-underline-offset:3px}
 section{padding-block:64px}
 main>section+section:not(.oscura){border-top:1px solid var(--linea)}
 .cabeza{background:var(--petroleo);color:#fff;padding:22px 0 44px}
-.marca{display:flex;align-items:center;gap:9px;font-weight:650;margin:0 0 34px}
+.marca{display:flex;align-items:center;gap:9px;font-weight:650;margin:0 0 34px;max-width:none}
 .marca svg{width:28px;height:28px;color:var(--butano)}
+.pais{display:flex;align-items:center;gap:8px;margin-left:auto;font-size:16px}
+.pais svg{width:36px;height:24px;border-radius:3px}
+.trabajo h3{margin-bottom:14px}
 form{margin-top:26px}
 .linea{display:flex;flex-wrap:wrap;gap:20px 26px;align-items:end}
 .grande{display:grid;gap:7px;flex:1 1 280px}

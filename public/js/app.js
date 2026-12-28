@@ -5,6 +5,8 @@ import { crearPagas } from "./pagas.js";
 import { crearSimulador } from "./simulador.js";
 import { crearPension } from "./pension.js";
 import { crearPrivado } from "./privado.js";
+import { crearOfertas } from "./ofertas.js";
+import { crearComprar } from "./comprar.js";
 import { crearInforme } from "./informe.js";
 import { crearDespido } from "./despido.js";
 import { crearCarrera, pintarFlujo } from "./flujo.js";
@@ -422,6 +424,27 @@ const simulador = crearSimulador({
 
 const pension = crearPension({ $, numero, sueldo: () => N, gastos, supuestos: () => simulador.supuestos() });
 const privado = crearPrivado({ $, numero, sueldo: () => N, comunidad: () => $("comunidad").value, supuestos: () => simulador.supuestos(), pension: () => pension.previsto() });
+const total = (r) => (r ? Object.values(r).reduce((a, b) => a + b, 0) : 0);
+const ofertas = crearOfertas({
+  $,
+  numero,
+  sueldo: () => N,
+  comunidad: () => $("comunidad").value,
+  comunidades: COMUNIDADES,
+  gastos: (c) => {
+    const mia = $("comunidad").value;
+    return total(gastos()) + (c === mia ? 0 : total(cesta({ comunidad: c, casa: "alquiler" })) - total(cesta({ comunidad: mia, casa })));
+  },
+});
+const comprar = crearComprar({
+  $,
+  numero,
+  hipoteca: () => {
+    const E = D.euribor?.mensual;
+    const propio = numero($("interes").value);
+    return { precio: numero($("precio").value), entrada: numero($("aporte").value), anios: Math.max(1, Math.min(40, +$("plazo").value || 30)), tipo: $("clase").value === "fija" ? propio : E ? E.at(-1)[1] + propio : null };
+  },
+});
 
 const sociedad = crearSociedad({
   $,
@@ -450,6 +473,8 @@ function recuperar() {
     simulador.recuperar(s.campos);
     pension.recuperar(s.campos);
     privado.recuperar(s.campos);
+    ofertas.recuperar(s.campos);
+    comprar.recuperar(s.campos);
     proporcion = s.proporcion ?? 1;
     antesMio = s.antesMio ?? false;
     personasMias = s.personasMias ?? true;
@@ -479,6 +504,8 @@ function todo() {
   pintarEnergia();
   pintarPoder();
   pintarHipoteca();
+  comprar.pintar();
+  ofertas.pintar();
   sociedad.pintar();
   pintarTerritorio();
   pintarPais();
