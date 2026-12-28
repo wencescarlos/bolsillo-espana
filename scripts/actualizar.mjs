@@ -43,7 +43,7 @@ const puntos = (serie, clave = mes) =>
   serie.Data.filter((d) => d.Valor != null)
     .map((d) => [clave(d), d.Valor])
     .sort((a, b) => (a[0] < b[0] ? -1 : 1));
-const partes = (nombre) => nombre.split(". ").map((p) => p.replace(/\.\s*$/, "").trim());
+const partes = (nombre) => nombre.split(". ").map((p) => p.replace(/\.\s*$/, "").trim()).filter(Boolean);
 
 const PARTIDAS = {
   general: "Índice general",
@@ -170,7 +170,8 @@ async function luz() {
 }
 
 async function carburantes() {
-  const r = await pedir("https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/");
+  const ruta = "/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/";
+  const r = await pedir(`https://energia.serviciosmin.gob.es${ruta}`).catch(() => pedir(`https://sedeaplicaciones.minetur.gob.es${ruta}`));
   const numero = (t) => (t ? +t.replace(",", ".") : NaN);
   const suma = {};
   for (const e of r.ListaEESSPrecio)
@@ -197,6 +198,7 @@ async function carburantes() {
 async function butano() {
   const previo = await leer("butano.json", null);
   const precios = previo?.precios ?? [];
+  let boletines = 0;
   let revisado = previo?.revisado ?? "2025-12-31";
   const hoy = fechaMadrid(HOY);
   for (let d = new Date(+new Date(revisado + "T12:00Z") + DIA); fechaMadrid(d) <= hoy; d = new Date(+d + DIA)) {
@@ -204,9 +206,10 @@ async function butano() {
     const sumario = await pedir(`https://www.boe.es/datosabiertos/api/boe/sumario/${dia.replaceAll("-", "")}`, { texto: "opcional" });
     revisado = dia;
     if (!sumario) continue;
+    boletines++;
     const entradas = [];
     JSON.stringify(sumario, (k, v) => {
-      if (v && typeof v === "object" && v.identificador && /gases licuados del petr[oó]leo envasados/i.test(v.titulo ?? "")) entradas.push(v);
+      if (v && typeof v === "object" && v.identificador && /gases licuados del petr/i.test(v.titulo ?? "") && /precio/i.test(v.titulo)) entradas.push(v);
       return v;
     });
     for (const x of entradas) {
@@ -222,7 +225,7 @@ async function butano() {
       precios.push({ boe: x.identificador, publicado: dia, kilo });
     }
   }
-  exigir(precios.length, "Sin resoluciones de butano");
+  exigir(precios.length, `Sin resoluciones de butano en ${boletines} boletines`);
   return { revisado, precios };
 }
 
