@@ -42,4 +42,6 @@ El cálculo no cubre los regímenes forales de Navarra y el País Vasco ni la re
 
 ## Publicación
 
+La web está en https://bolsillo-espana.wencescarlos.workers.dev
+
 Cloudflare publica la rama `main` con `npx wrangler deploy`, según `wrangler.jsonc`.
