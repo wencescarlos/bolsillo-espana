@@ -14,6 +14,7 @@ Es una web estática, sin compilación. Lo que escribe cada persona no sale de s
 | `public/js/nomina.js` | Nómina, tramos, impuestos, subida de sueldo y prestaciones |
 | `public/js/gastos.js` | Gasto medio de un hogar como el tuyo |
 | `public/js/ahorro.js` | Ahorro, metas y proyección |
+| `public/js/sociedad.js` | Comparación de sueldos, municipios, condiciones de vida, alquiler y población |
 | `public/js/pagas.js` | Pagas extra, finiquito y precio de la hora |
 | `public/js/hipoteca.js` | Cuota, intereses y capital pendiente |
 | `public/js/mapa.js`, `public/js/territorio.js` | Contornos y datos de las 50 provincias, Ceuta y Melilla |
@@ -21,6 +22,7 @@ Es una web estática, sin compilación. Lo que escribe cada persona no sale de s
 | `public/js/graficas.js`, `public/js/app.js` | Gráficas y funcionamiento de la página |
 | `public/datos/` | Datos oficiales. Los escribe el robot: no se editan a mano |
 | `scripts/actualizar.mjs` | Consulta las fuentes y guarda lo nuevo |
+| `scripts/municipios.mjs` | Renta de los municipios y distritos. Se renueva una vez al mes |
 | `scripts/semilla.json` | Precio de la vivienda y alquiler por provincia, que no se actualizan solos |
 | `.github/workflows/datos.yml` | Ejecuta el robot dos veces cada mañana |
 | `pruebas/` | Comprueba los cálculos |
@@ -33,6 +35,11 @@ Es una web estática, sin compilación. Lo que escribe cada persona no sale de s
 | Precio de la vivienda (IPV) | INE, tabla 80270 |
 | Paro, actividad, PIB, población, sueldos, compraventas, hipotecas y turismo | INE |
 | Gasto de los hogares | INE, Encuesta de Presupuestos Familiares, tablas 73779, 73781, 73806, 73809, 73992 y 75412 |
+| Sueldos por edad, oficio, estudios y sector | INE, tablas 28186, 28187, 28189, 28191, 36829, 36846 y 36847 |
+| Condiciones de vida y empleo | INE, tablas 9972, 9990, 9997, 60162, 60264, 49146, 6063, 6064, 65319, 65326, 65328, 65334 y 65340 |
+| Índice de alquileres (IRAV) | INE, tabla 72975 |
+| Población futura | INE, tabla 36643 |
+| Renta por municipio y distrito | INE, Atlas de distribución de renta de los hogares |
 | España y la Unión Europea, y gasto público por funciones | Eurostat |
 | Euríbor a un año | Banco de España, serie D_1NBAF472 |
 | Luz por horas (PVPC) | Red Eléctrica |
@@ -46,6 +53,8 @@ Si una fuente falla, se conserva el último dato bueno y el error queda en `publ
 El Ministerio de Vivienda publica el valor tasado por provincia cada tres meses. Hay que copiarlo en `scripts/semilla.json`. El alquiler parte del último nivel provincial del Ministerio y se actualiza con el índice del INE.
 
 ## Qué hay que revisar cada año
+
+El límite del 2 % en la subida de los alquileres termina el 31 de diciembre de 2027. Está en `topeAlquiler`, dentro de `public/js/sociedad.js`.
 
 Las reglas del sueldo no se actualizan solas, porque cambian por ley. Cada enero hay que añadir el nuevo año en `REGLAS`, dentro de `public/js/fiscal.js`, y comprobar la escala, los mínimos y los límites con el algoritmo de retenciones de la Agencia Tributaria. También hay que añadir el año en `public/index.html` y en `anioHoy`, dentro de `public/js/app.js`.
 

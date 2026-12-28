@@ -2,7 +2,7 @@ const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "o
 
 export const mesCorto = (m) => `${MESES[+m.slice(5, 7) - 1]} ${m.slice(0, 4)}`;
 
-export function lineas(svg, { puntos, otra, formato, color, cero = false, etiqueta = mesCorto, claro = false }) {
+export function lineas(svg, { puntos, otra, nombreOtra = "UE", formato, color, cero = false, etiqueta = mesCorto, claro = false }) {
   const W = svg.clientWidth;
   const H = svg.clientHeight;
   if (!W || puntos.length < 2) return;
@@ -24,7 +24,7 @@ export function lineas(svg, { puntos, otra, formato, color, cero = false, etique
     const x = X(k);
     const y = Y(puntos[k][1]);
     const lado = x > W * 0.72 ? "end" : x < W * 0.28 ? "start" : "middle";
-    return `<path d="M${x} ${m.a - 8}V${H - m.b}" stroke="${reja}" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="6" fill="${color}" stroke="${claro ? "#12313a" : "#f4f6f4"}" stroke-width="3"/><text class="dato" x="${x}" y="16" text-anchor="${lado}">${etiqueta(puntos[k][0])}: ${formato(puntos[k][1])}${mapa.has(puntos[k][0]) ? `. UE: ${formato(mapa.get(puntos[k][0]))}` : ""}</text>`;
+    return `<path d="M${x} ${m.a - 8}V${H - m.b}" stroke="${reja}" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="6" fill="${color}" stroke="${claro ? "#12313a" : "#f4f6f4"}" stroke-width="3"/><text class="dato" x="${x}" y="16" text-anchor="${lado}">${etiqueta(puntos[k][0])}: ${formato(puntos[k][1])}${mapa.has(puntos[k][0]) ? `. ${nombreOtra}: ${formato(mapa.get(puntos[k][0]))}` : ""}</text>`;
   };
   const n = puntos.length - 1;
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);

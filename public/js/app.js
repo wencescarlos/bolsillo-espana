@@ -4,9 +4,10 @@ import { crearNomina } from "./nomina.js";
 import { crearPagas } from "./pagas.js";
 import { GASTOS, GRUPOS, orientativos } from "./gastos.js";
 import { crearAhorro } from "./ahorro.js";
+import { crearSociedad } from "./sociedad.js";
 import { resumen, capitalMaximo, cuota, pendiente } from "./hipoteca.js";
 import { lineas, horas } from "./graficas.js";
-import { COMUNIDAD, crearTerritorio } from "./territorio.js";
+import { COMUNIDAD, PROVINCIAS, crearTerritorio } from "./territorio.js";
 import { crearPais } from "./pais.js";
 
 const $ = (id) => document.getElementById(id);
@@ -313,6 +314,10 @@ function pintarFuentes() {
     ["provincias", "Precio de la vivienda y del alquiler por provincia", "Ministerio de Vivienda y Agenda Urbana", "https://www.mivau.gob.es/vivienda", D.provincias && `${D.provincias.vivienda.cuando.replace("-T", ", trimestre ")} y alquiler de ${D.provincias.alquiler.cuando}`],
     ["europa", "Comparación con la Unión Europea", "Eurostat", "https://ec.europa.eu/eurostat/data/database", D.europa && mesLargo(D.europa.precios.es.at(-1)[0])],
     ["hogares", "Gasto de los hogares", "INE", "https://www.ine.es/dyngs/Prensa/EPF2025.htm", D.hogares && `año ${D.hogares.anio}`],
+    ["salarios", "Sueldos por edad, oficio, estudios y sector", "INE", "https://www.ine.es/dyngs/INEbase/es/operacion.htm?c=Estadistica_C&cid=1254736177025&menu=ultiDatos&idp=1254735976596", D.salarios && `año ${D.salarios.anio}`],
+    ["vida", "Condiciones de vida y empleo por comunidad", "INE", "https://www.ine.es/dyngs/INEbase/listaoperaciones.htm", D.vida && `${D.vida.condiciones} y empleo, ${D.vida.empleo.replace(" T", ", trimestre ")}`],
+    ["alquiler", "Índice para actualizar alquileres", "INE", "https://www.ine.es/dyngs/INEbase/listaoperaciones.htm", D.alquiler && mesLargo(D.alquiler.irav.at(-1)[0])],
+    ["futuro", "Proyección de la población", "INE", "https://www.ine.es/dyngs/INEbase/listaoperaciones.htm", D.futuro && `de ${D.futuro.serie[0][0]} a ${D.futuro.serie.at(-1)[0]}`],
     ["gasto", "Gasto público por funciones", "Eurostat", "https://ec.europa.eu/eurostat/databrowser/view/gov_10a_exp/default/table", D.gasto && `año ${D.gasto.anio}`],
     ["euribor", "Euríbor a un año", "Banco de España", "https://www.bde.es/webbe/es/estadisticas/", D.euribor && mesLargo(D.euribor.mensual.at(-1)[0])],
     ["luz", "Precio de la luz (PVPC)", "Red Eléctrica", "https://www.ree.es/es/datos/apidatos", D.luz && diaLargo(D.luz.dia)],
@@ -369,6 +374,16 @@ const pintarAhorro = crearAhorro({
   },
 });
 
+const sociedad = crearSociedad({
+  $,
+  D,
+  sueldo: () => N,
+  otros,
+  comunidad: () => $("comunidad").value,
+  nombres: Object.assign(Object.create({ provincia: (c) => PROVINCIAS[c] ?? PROVINCIAS[+c] }), COMUNIDADES),
+  alquilerActual: () => numero($("renta-actual").value) || (casa === "alquiler" ? gastos().casa : 0),
+});
+
 function guardar() {
   try {
     if (!$("recordar").checked) return localStorage.removeItem(CLAVE);
@@ -382,6 +397,7 @@ function recuperar() {
     const s = JSON.parse(localStorage.getItem(CLAVE));
     if (!s) return;
     casa = s.casa ?? casa;
+    sociedad.recuperar(s.campos);
     proporcion = s.proporcion ?? 1;
     for (const [k, v] of Object.entries(s.campos)) if ($(k)) $(k).value = v;
     for (const [n, v] of Object.entries(s.radios)) {
@@ -405,6 +421,7 @@ function todo() {
   pintarEnergia();
   pintarPoder();
   pintarHipoteca();
+  sociedad.pintar();
   pintarTerritorio();
   pintarPais();
   pintarFuentes();
@@ -462,7 +479,7 @@ addEventListener("resize", () => {
 
 todo();
 await Promise.all(
-  ["ipc", "vivienda", "euribor", "luz", "butano", "carburantes", "provincias", "pais", "europa", "gasto", "hogares", "estado"].map(async (k) => {
+  ["ipc", "vivienda", "euribor", "luz", "butano", "carburantes", "provincias", "pais", "europa", "gasto", "hogares", "salarios", "vida", "alquiler", "futuro", "estado"].map(async (k) => {
     try {
       const r = await fetch(`datos/${k}.json`);
       if (r.ok) D[k] = await r.json();

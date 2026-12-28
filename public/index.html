@@ -69,7 +69,7 @@
     <p class="aviso" id="foral" hidden></p>
   </div>
 </header>
-<nav class="indice" aria-label="Secciones"><div class="ancho"><a href="#sueldo">Tu sueldo</a><a href="#ahorro">Ahorro</a><a href="#nomina">Nómina</a><a href="#extras">Pagas extra</a><a href="#irpf">IRPF</a><a href="#estado">Impuestos</a><a href="#territorio">Mapa</a><a href="#pais">España</a><a href="#gastos">Tu inflación</a><a href="#precios">Precios</a><a href="#energia">Energía</a><a href="#hipoteca">Hipoteca</a></div></nav>
+<nav class="indice" aria-label="Secciones"><div class="ancho"><a href="#sueldo">Tu sueldo</a><a href="#ahorro">Ahorro</a><a href="#nomina">Nómina</a><a href="#compara">Compárate</a><a href="#extras">Pagas extra</a><a href="#irpf">IRPF</a><a href="#estado">Impuestos</a><a href="#territorio">Mapa</a><a href="#municipio">Tu municipio</a><a href="#vida">Cómo se vive</a><a href="#poblacion">Población</a><a href="#pais">España</a><a href="#gastos">Tu inflación</a><a href="#precios">Precios</a><a href="#energia">Energía</a><a href="#subida-alquiler">Alquiler</a><a href="#hipoteca">Hipoteca</a></div></nav>
 <main>
   <section class="ancho" id="reparto">
     <h2>A dónde va cada euro</h2>
@@ -139,6 +139,21 @@
       </div>
     </div>
   </section>
+
+  <section class="oscura" id="compara"><div class="ancho">
+    <h2 id="compara-titulo">¿Cobras más o menos que los demás?</h2>
+    <p id="compara-texto"></p>
+    <div class="campos junto">
+      <label>Compárate con<select id="sexo"><option value="todos">Mujeres y hombres</option><option value="mujeres">Mujeres</option><option value="hombres">Hombres</option></select></label>
+      <label>Oficio<select id="oficio"></select></label>
+      <label>Estudios<select id="estudios-nivel"></select></label>
+      <label>Sector<select id="sector"></select></label>
+    </div>
+    <svg id="gente" class="gente" viewBox="0 0 400 176" role="img"></svg>
+    <p class="nota">Cada figura es una de cada 100 personas con sueldo, de la que menos cobra a la que más. La naranja eres tú.</p>
+    <div class="tabla" id="tabla-compara" tabindex="0" role="region" aria-label="Comparación de sueldos"></div>
+    <p class="nota" id="compara-nota"></p>
+  </div></section>
 
   <section class="ancho" id="extras">
     <h2 id="extras-titulo">Tus pagas extra</h2>
@@ -291,6 +306,47 @@
     <p id="nube-texto"></p>
   </div></section>
 
+  <section class="ancho" id="municipio">
+    <h2 id="lugar-titulo">La renta de tu pueblo o ciudad</h2>
+    <p id="lugar-texto">Busca cualquiera de los municipios de España para ver cuánto se gana allí. Puedes comparar hasta tres.</p>
+    <div class="buscador">
+      <label for="lugar">Municipio</label>
+      <input id="lugar" type="search" autocomplete="off" placeholder="Por ejemplo, Getafe" enterkeyhint="search">
+      <div id="lugares" aria-live="polite"></div>
+    </div>
+    <div id="lugar-ficha" class="dos" hidden>
+      <div class="tabla" id="tabla-lugar" tabindex="0" role="region" aria-label="Datos del municipio"></div>
+      <div><h3 id="distritos-titulo"></h3><p>Renta neta media por persona al año.</p><div id="distritos"></div></div>
+    </div>
+  </section>
+
+  <section class="ancho" id="vida">
+    <h2 id="vida-titulo">Cómo se vive</h2>
+    <p id="vida-texto"></p>
+    <div class="elige una"><select id="zona" aria-label="Comunidad"></select></div>
+    <h3>Cómo llega la gente a fin de mes</h3>
+    <div class="barra" id="fin-mes" role="img"></div>
+    <ul class="leyenda" id="fin-mes-leyenda"></ul>
+    <div class="dos">
+      <div><h3>Lo que falta en casa</h3><p>De cada 100 personas. La raya marca la media de España.</p><div id="vida-datos"></div></div>
+      <div><h3>El empleo</h3><p>La raya marca la media de España.</p><div id="trabajo-datos"></div></div>
+    </div>
+    <div class="cubre" id="trabajo-fichas"></div>
+    <h3 class="aparte">En qué se trabaja</h3>
+    <div class="barra baja" id="sectores" role="img"></div>
+    <ul class="leyenda" id="sectores-leyenda"></ul>
+    <h3 class="aparte">Cómo es la casa en la que se vive</h3>
+    <div class="barra baja" id="tenencia" role="img"></div>
+    <ul class="leyenda" id="tenencia-leyenda"></ul>
+  </section>
+
+  <section class="ancho" id="poblacion">
+    <h2 id="poblacion-titulo">La población que viene</h2>
+    <p id="poblacion-texto"></p>
+    <svg id="piramide" class="grafica alta" role="img"></svg>
+    <ul class="leyenda corta"><li><i style="background:#2f6f9f"></i>Menores de 16</li><li><i style="background:#f47b20"></i>67 o más</li><li><i style="background:#17765a"></i>De 16 a 66</li></ul>
+  </section>
+
   <section class="ancho" id="pais">
     <h2>El pulso de España</h2>
     <p id="pais-texto"></p>
@@ -333,6 +389,20 @@
     <div class="frase"><label>En <select id="anio-antes" aria-label="Año"></select></label> <label>ganaba <span class="euro"><input id="sueldo-antes" inputmode="decimal" value="21000" aria-label="Sueldo bruto anual de entonces"><i>€</i></span></label> brutos al año</div>
     <p class="fuerte" id="poder-texto"></p>
     <svg id="poder-grafica" class="grafica" role="img"></svg>
+  </section>
+
+  <section class="ancho" id="subida-alquiler">
+    <h2 id="tope-titulo">Cuánto te pueden subir el alquiler</h2>
+    <p id="tope-texto"></p>
+    <div class="campos junto">
+      <label>Tu alquiler al mes<span class="euro"><input id="renta-actual" inputmode="decimal" placeholder="El de tus gastos" maxlength="8"><i>€</i></span></label>
+      <label>Firmaste el contrato<select id="firma"><option value="despues">Desde el 26 de mayo de 2023</option><option value="antes">Antes de esa fecha</option></select></label>
+      <label>¿Hay un nuevo acuerdo de subida?<select id="pacto"><option value="no">No</option><option value="si">Sí, firmado por los dos</option></select></label>
+      <label>¿Supera el precio de referencia?<select id="referencia"><option value="no">No o no lo sé</option><option value="si">Sí</option></select></label>
+    </div>
+    <svg id="irav" class="grafica" role="img"></svg>
+    <p class="nota">Línea continua: índice de alquileres del INE. Línea discontinua: subida de los precios (IPC).</p>
+    <p class="nota">Solo pueden subirlo una vez al año, si el contrato lo prevé y te avisan por escrito. Vale para vivienda habitual, no para locales ni alquileres de temporada. Sigue el Real Decreto-ley 29/2026, vigente desde el 8 de octubre. Es una orientación, no un consejo legal. El precio de referencia se consulta en la web del Ministerio de Vivienda.</p>
   </section>
 
   <section class="ancho" id="hipoteca">

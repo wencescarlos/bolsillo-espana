@@ -11,8 +11,9 @@ export const PROVINCIAS = {
 export const COMUNIDAD = {
   "Andalucía": "04 11 14 18 21 23 29 41", "Aragón": "22 44 50", "Asturias, Principado de": "33", "Balears, Illes": "07", "Canarias": "35 38", "Cantabria": "39",
   "Castilla y León": "05 09 24 34 37 40 42 47 49", "Castilla - La Mancha": "02 13 16 19 45", "Cataluña": "08 17 25 43", "Comunitat Valenciana": "03 12 46", "Extremadura": "06 10",
-  "Galicia": "15 27 32 36", "Madrid, Comunidad de": "28", "Murcia, Región de": "30", "Rioja, La": "26", "Ceuta": "51", "Melilla": "52",
+  "Galicia": "15 27 32 36", "País Vasco": "01 20 48", "Navarra, Comunidad Foral de": "31", "Madrid, Comunidad de": "28", "Murcia, Región de": "30", "Rioja, La": "26", "Ceuta": "51", "Melilla": "52",
 };
+const NOMBRE_COMUNIDAD = { "Asturias, Principado de": "Asturias", "Balears, Illes": "Baleares", "Castilla - La Mancha": "Castilla-La Mancha", "Comunitat Valenciana": "la Comunidad Valenciana", "Madrid, Comunidad de": "Madrid", "Murcia, Región de": "Murcia", "Navarra, Comunidad Foral de": "Navarra", "País Vasco": "el País Vasco", "Rioja, La": "La Rioja" };
 const DE_COMUNIDAD = Object.fromEntries(Object.entries(COMUNIDAD).flatMap(([k, v]) => v.split(" ").map((c) => [c, k])));
 const CODIGOS = Object.keys(PROVINCIAS).sort((a, b) => PROVINCIAS[a].localeCompare(PROVINCIAS[b], "es"));
 const COLORES = ["#46798a", "#5f9698", "#8fa87f", "#d29b45", "#f7a44f", "#ffdcae"];
@@ -33,24 +34,64 @@ const CAPAS = {
   alquiler: ["Precio del alquiler", "Vivienda", (v) => `${N2.format(v)}\u00a0€/m²`, "Alquiler al mes por metro cuadrado, de todos los contratos en vigor. Los anuncios nuevos suelen ser más caros. Es una estimación: el último dato por provincia del Ministerio, actualizado con el índice del INE."],
   anios: ["Años de sueldo para comprar", "Vivienda", (v) => `${N1.format(v)} años`, `Años de sueldo bruto medio de la comunidad que cuesta una casa de ${CASA} m².`],
   viviendaSube: ["Subida de la vivienda en un año", "Vivienda", pc, "Cuánto ha subido la tasación en un año."],
+  alquilerSube: ["Subida del alquiler en un año", "Vivienda", pc, "Todos los contratos en vigor."],
+  alquilerNuevo: ["Subida de los alquileres nuevos", "Vivienda", pc, "Solo los contratos firmados ese año."],
+  turisticas: ["Viviendas turísticas", "Vivienda", (v) => `${N2.format(v)}\u00a0%`, "Pisos turísticos por cada 100 viviendas."],
+  embargos: ["Ejecuciones hipotecarias", "Vivienda", (v) => `${N1.format(v)} por 10.000 hab.`, "Viviendas con un embargo iniciado e inscrito en un año por no pagar la hipoteca."],
+  propiedad: ["Vive en casa propia", "Vivienda", pc, "Hogares con casa en propiedad, con o sin hipoteca."],
+  enAlquiler: ["Vive de alquiler", "Vivienda", pc, "Hogares que alquilan a precio de mercado."],
   ventas: ["Casas vendidas", "Vivienda", (v) => `${N1.format(v)} por 1.000 hab.`, "Compraventas de vivienda en los últimos 12 meses por cada 1.000 habitantes."],
   hipoteca: ["Hipoteca media", "Vivienda", e0, "Importe medio de las hipotecas sobre vivienda firmadas en los últimos 12 meses."],
   sueldo: ["Sueldo medio", "Trabajo", e0, "Sueldo bruto medio al año, con pagas extra, contando también las jornadas parciales. El INE lo da por comunidad, así que las provincias de una misma comunidad tienen el mismo."],
   paro: ["Paro", "Trabajo", pc, "Personas sin empleo de cada 100 que trabajan o buscan trabajo."],
+  paroJoven: ["Paro de menores de 25", "Trabajo", pc, "Jóvenes sin empleo de cada 100 que trabajan o buscan trabajo."],
+  paroLargo: ["Lleva más de un año en paro", "Trabajo", pc, "De cada 100 personas en paro."],
+  temporal: ["Contratos temporales", "Trabajo", pc, "De cada 100 asalariados."],
+  parcial: ["Jornada parcial", "Trabajo", pc, "De cada 100 personas ocupadas."],
   actividad: ["Gente que trabaja o busca trabajo", "Trabajo", pc, "Porcentaje de la población de 16 años o más."],
   pib: ["PIB por habitante", "Economía", e0, "Lo que produce la provincia en un año, dividido entre sus habitantes."],
+  industria: ["Empleo en la industria", "Economía", pc, "De cada 100 personas ocupadas."],
+  campo: ["Empleo en el campo y la pesca", "Economía", pc, "De cada 100 personas ocupadas."],
+  empresas: ["Empresas creadas", "Economía", (v) => `${N2.format(v)} por 1.000 hab.`, "Sociedades mercantiles nuevas en un año."],
+  cierres: ["Empresas cerradas", "Economía", (v) => `${N2.format(v)} por 1.000 hab.`, "Sociedades mercantiles disueltas en un año."],
   crece: ["Crecimiento de la economía", "Economía", pc, "Aumento del PIB en un año, sin descontar la subida de los precios."],
   ipc: ["Subida de los precios", "Economía", pc, "Cuánto han subido los precios en un año."],
   turismo: ["Noches de hotel", "Economía", (v) => `${N1.format(v)} por hab.`, "Noches de hotel en los últimos 12 meses por cada habitante."],
   poblacion: ["Habitantes", "Población", (v) => N0.format(v), "Población media del año."],
+  edadMedia: ["Edad media", "Población", (v) => `${N1.format(v)} años`, "Edad media de los habitantes."],
+  esperanza: ["Esperanza de vida", "Población", (v) => `${N1.format(v)} años`, "Años que viviría de media quien nace hoy si nada cambiara."],
+  mayores: ["Mayores por cada 100 adultos", "Población", (v) => N1.format(v), "Personas de más de 64 años por cada 100 de 16 a 64."],
+  natalidad: ["Nacimientos", "Población", (v) => `${N1.format(v)} por 1.000 hab.`, "Nacimientos en un año."],
+  migracion: ["Llegadas del extranjero", "Población", (v) => `${N1.format(v)} por 1.000 hab.`, "Personas que llegan menos las que se van en un año."],
+  finDeMes: ["Llega con dificultad a fin de mes", "Cómo se vive", pc, "Personas en hogares con dificultad o mucha dificultad."],
+  pobreza: ["Riesgo de pobreza o exclusión", "Cómo se vive", pc, "Ingresos muy bajos, carencias graves o muy poco empleo en casa."],
+  imprevistos: ["No puede pagar un imprevisto", "Cómo se vive", pc, "Personas en hogares sin margen para un gasto inesperado."],
+  vacaciones: ["No puede irse de vacaciones", "Cómo se vive", pc, "Ni una semana al año."],
+  temperatura: ["No mantiene la casa a buena temperatura", "Cómo se vive", pc, "Personas en hogares que no pueden permitírselo."],
+  rentaHogar: ["Ingresos de los hogares", "Cómo se vive", e0, "Renta neta media por hogar al año."],
   poblacionCrece: ["Crecimiento de la población", "Población", pc, "Cambio de la población en un año."],
 };
-const GRUPOS = ["Con tu sueldo", "Vivienda", "Trabajo", "Economía", "Población"];
+const DE_VIDA = {
+  propiedad: [(z) => (z.tenencia[0] == null ? null : z.tenencia[0] + (z.tenencia[1] ?? 0)), "condiciones"],
+  enAlquiler: [(z) => z.tenencia[2], "condiciones"],
+  paroJoven: [(z) => z.paro.jovenes, "empleo"],
+  paroLargo: [(z) => z.largo, "empleo"],
+  temporal: [(z) => z.temporal, "empleo"],
+  parcial: [(z) => z.parcial, "empleo"],
+  finDeMes: [(z) => (z.finMes[1] == null ? null : (z.finMes[0] ?? 0) + z.finMes[1]), "condiciones"],
+  pobreza: [(z) => z.pobreza, "condiciones"],
+  imprevistos: [(z) => z.imprevistos, "condiciones"],
+  vacaciones: [(z) => z.vacaciones, "condiciones"],
+  temperatura: [(z) => z.temperatura, "condiciones"],
+  rentaHogar: [(z) => z.renta, "condiciones"],
+};
+const GRUPOS = ["Con tu sueldo", "Vivienda", "Trabajo", "Economía", "Cómo se vive", "Población"];
 
 export function crearTerritorio({ $, D, sueldo, credito, impuesto }) {
   let capa = "metrosCompra";
   let elegida = "28";
   let otra = "";
+  const abiertos = new Set(["Con tu sueldo", "Vivienda"]);
   let ejeX = "sueldo";
   let ejeY = "vivienda";
 
@@ -64,6 +105,11 @@ export function crearTerritorio({ $, D, sueldo, credito, impuesto }) {
     }
     if (k === "metrosAlquiler") return { valores: mapa((c) => (sueldo() * 0.3) / P.alquiler.valores[c]), nacional: null, cuando: P.alquiler.cuando };
     if (k === "renta") return { valores: mapa((c) => impuesto(DE_COMUNIDAD[c])), nacional: null, cuando: "" };
+    if (DE_VIDA[k]) {
+      const V = D.vida;
+      const [f, cuando] = DE_VIDA[k];
+      return V ? { valores: mapa((c) => f(V.zonas[DE_COMUNIDAD[c]]) ?? NaN), nacional: f(V.zonas["Total Nacional"]), cuando: V[cuando] } : { valores: {}, nacional: null, cuando: "" };
+    }
     if (k === "anios") return { valores: mapa((c) => (P.vivienda.valores[c] * CASA) / P.sueldo.valores[c]), nacional: (P.vivienda.nacional * CASA) / P.sueldo.nacional, cuando: P.vivienda.cuando };
     return P[k] ?? { valores: {}, nacional: null, cuando: "" };
   };
@@ -105,6 +151,10 @@ export function crearTerritorio({ $, D, sueldo, credito, impuesto }) {
       pintar();
     };
     for (const id of ["mapa", "altas", "bajas", "nube"]) $(id).addEventListener("click", toca);
+    $("provincia-tabla").addEventListener("toggle", (e) => {
+      const g = e.target.dataset?.g;
+      if (g) abiertos[e.target.open ? "add" : "delete"](g);
+    }, true);
     $("mapa").addEventListener("pointermove", (e) => {
       if (e.pointerType !== "mouse") return;
       const c = e.target.closest("[data-c]")?.dataset.c;
@@ -155,16 +205,19 @@ export function crearTerritorio({ $, D, sueldo, credito, impuesto }) {
     const frase = (c, x) =>
       `En ${PROVINCIAS[c]}, una casa de ${CASA} m² se tasa de media en ${e0(x.precio)}. La hipoteca saldría por ${e0(x.q)} al mes${x.pq ? `, el ${pc(x.pq)} de tu sueldo neto` : ""}. ${Number.isFinite(x.alq) ? `Alquilarla costaría unos ${e0(x.alq)}${x.pa ? `, el ${pc(x.pa)}` : ""}.` : "No hay dato de alquiler: Navarra y el País Vasco no entran en la estadística del Ministerio."}`;
     $("provincia-texto").innerHTML = lados.map((c, i) => `<p>${frase(c, suma[i])}</p>`).join("");
-    const filas = Object.entries(CAPAS).map(([k, c]) => {
+    const fila = ([k, c]) => {
       const d = datos(k);
       const l = orden(d.valores).map((x) => x[0]);
       const celda = (p) => {
         const v = d.valores[p];
-        return `<td>${v == null ? "Sin dato" : c[2](v)}${lados.length === 1 && v != null && k !== "sueldo" && k !== "renta" && k !== "poblacion" ? `<small>${l.indexOf(p) + 1}.º de ${l.length}</small>` : ""}</td>`;
+        return `<td>${v == null ? "Sin dato" : c[2](v)}${lados.length === 1 && v != null && k !== "sueldo" && k !== "renta" && !DE_VIDA[k] && k !== "poblacion" ? `<small>${l.indexOf(p) + 1}.º de ${l.length}</small>` : ""}</td>`;
       };
       return `<tr${k === capa ? ' class="tuya"' : ""}><th scope="row">${c[0]}</th>${lados.map(celda).join("")}<td>${d.nacional == null ? "–" : c[2](d.nacional)}</td></tr>`;
-    });
-    $("provincia-tabla").innerHTML = `<table><thead><tr><th scope="col">Dato</th>${lados.map((c) => `<th scope="col">${PROVINCIAS[c]}</th>`).join("")}<th scope="col">España</th></tr></thead><tbody>${filas.join("")}</tbody></table>${lados.length === 1 ? "<p>El puesto va de mayor a menor.</p>" : ""}`;
+    };
+    $("provincia-tabla").innerHTML = GRUPOS.map((g) => {
+      const filas = Object.entries(CAPAS).filter(([, c]) => c[1] === g).map(fila);
+      return `<details data-g="${g}"${abiertos.has(g) ? " open" : ""}><summary>${g}</summary><table><thead><tr><th scope="col">Dato</th>${lados.map((c) => `<th scope="col">${PROVINCIAS[c]}</th>`).join("")}<th scope="col">España</th></tr></thead><tbody>${filas.join("")}</tbody></table></details>`;
+    }).join("") + (lados.length === 1 ? "<p>El puesto va de mayor a menor. Los datos de «Cómo se vive», y algunos de trabajo y vivienda, son de toda la comunidad.</p>" : "");
   }
 
   function pintarNube() {
@@ -244,6 +297,10 @@ export function crearTerritorio({ $, D, sueldo, credito, impuesto }) {
         : capa === "metrosAlquiler"
           ? `Con tu sueldo alquilarías ${m2(l.at(-1)[1])} en ${PROVINCIAS[l.at(-1)[0]]} y ${m2(l[0][1])} en ${PROVINCIAS[l[0][0]]}`
           : `${c[0]}: ${c[2](l[0][1])} en ${PROVINCIAS[l[0][0]]} y ${c[2](l.at(-1)[1])} en ${PROVINCIAS[l.at(-1)[0]]}`;
+    if (DE_VIDA[capa] && !vacio) {
+      const de = (x) => NOMBRE_COMUNIDAD[DE_COMUNIDAD[x]] ?? DE_COMUNIDAD[x];
+      $("mapa-titulo").textContent = `${c[0]}: ${c[2](l[0][1])} en ${de(l[0][0])} y ${c[2](l.at(-1)[1])} en ${de(l.at(-1)[0])}`;
+    }
     if (capa === "sueldo") $("mapa-titulo").textContent = `Sueldo medio: de ${e0(l.at(-1)[1])} a ${e0(l[0][1])} al año`;
     if (capa === "renta" && !vacio) $("mapa-titulo").textContent = `Con tu sueldo pagarías de ${e0(l.at(-1)[1])} a ${e0(l[0][1])} de IRPF`;
     $("mapa-texto").textContent = `${c[3]} ${d.nacional != null && !vacio ? `En España: ${c[2](d.nacional)}. ` : ""}${d.cuando ? `Dato: ${fecha(d.cuando)}. ` : ""}Toca una provincia para verla a fondo.`;
