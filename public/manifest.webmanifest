@@ -1,0 +1,16 @@
+{
+  "name": "Bolsillo España",
+  "short_name": "Bolsillo",
+  "description": "Tu sueldo neto, tus gastos y la economía de cada provincia, con datos oficiales.",
+  "lang": "es",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#12313a",
+  "theme_color": "#12313a",
+  "icons": [
+    { "src": "/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
