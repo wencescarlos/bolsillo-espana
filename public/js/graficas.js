@@ -2,12 +2,13 @@ const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "o
 
 export const mesCorto = (m) => `${MESES[+m.slice(5, 7) - 1]} ${m.slice(0, 4)}`;
 
-export function lineas(svg, { puntos, formato, color, cero = false, etiqueta = mesCorto, claro = false }) {
+export function lineas(svg, { puntos, otra, formato, color, cero = false, etiqueta = mesCorto, claro = false }) {
   const W = svg.clientWidth;
   const H = svg.clientHeight;
   if (!W || puntos.length < 2) return;
   const m = { a: 34, b: 28, i: 6, d: 6 };
-  const v = puntos.map((p) => p[1]);
+  const mapa = new Map(otra ?? []);
+  const v = [...puntos.map((p) => p[1]), ...puntos.map((p) => mapa.get(p[0])).filter((x) => x != null)];
   let min = Math.min(...v, cero ? 0 : Infinity);
   let max = Math.max(...v, cero ? 0 : -Infinity);
   const aire = (max - min || 1) * 0.08;
@@ -17,17 +18,18 @@ export function lineas(svg, { puntos, formato, color, cero = false, etiqueta = m
   const Y = (n) => H - m.b - ((n - min) / (max - min)) * (H - m.a - m.b);
   const reja = claro ? "#3d606b" : "#cfdad8";
   const d = puntos.map((p, i) => `${i ? "L" : "M"}${X(i).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join("");
+  const d2 = otra ? puntos.map((p, i) => [i, mapa.get(p[0])]).filter((p) => p[1] != null).map(([i, y], k) => `${k ? "L" : "M"}${X(i).toFixed(1)} ${Y(y).toFixed(1)}`).join("") : "";
   const base = Y(Math.max(min, 0));
   const pinta = (k) => {
     const x = X(k);
     const y = Y(puntos[k][1]);
     const lado = x > W * 0.72 ? "end" : x < W * 0.28 ? "start" : "middle";
-    return `<path d="M${x} ${m.a - 8}V${H - m.b}" stroke="${reja}" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="6" fill="${color}" stroke="${claro ? "#12313a" : "#f4f6f4"}" stroke-width="3"/><text class="dato" x="${x}" y="16" text-anchor="${lado}">${etiqueta(puntos[k][0])}: ${formato(puntos[k][1])}</text>`;
+    return `<path d="M${x} ${m.a - 8}V${H - m.b}" stroke="${reja}" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="6" fill="${color}" stroke="${claro ? "#12313a" : "#f4f6f4"}" stroke-width="3"/><text class="dato" x="${x}" y="16" text-anchor="${lado}">${etiqueta(puntos[k][0])}: ${formato(puntos[k][1])}${mapa.has(puntos[k][0]) ? `. UE: ${formato(mapa.get(puntos[k][0]))}` : ""}</text>`;
   };
   const n = puntos.length - 1;
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   svg.innerHTML = `${cero ? `<path d="M${m.i} ${base}H${W - m.d}" stroke="${reja}" stroke-width="1.5"/>` : ""}
-<path d="${d}L${X(n)} ${base}L${X(0)} ${base}z" fill="${color}" opacity=".13"/><path d="${d}" fill="none" stroke="${color}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="${d}L${X(n)} ${base}L${X(0)} ${base}z" fill="${color}" opacity=".13"/><path d="${d}" fill="none" stroke="${color}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>${d2 ? `<path d="${d2}" fill="none" stroke="#50646b" stroke-width="2.5" stroke-dasharray="6 5"/>` : ""}
 <text x="${m.i}" y="${H - 7}">${etiqueta(puntos[0][0])}</text><text x="${W - m.d}" y="${H - 7}" text-anchor="end">${etiqueta(puntos[n][0])}</text><g>${pinta(n)}</g>`;
   const g = svg.querySelector("g");
   const mueve = (e) => {

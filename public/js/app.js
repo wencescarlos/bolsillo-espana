@@ -1,6 +1,8 @@
 import { REGLAS, nomina, brutoDesdeNeto } from "./fiscal.js";
 import { resumen, capitalMaximo, cuota, pendiente } from "./hipoteca.js";
-import { lineas, horas, mesCorto } from "./graficas.js";
+import { lineas, horas } from "./graficas.js";
+import { crearTerritorio } from "./territorio.js";
+import { crearPais } from "./pais.js";
 
 const $ = (id) => document.getElementById(id);
 const nf = (d) => new Intl.NumberFormat("es-ES", { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: "always" });
@@ -296,24 +298,13 @@ function pintarHipoteca() {
   } else $("revision").textContent = "";
 }
 
-function pintarComunidades() {
-  if (!D.ipc || !D.vivienda) return;
-  const t = D.vivienda.trimestre;
-  const mia = $("comunidad").value;
-  $("comunidades-texto").textContent = `Cuánto han subido en un año todos los precios (${mesLargo(D.ipc.mes)}) y el precio de compra de la vivienda (${{ 1: "primer", 2: "segundo", 3: "tercer", 4: "cuarto" }[t.at(-1)]} trimestre de ${t.slice(0, 4)}).`;
-  const filas = Object.keys(COMUNIDADES)
-    .map((c) => [c, D.ipc.comunidades[c], D.vivienda.comunidades[c]])
-    .sort((a, b) => (b[2] ?? 0) - (a[2] ?? 0));
-  const v = (x) => (x == null ? "Sin dato" : signo(x, pct));
-  $("tabla").innerHTML = `<table><thead><tr><th scope="col">Comunidad</th><th scope="col">Precios</th><th scope="col">Comprar vivienda</th></tr></thead><tbody>${filas
-    .map(([c, a, b]) => `<tr${c === mia ? ' class="tuya"' : ""}><td>${COMUNIDADES[c]}</td><td>${v(a)}</td><td>${v(b)}</td></tr>`)
-    .join("")}</tbody></table>`;
-}
-
 function pintarFuentes() {
   const F = [
     ["ipc", "Precios (IPC)", "INE", "https://www.ine.es/dyngs/INEbase/es/operacion.htm?c=Estadistica_C&cid=1254736176802&menu=ultiDatos&idp=1254735976607", D.ipc && mesLargo(D.ipc.mes)],
     ["vivienda", "Precio de la vivienda (IPV)", "INE", "https://www.ine.es/dyngs/INEbase/es/operacion.htm?c=Estadistica_C&cid=1254736152838&menu=ultiDatos&idp=1254735976607", D.vivienda && `${D.vivienda.trimestre.replace("-T", ", trimestre ")}`],
+    ["provincias", "Paro, PIB, población, sueldos, hipotecas y turismo", "INE", "https://www.ine.es/dyngs/INEbase/listaoperaciones.htm", D.provincias && `paro, ${D.provincias.paro.cuando.replace(" T", ", trimestre ")}`],
+    ["provincias", "Precio de la vivienda y del alquiler por provincia", "Ministerio de Vivienda y Agenda Urbana", "https://www.mivau.gob.es/vivienda", D.provincias && `${D.provincias.vivienda.cuando.replace("-T", ", trimestre ")} y alquiler de ${D.provincias.alquiler.cuando}`],
+    ["europa", "Comparación con la Unión Europea", "Eurostat", "https://ec.europa.eu/eurostat/data/database", D.europa && mesLargo(D.europa.precios.es.at(-1)[0])],
     ["euribor", "Euríbor a un año", "Banco de España", "https://www.bde.es/webbe/es/estadisticas/", D.euribor && mesLargo(D.euribor.mensual.at(-1)[0])],
     ["luz", "Precio de la luz (PVPC)", "Red Eléctrica", "https://www.ree.es/es/datos/apidatos", D.luz && diaLargo(D.luz.dia)],
     ["butano", "Bombona de butano", "BOE", D.butano ? `https://www.boe.es/buscar/doc.php?id=${D.butano.precios.at(-1).boe}` : "https://www.boe.es", D.butano && diaLargo(D.butano.precios.at(-1).publicado)],
@@ -324,6 +315,18 @@ function pintarFuentes() {
     return `<li><div>${t}, de <a href="${u}">${q}</a></div><span>${f ? `Dato: ${f}${e?.error ? ". La última consulta falló" : ""}` : cargado ? "Sin datos por ahora" : "Cargando…"}</span></li>`;
   }).join("");
 }
+
+const pintarTerritorio = crearTerritorio({
+  $,
+  D,
+  sueldo: () => N?.mes ?? 0,
+  credito: () => {
+    const v = $("clase").value === "variable";
+    const eu = D.euribor?.mensual.at(-1)[1];
+    return { tipo: numero($("interes").value) + (v ? (eu ?? 2.5) : 0), anios: Math.max(5, Math.min(40, +$("plazo").value || 30)) };
+  },
+});
+const pintarPais = crearPais({ $, D });
 
 function guardar() {
   try {
@@ -356,7 +359,8 @@ function todo() {
   pintarEnergia();
   pintarPoder();
   pintarHipoteca();
-  pintarComunidades();
+  pintarTerritorio();
+  pintarPais();
   pintarFuentes();
   $("ejemplo").hidden = tocado;
 }
@@ -400,7 +404,7 @@ addEventListener("resize", () => {
 
 todo();
 await Promise.all(
-  ["ipc", "vivienda", "euribor", "luz", "butano", "carburantes", "estado"].map(async (k) => {
+  ["ipc", "vivienda", "euribor", "luz", "butano", "carburantes", "provincias", "pais", "europa", "estado"].map(async (k) => {
     try {
       const r = await fetch(`datos/${k}.json`);
       if (r.ok) D[k] = await r.json();

@@ -59,12 +59,42 @@
     <p class="aviso" id="foral" hidden></p>
   </div>
 </header>
+<nav class="indice" aria-label="Secciones"><div class="ancho"><a href="#sueldo">Tu sueldo</a><a href="#territorio">Mapa</a><a href="#pais">España</a><a href="#gastos">Tu inflación</a><a href="#precios">Precios</a><a href="#energia">Energía</a><a href="#hipoteca">Hipoteca</a></div></nav>
 <main>
   <section class="ancho" id="reparto">
     <h2>A dónde va cada euro</h2>
     <p id="reparto-texto"></p>
     <div class="barra" id="barra" role="img"></div>
     <ul class="leyenda" id="leyenda"></ul>
+  </section>
+
+  <section class="oscura" id="territorio"><div class="ancho">
+    <div class="elige"><button type="button" id="capa-antes" aria-label="Dato anterior">‹</button><select id="capa" aria-label="Dato del mapa"></select><button type="button" id="capa-despues" aria-label="Dato siguiente">›</button></div>
+    <h2 id="mapa-titulo">España, provincia a provincia</h2>
+    <p id="mapa-texto"></p>
+    <div class="lienzo">
+      <div class="marco"><svg id="mapa" role="img"></svg><p id="pista" aria-hidden="true"></p><div class="escala" id="escala"></div></div>
+      <div class="lados"><div><h3>Más alto</h3><ol class="lista tocar" id="altas"></ol></div><div><h3>Más bajo</h3><ol class="lista tocar" id="bajas"></ol></div></div>
+    </div>
+    <div class="provincia">
+      <div class="pareja"><select id="provincia" aria-label="Provincia"></select><select id="provincia2" aria-label="Comparar con otra provincia"></select></div>
+      <div id="provincia-texto"></div>
+      <div class="tabla" id="provincia-tabla" tabindex="0" role="region" aria-label="Datos de la provincia"></div>
+    </div>
+    <h3 class="cruce">Cruza dos datos</h3>
+    <div class="pareja"><select id="eje-y" aria-label="Dato vertical"></select><select id="eje-x" aria-label="Dato horizontal"></select></div>
+    <svg id="nube" class="grafica" role="img"></svg>
+    <p id="nube-texto"></p>
+  </div></section>
+
+  <section class="ancho" id="pais">
+    <h2>El pulso de España</h2>
+    <p id="pais-texto"></p>
+    <div class="indicadores" id="indicadores" role="group" aria-label="Elige un indicador"></div>
+    <h3 id="indicador-titulo"></h3>
+    <p id="indicador-texto"></p>
+    <svg id="indicador" class="grafica" role="img"></svg>
+    <p class="nota" id="indicador-ue">Línea continua: España. Línea discontinua: media de la Unión Europea.</p>
   </section>
 
   <section class="ancho" id="gastos">
@@ -129,17 +159,12 @@
     <p id="revision"></p>
   </section>
 
-  <section class="ancho" id="comunidades">
-    <h2>Por comunidades</h2>
-    <p id="comunidades-texto"></p>
-    <div class="tabla" id="tabla" tabindex="0" role="region" aria-label="Precios por comunidad"></div>
-  </section>
-
   <section class="ancho" id="fuentes">
     <h2>De dónde sale todo</h2>
     <p>Un programa consulta las fuentes oficiales cada mañana y guarda lo nuevo. Si una falla, se mantiene el último dato bueno.</p>
     <ul class="fuentes" id="lista-fuentes"></ul>
     <p>La retención sigue el método que publica la <a href="https://sede.agenciatributaria.gob.es/Sede/ayuda/consultas-informaticas/retenciones-ayuda-tecnica/calculo-retenciones.html">Agencia Tributaria</a> para 2026 y 2027. Es la de un contrato con un solo pagador durante todo el año. La declaración de la renta puede cambiar el resultado, porque cada comunidad tiene su escala y sus deducciones.</p>
+    <p>El mapa usa los límites provinciales del <a href="https://www.ign.es/">Instituto Geográfico Nacional</a> (CC BY 4.0) y el contorno de los países vecinos de <a href="https://www.naturalearthdata.com/">Natural Earth</a>. Canarias, Ceuta y Melilla no están en su lugar real, y las dos ciudades aparecen ampliadas para que se vean.</p>
     <p>Lo que escribes no sale de tu navegador. Esto es una orientación: no sustituye a tu nómina, a tu banco ni a un asesor.</p>
   </section>
 </main>

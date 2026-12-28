@@ -11,9 +11,12 @@ Es una web estática, sin compilación. Lo que escribe cada persona no sale de s
 | `public/index.html`, `public/css/estilo.css` | Página y diseño |
 | `public/js/fiscal.js` | Seguridad Social y retención de IRPF, por año |
 | `public/js/hipoteca.js` | Cuota, intereses y capital pendiente |
+| `public/js/mapa.js`, `public/js/territorio.js` | Contornos y datos de las 50 provincias, Ceuta y Melilla |
+| `public/js/pais.js` | Indicadores de España y comparación con la Unión Europea |
 | `public/js/graficas.js`, `public/js/app.js` | Gráficas y funcionamiento de la página |
 | `public/datos/` | Datos oficiales. Los escribe el robot: no se editan a mano |
 | `scripts/actualizar.mjs` | Consulta las fuentes y guarda lo nuevo |
+| `scripts/semilla.json` | Precio de la vivienda y alquiler por provincia, que no se actualizan solos |
 | `.github/workflows/datos.yml` | Ejecuta el robot dos veces cada mañana |
 | `pruebas/` | Comprueba los cálculos |
 
@@ -23,12 +26,18 @@ Es una web estática, sin compilación. Lo que escribe cada persona no sale de s
 | --- | --- |
 | Precios (IPC) por producto y comunidad | INE, tablas 76125, 76128 y 76136 |
 | Precio de la vivienda (IPV) | INE, tabla 80270 |
+| Paro, actividad, PIB, población, sueldos, compraventas, hipotecas y turismo | INE |
+| España y la Unión Europea | Eurostat |
 | Euríbor a un año | Banco de España, serie D_1NBAF472 |
 | Luz por horas (PVPC) | Red Eléctrica |
 | Bombona de butano | BOE |
 | Gasolina y gasóleo | Ministerio para la Transición Ecológica |
 
 Si una fuente falla, se conserva el último dato bueno y el error queda en `public/datos/estado.json`.
+
+## Qué hay que revisar cada trimestre
+
+El Ministerio de Vivienda publica el valor tasado por provincia cada tres meses. Hay que copiarlo en `scripts/semilla.json`. El alquiler parte del último nivel provincial del Ministerio y se actualiza con el índice del INE.
 
 ## Qué hay que revisar cada año
 
@@ -39,6 +48,10 @@ El cálculo no cubre los regímenes forales de Navarra y el País Vasco ni la re
 ## Pruebas
 
 `node --test pruebas/*.mjs`
+
+## Mapa
+
+Límites provinciales: Instituto Geográfico Nacional (CC BY 4.0), a través de es-atlas. Países vecinos: Natural Earth.
 
 ## Publicación
 
