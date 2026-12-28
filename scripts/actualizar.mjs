@@ -15,9 +15,9 @@ const leer = async (nombre, porDefecto) => {
 };
 const guardar = (nombre, datos) => writeFile(new URL(nombre, CARPETA), JSON.stringify(datos) + "\n");
 
-async function pedir(url, { texto = false, accept = "application/json", intentos = 3, espera = 4000 } = {}) {
+async function pedir(url, { texto = false, accept = "application/json" } = {}) {
   let fallo;
-  for (let intento = 0; intento < intentos; intento++) {
+  for (let intento = 0; intento < 3; intento++) {
     try {
       const r = await fetch(url, {
         headers: { accept, "user-agent": "bolsillo-espana (github.com/wencescarlos/bolsillo-espana)" },
@@ -29,7 +29,7 @@ async function pedir(url, { texto = false, accept = "application/json", intentos
       return texto === true ? await r.text() : await r.json();
     } catch (e) {
       fallo = e;
-      await new Promise((ok) => setTimeout(ok, espera * Math.min(intento + 1, 4)));
+      await new Promise((ok) => setTimeout(ok, 4000 * (intento + 1)));
     }
   }
   throw new Error(`${url}: ${fallo.cause?.code ?? fallo.message}`);
@@ -371,7 +371,7 @@ async function luz() {
 
 async function carburantes() {
   const direccion = "https://geoportalgasolineras.es/resources/files/preciosEESS_es.xls";
-  const hoja = filas(await pedir(direccion, { texto: "binario", accept: "*/*", intentos: 8, espera: 15_000 }));
+  const hoja = filas(await pedir(direccion, { texto: "binario", accept: "*/*" }));
   const [, d, m, a] = hoja[0]?.[1]?.match(/(\d{2})\/(\d{2})\/(\d{4})/) ?? [];
   exigir(a, "El fichero de gasolineras no tiene fecha");
   const cabecera = hoja.findIndex((f) => f?.[0] === "Provincia");
