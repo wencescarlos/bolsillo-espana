@@ -11,7 +11,7 @@ const TEMAS = {
   "tema-precios": ["Precios", "Luz, gasolina y compra", "M17 4L7 18h8l-1 10 11-15h-8z", { energia: "Luz y gasolina", precios: "Precios", poder: "Antes y ahora" }],
   "tema-espana": ["España", "Mapa, municipios y datos", "M16 28s9-8.5 9-15.5a9 9 0 0 0-18 0C7 19.5 16 28 16 28zM16 9.5a3 3 0 1 0 0 6a3 3 0 0 0 0-6", { territorio: "Mapa", municipio: "Tu municipio", vida: "Cómo se vive", poblacion: "Población", pais: "En cifras" }],
 };
-const SUELTAS = { informe: "Informe PDF", fuentes: "Fuentes", "aviso-legal": "Aviso legal" };
+const SUELTAS = { "mis-datos": "Mis datos", informe: "Informe PDF", fuentes: "Fuentes", "aviso-legal": "Aviso legal" };
 const TITULO = document.title;
 
 const temaDe = (id) => Object.keys(TEMAS).find((t) => id in TEMAS[t][3]);
@@ -31,6 +31,7 @@ export function crearVistas({ $, alCambiar }) {
   function busca() {
     const id = location.hash.slice(1);
     if (id in TEMAS) return ["tema", id];
+    if (id.startsWith("paso-")) return ["mis-datos", null];
     const el = id ? document.getElementById(id) : null;
     const seccion = el?.closest("main>section");
     if (!seccion || seccion.id === "inicio" || seccion.id === "tema") return ["inicio", null];
@@ -71,8 +72,6 @@ export function crearVistas({ $, alCambiar }) {
     dentro = nueva === "tema" ? detalle : null;
     raiz.dataset.vista = vista;
     for (const s of document.querySelectorAll("main>section")) s.classList.toggle("vista", s.id === vista);
-    $("cambiar").setAttribute("aria-expanded", "false");
-    raiz.classList.remove("cambiando");
     pintarTema();
     pintarBarra();
     const titulo = vista === "inicio" ? null : vista === "tema" ? TEMAS[dentro][0] : (TEMAS[temaDe(vista)]?.[3][vista] ?? SUELTAS[vista]);
@@ -82,7 +81,7 @@ export function crearVistas({ $, alCambiar }) {
     if (vista !== "tema" && detalle) detalle.scrollIntoView({ behavior: "instant" });
     else if (!inicial || vista !== "inicio") scrollTo({ top: pulsado ? 0 : (alturas.get(`${vista} ${dentro ?? ""}`) ?? 0), behavior: "instant" });
     if (!inicial && pulsado) {
-      const h = vista === "inicio" ? $("portada") : $(vista).querySelector("h2");
+      const h = vista === "inicio" ? $("portada") : [...$(vista).querySelectorAll("h2")].find((x) => x.getClientRects().length);
       h.tabIndex = -1;
       h.focus({ preventScroll: true });
     }
@@ -100,14 +99,13 @@ export function crearVistas({ $, alCambiar }) {
     if (a.getAttribute("href") === location.hash) cambiar();
   });
   addEventListener("hashchange", () => cambiar());
-  $("cambiar").addEventListener("click", () => {
-    const abre = raiz.classList.toggle("cambiando");
-    $("cambiar").setAttribute("aria-expanded", abre);
-    if (abre) $("cantidad").focus();
-  });
-
   return {
     empezar: () => cambiar(true),
+    ir: (id) => {
+      pulsado = true;
+      if (location.hash === `#${id}`) cambiar();
+      else location.hash = id;
+    },
     pintar: () => {
       pintarTema();
       pintarBarra();

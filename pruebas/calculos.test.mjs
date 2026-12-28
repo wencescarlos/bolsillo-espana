@@ -369,3 +369,12 @@ test("adelantar hipoteca", () => {
   assert.ok(Math.abs(cero.porPlazo.meses - 90) < 1e-9 && Math.abs(cero.porPlazo.ahorra) < 1e-6);
   assert.equal(adelantar({ debe: 5000, interes: 3, meses: 24, extra: 10000 }).porPlazo.meses, 0);
 });
+
+test("el bruto se deduce de lo que llega en todo el año", async () => {
+  const { brutoDesdeNeto } = await import("../public/js/datos.js");
+  const p = { anio: 2026, pagas: 14, proporcion: 1, edad: 35, situacion: 3, hijos: 0, hijosMenores3: 0, compartidos: true, discapacidad: 0, temporal: false, ceutaMelilla: false };
+  for (const bruto of [18000, 26000, 48000, 90000]) {
+    const { neto } = nomina(bruto, p);
+    assert.ok(Math.abs(nomina(brutoDesdeNeto(neto, p), p).neto - neto) < 1);
+  }
+});

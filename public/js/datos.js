@@ -1,0 +1,229 @@
+import { nomina } from "./fiscal.js";
+import { pon } from "./animar.js";
+
+const PASOS = ["sueldo", "lugar", "familia", "casa", "trabajo", "recordar"];
+const NOMBRES = { sueldo: "Tu sueldo", lugar: "Dónde vives", familia: "Tu familia", casa: "Tu casa", trabajo: "Tu trabajo y ahorros" };
+const CASAS = { alquiler: "Alquiler", hipoteca: "Hipoteca", pagada: "Casa pagada", familia: "Sin pagar casa" };
+
+export function brutoDesdeNeto(neto, perfil) {
+  let a = 0;
+  let b = neto * 2.5 + 1000;
+  for (let i = 0; i < 60; i++) {
+    const m = (a + b) / 2;
+    if (nomina(m, perfil).neto < neto) a = m;
+    else b = m;
+  }
+  return Math.round(b);
+}
+
+export function crearDatos({ $, numero, sueldo, perfil, comunidades, formato, ir, guardar }) {
+  const { eur, n0, n2 } = formato;
+  const caja = $("preguntas");
+  const hechos = new Set();
+  let guiado = false;
+  let paso = null;
+  const marcado = (n) => caja.querySelector(`input[name="${n}"]:checked`)?.value;
+  const avisa = (el) => el.dispatchEvent(new Event("input", { bubbles: true }));
+
+  for (const c of caja.querySelectorAll("[data-botones]")) {
+    const id = c.dataset.botones;
+    c.innerHTML = c.dataset.valores
+      .split("|")
+      .map((x) => x.split("="))
+      .map(([v, t]) => `<label><input type="radio" name="b-${id}" value="${v}"><span>${t ?? v}</span></label>`)
+      .join("");
+    c.addEventListener("input", (e) => {
+      e.stopPropagation();
+      $(id).value = e.target.value;
+      if (id === "situacion") $("compartidos").value = e.target.value === "1" ? "no" : "si";
+      avisa($(id));
+    });
+  }
+  const espejos = [...caja.querySelectorAll("[data-espejo]")];
+  for (const x of espejos) {
+    const real = $(x.dataset.espejo);
+    if (x.tagName === "SELECT") x.innerHTML = (x.dataset.vacio == null ? "" : `<option value="">${x.dataset.vacio}</option>`) + real.innerHTML.replace(/ selected=""/g, "");
+    x.addEventListener("input", (e) => {
+      e.stopPropagation();
+      if (!x.value.trim() || (x.id === "m-edad" && !edadBuena())) return;
+      real.value = x.value;
+      avisa(real);
+    });
+  }
+
+  const edadBuena = () => +$("m-edad").value >= 16 && +$("m-edad").value <= 99;
+
+  function aplicar() {
+    const v = numero($("m-cantidad").value);
+    if (v <= 0) return;
+    const neto = marcado("m-tipo") === "neto";
+    const mes = marcado("m-cada") === "mes";
+    const p = { ...perfil(), proporcion: 1 };
+    const directo = neto && mes;
+    document.querySelector(`input[name="modo"][value="${directo ? "neto" : "bruto"}"]`).checked = true;
+    const total = directo ? v : neto ? brutoDesdeNeto(v, p) : mes ? v * p.pagas : v;
+    $("cantidad").value = String(Math.round(total * 100) / 100).replace(".", ",");
+    avisa($("cantidad"));
+  }
+  $("m-cantidad").addEventListener("input", (e) => {
+    e.stopPropagation();
+    aplicar();
+    explicar();
+  });
+  for (const n of ["m-tipo", "m-cada", "pagas"])
+    for (const x of caja.querySelectorAll(`input[name="${n}"]`))
+      x.addEventListener("input", () => {
+        aplicar();
+        explicar();
+      });
+
+  function enSuFormato() {
+    const N = sueldo();
+    if (marcado("m-tipo") === "neto") return marcado("m-cada") === "mes" ? n2.format(N.paga).replace(/,00$/, "") : n0.format(N.neto);
+    return marcado("m-cada") === "mes" ? n2.format(N.bruto / N.perfil.pagas).replace(/,00$/, "") : n0.format(N.bruto);
+  }
+
+  function explicar() {
+    const N = sueldo();
+    const v = numero($("m-cantidad").value);
+    const mes = marcado("m-cada") === "mes";
+    $("m-duda").textContent = v <= 0 ? "" : !mes && v < 4000 ? "Parece poco para todo un año. ¿Es lo que cobras al mes?" : mes && v > 12000 ? "Parece mucho para un mes. ¿Es lo que cobras al año?" : "";
+    $("m-equivale").textContent = v > 0 ? `Son ${eur(N.bruto)} brutos al año. Te llegan unos ${eur(N.paga)} al mes${N.perfil.pagas > 12 ? " y dos pagas extra" : ""}.` : "";
+  }
+
+  function textos() {
+    const N = sueldo();
+    const p = N.perfil;
+    const sit = $("situacion").value;
+    const casa = $("casa").value;
+    const personas = +$("personas").value;
+    return {
+      sueldo: `${eur(N.bruto)} brutos al año, en ${p.pagas} pagas`,
+      lugar: `${comunidades[$("comunidad").value]}, ${p.edad} años`,
+      familia: [p.hijos ? `${p.hijos} ${p.hijos === 1 ? "hijo" : "hijos"}` : "Sin hijos", sit === "2" && "tu pareja casi no tiene ingresos", sit === "1" && p.hijos && "los crías sin pareja", p.discapacidad && "discapacidad reconocida"].filter(Boolean).join(", "),
+      casa: `${CASAS[casa]}${casa === "familia" ? "" : `, ${$("g-casa").value} € al mes`}. ${personas === 1 ? "Vives sin nadie más" : `Sois ${personas === 5 ? "5 o más" : personas}`}`,
+      trabajo: `Desde ${$("alta-mes").selectedOptions[0].textContent} de ${$("alta-anio").value}, ${$("cotizados").value} años cotizados y ${eur(numero($("ahorrado").value))} ahorrados`,
+    };
+  }
+
+  const estan = (l) => l.every((k) => hechos.has(k));
+  const completo = () => estan(["sueldo", "lugar", "familia"]);
+
+  function pintar() {
+    const solo = hechos.has("sueldo");
+    $("tuyo").dataset.estado = completo() ? "listo" : hechos.size ? "medias" : "ejemplo";
+    $("tuyo-texto").textContent = completo() ? "Tus datos:" : hechos.size ? (solo && hechos.size === 1 ? "El sueldo es tuyo. El resto es un ejemplo:" : "Te faltan algunas preguntas. Ahora cuenta con:") : "Esto es un ejemplo:";
+    $("tuyo-boton").textContent = completo() ? "Cambiar" : hechos.size ? "Completar" : "Poner mis datos";
+    $("tuyo-boton").href = completo() ? "#mis-datos" : `#paso-${PASOS.find((k) => !hechos.has(k))}`;
+    $("breve-boton").textContent = hechos.size ? "Mis datos" : "Poner mis datos";
+    $("breve-boton").href = hechos.size ? "#mis-datos" : "#paso-sueldo";
+    $("breve-ejemplo").textContent = hechos.has("sueldo") ? "" : "Ejemplo. ";
+    const t = textos();
+    pon($("mis-respuestas"), Object.entries(NOMBRES).map(([k, n]) => `<li><a href="#paso-${k}"><span><b>${n}</b><small>${t[k]}</small></span>${hechos.has(k) ? "" : "<em>Ejemplo</em>"}</a></li>`).join(""));
+    $("datos-empezar").hidden = hechos.size > 0;
+    $("datos-borrar").hidden = !hechos.size && !$("recordar").checked;
+
+    for (const x of espejos) {
+      if (document.activeElement === x) continue;
+      const real = $(x.dataset.espejo);
+      const vacio = x.dataset.vacio != null && !hechos.has(x.closest(".paso").dataset.paso) && !x.value;
+      if (vacio) x.placeholder = x.tagName === "INPUT" && x.dataset.vacio ? `${x.dataset.vacio} ${real.value}` : "";
+      else x.value = real.value;
+    }
+    for (const c of caja.querySelectorAll("[data-botones]")) {
+      const vacio = c.dataset.vacio != null && !hechos.has(c.closest(".paso").dataset.paso) && !c.querySelector(":checked");
+      if (!vacio) for (const x of c.querySelectorAll("input")) x.checked = x.value === $(c.dataset.botones).value;
+    }
+    const hijos = +$("hijos").value;
+    for (const x of caja.querySelectorAll("[data-si=hijos]")) x.hidden = !hijos;
+    caja.querySelector('input[name="b-situacion"][value="1"]').parentElement.hidden = !hijos;
+    const casa = marcado("b-casa");
+    $("m-casa-caja").hidden = !casa || casa === "familia";
+    $("m-casa-rotulo").textContent = { alquiler: "¿Cuánto pagas de alquiler al mes?", hipoteca: "¿Cuánto pagas de hipoteca al mes?", pagada: "¿Cuánto pagas de comunidad al mes?" }[casa] ?? "";
+    $("m-otros-caja").hidden = +$("personas").value < 2;
+    explicar();
+  }
+
+  function mostrar() {
+    document.documentElement.toggleAttribute("data-pregunta", location.hash.startsWith("#paso-"));
+    const id = location.hash.slice(1);
+    const nuevo = id.startsWith("paso-") ? id.slice(5) : null;
+    if (nuevo && nuevo !== paso && !guiado && !hechos.size) guiado = true;
+    if (!nuevo) guiado = false;
+    if (nuevo === "sueldo" && paso !== "sueldo") $("m-cantidad").value = hechos.has("sueldo") ? enSuFormato() : "";
+    paso = PASOS.includes(nuevo) ? nuevo : null;
+    $("datos-resumen").hidden = !!paso;
+    caja.hidden = !paso;
+    $("m-fallo").textContent = "";
+    if (!paso) return;
+    const i = PASOS.indexOf(paso);
+    for (const x of caja.querySelectorAll(".paso")) x.hidden = x.dataset.paso !== paso;
+    $("m-cuenta").textContent = guiado ? `Pregunta ${i + 1} de ${PASOS.length}` : "Mis datos";
+    $("m-avance").hidden = !guiado;
+    $("m-avance").firstElementChild.style.width = `${((i + 1) / PASOS.length) * 100}%`;
+    $("m-siguiente").textContent = guiado ? "Siguiente" : "Guardar";
+    $("m-saltar").textContent = guiado ? "Saltar" : "Volver sin cambiar más";
+    $("m-botones").hidden = paso === "recordar";
+  }
+
+  function fallo() {
+    if (paso === "sueldo" && numero($("m-cantidad").value) <= 0) return ["m-cantidad", "Escribe lo que cobras o pulsa Saltar."];
+    if (paso === "lugar" && !$("m-comunidad").value) return ["m-comunidad", "Elige tu comunidad o pulsa Saltar."];
+    if (paso === "lugar" && !edadBuena()) return ["m-edad", "Escribe tu edad, entre 16 y 99 años."];
+    if (paso === "casa" && !marcado("b-casa")) return ["preguntas", "Elige cómo es tu casa o pulsa Saltar."];
+    if (paso === "trabajo" && !($("m-mes").value && $("m-anio").value)) return [$("m-mes").value ? "m-anio" : "m-mes", "Elige el mes y el año en que entraste, o pulsa Saltar."];
+    if (paso === "trabajo" && !$("m-ahorrado").value.trim()) return ["m-ahorrado", "Escribe tus ahorros, aunque sea un 0, o pulsa Saltar."];
+    return null;
+  }
+  const seguir = () => ir(guiado ? `paso-${PASOS[PASOS.indexOf(paso) + 1]}` : "mis-datos");
+
+  caja.addEventListener("input", () => ($("m-fallo").textContent = ""), true);
+  caja.addEventListener("submit", () => {
+    const f = fallo();
+    $("m-fallo").textContent = f ? f[1] : "";
+    if (f) return (f[0] === "preguntas" ? caja.querySelector('input[name="b-casa"]') : $(f[0])).focus();
+    hechos.add(paso);
+    pintar();
+    guardar();
+    seguir();
+  });
+  $("m-saltar").addEventListener("click", seguir);
+  const acabar = (si) => {
+    $("recordar").checked = si;
+    pintar();
+    guardar();
+    ir("inicio");
+  };
+  $("recordar-si").addEventListener("click", () => acabar(true));
+  $("recordar-no").addEventListener("click", () => acabar(false));
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest?.('a[href^="#paso-"]');
+    if (a) guiado = !a.closest("#mis-respuestas");
+  }, true);
+  document.addEventListener("input", (e) => {
+    if (e.target.id === "cantidad") hechos.add("sueldo");
+  }, true);
+  $("datos-borrar").addEventListener("click", () => {
+    if (!confirm("¿Borrar todos tus datos y volver al ejemplo?")) return;
+    for (const x of document.querySelectorAll("input,select")) {
+      if (x.type === "checkbox" || x.type === "radio") x.checked = x.defaultChecked;
+      else if (x.tagName === "SELECT") x.selectedIndex = Math.max(0, [...x.options].findIndex((o) => o.defaultSelected));
+      else x.value = x.defaultValue;
+    }
+    $("recordar").checked = false;
+    guardar();
+    history.replaceState(null, "", location.pathname);
+    location.reload();
+  });
+
+  return {
+    pintar,
+    mostrar,
+    estado: () => ({ hechos: [...hechos], tipo: marcado("m-tipo"), cada: marcado("m-cada") }),
+    recuperar: (s) => {
+      if (!s) return PASOS.slice(0, 5).forEach((k) => hechos.add(k));
+      s.hechos.forEach((k) => hechos.add(k));
+      for (const [n, v] of [["m-tipo", s.tipo], ["m-cada", s.cada]]) caja.querySelector(`input[name="${n}"][value="${v}"]`).checked = true;
+    },
+  };
+}

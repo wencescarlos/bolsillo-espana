@@ -1,3 +1,4 @@
+import { crearDatos } from "./datos.js";
 import { crearVistas } from "./vistas.js";
 import { REGLAS, nomina, recibo, brutoDesdePaga } from "./fiscal.js";
 import { declaracion, esCiudad } from "./renta.js";
@@ -138,7 +139,7 @@ function calcularSueldo() {
   $("desglose").innerHTML = datos.map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join("");
   const s = [COMUNIDADES[$("comunidad").value], `${p.edad} años`, p.hijos ? `${p.hijos} ${p.hijos === 1 ? "hijo" : "hijos"}` : "sin hijos"];
   $("situacion-texto").textContent = [...s, `${p.pagas} pagas`, `reglas de ${p.anio}`].join(", ");
-  $("breve").innerHTML = `Con ${eur(bruto)} brutos al año: <b>${eur2(N.paga)}</b> netos al mes`;
+  $("breve").innerHTML = `<span id="breve-ejemplo"></span>Con ${eur(bruto)} brutos al año: <b>${eur2(N.paga)}</b> netos al mes`;
   const a = AVISOS[$("comunidad").value];
   const smi = REGLAS[p.anio].smi;
   const avisos = [a, bruto > 0 && bruto < smi - 1 ? `Está por debajo del salario mínimo a jornada completa de ${p.anio}, ${eur(smi)} al año.` : ""].filter(Boolean);
@@ -184,7 +185,7 @@ function pintarReparto() {
   pintarFlujo($("flujo"), { sueldo: mes, otros: otros(), ss: N.ss / 12, irpf: N.irpf / 12, grupos: trozos.filter(([t]) => t in color) });
   $("leyenda").innerHTML = trozos.map(([t, v, c]) => `<li><i style="background:${c}"></i>${t}<b>${eur(v)}</b></li>`).join("");
   $("reparto-texto").textContent = !N.bruto
-    ? "Escribe tu sueldo arriba para ver el reparto."
+    ? "Pon tu sueldo en «Mis datos» para ver el reparto."
     : queda >= 0
       ? `De los ${eur(mes)} brutos que ganas al mes, repartiendo el año entre 12${otros() ? `, y ${eur(otros())} netos más que entran en casa` : ""}, te quedan ${eur(queda)} después de impuestos y gastos.`
       : `Con estos gastos te faltan ${eur(-queda)} cada mes. Entran ${eur(N.mes + otros())} netos, repartiendo el año entre 12, y gastas ${eur(total)}.`;
@@ -285,7 +286,7 @@ function pintarPoder() {
   const dif = N.bruto - hoy;
   const p = hoy ? (dif / hoy) * 100 : 0;
   $("poder-titulo").textContent = !antesMio && N.bruto ? `Tus ${eur(N.bruto)} de hoy eran como ${eur(pagaIgual)} en ${a}` : !s || !N.bruto ? "¿Ganas más o menos que antes?" : Math.abs(p) < 0.5 ? `Ganas lo mismo que en ${a}` : dif > 0 ? `Has ganado un ${pct(p)} desde ${a}` : `Has perdido un ${pct(-p)} desde ${a}`;
-  $("poder-texto").textContent = !antesMio && N.bruto ? `Los dos sueldos compran lo mismo. Escribe lo que ganabas en ${a} y te digo si has mejorado.` : s ? `Para comprar lo mismo que con ${eur(s)} en ${a} harían falta ${eur(hoy)} hoy. ${!N.bruto ? "Escribe tu sueldo arriba para comparar." : `Tu sueldo bruto es de ${eur(N.bruto)}: ${dif >= 0 ? `${eur(dif)} por encima` : `${eur(-dif)} por debajo`}.`}` : "";
+  $("poder-texto").textContent = !antesMio && N.bruto ? `Los dos sueldos compran lo mismo. Escribe lo que ganabas en ${a} y te digo si has mejorado.` : s ? `Para comprar lo mismo que con ${eur(s)} en ${a} harían falta ${eur(hoy)} hoy. ${!N.bruto ? "Pon tu sueldo en «Mis datos» para comparar." : `Tu sueldo bruto es de ${eur(N.bruto)}: ${dif >= 0 ? `${eur(dif)} por encima` : `${eur(-dif)} por debajo`}.`}` : "";
   const puntos = I.filter(([m]) => m >= `${a}-01`).map(([m, v]) => [m, (s * v) / antes]);
   $("poder-grafica").setAttribute("aria-label", "Sueldo bruto que haría falta cada mes para comprar lo mismo");
   if (s) lineas($("poder-grafica"), { puntos, formato: eur, color: "#a84600" });
@@ -311,7 +312,7 @@ function pintarHipoteca() {
   $("hipoteca-texto").textContent = !capital
     ? "Con esos ahorros no necesitas hipoteca."
     : !N.mes
-      ? "Escribe tu sueldo arriba para saber si puedes pagarla."
+      ? "Pon tu sueldo en «Mis datos» para saber si puedes pagarla."
       : parte <= 30
         ? `Es el ${pct(parte)} de tu sueldo neto. Queda por debajo del tope del 30 al 35 % que suelen poner los bancos.`
         : parte <= 35
@@ -464,8 +465,8 @@ const sociedad = crearSociedad({
 function guardar() {
   try {
     if (!$("recordar").checked) return localStorage.removeItem(CLAVE);
-    const campos = Object.fromEntries([...document.querySelectorAll("input[id]:not([type=checkbox]),select[id]")].map((x) => [x.id, x.value]));
-    localStorage.setItem(CLAVE, JSON.stringify({ campos, radios: Object.fromEntries(["modo", "pagas", "anio"].map((n) => [n, radio(n)])), casa, proporcion, antesMio, personasMias, mios: [...mios] }));
+    const campos = Object.fromEntries([...document.querySelectorAll("input[id]:not([type=checkbox]):not([id^=m-]),select[id]:not([id^=m-])")].map((x) => [x.id, x.value]));
+    localStorage.setItem(CLAVE, JSON.stringify({ campos, radios: Object.fromEntries(["modo", "pagas", "anio"].map((n) => [n, radio(n)])), casa, proporcion, antesMio, personasMias, mios: [...mios], datos: datos.estado() }));
   } catch {}
 }
 
@@ -492,10 +493,14 @@ function recuperar() {
     }
     mios = new Set(s.mios ?? GASTOS.map(([k]) => k).filter((k) => `g-${k}` in s.campos));
     $("recordar").checked = true;
+    return s;
   } catch {}
 }
 
-const vistas = crearVistas({ $, alCambiar: () => todo() });
+const vistas = crearVistas({ $, alCambiar: () => {
+  datos.mostrar();
+  todo();
+} });
 
 function todo() {
   calcularSueldo();
@@ -522,6 +527,7 @@ function todo() {
   pintarTerritorio();
   pintarPais();
   pintarFuentes();
+  datos.pintar();
   vistas.pintar();
 }
 
@@ -534,12 +540,14 @@ $("lista-gastos").innerHTML = GASTOS.map(([k, t, v]) =>
 ).join("");
 const ultimoAnio = new Date().getFullYear() - 1;
 $("anio-antes").innerHTML = Array.from({ length: ultimoAnio - 2001 }, (_, i) => ultimoAnio - i).map((a) => `<option${a === 2021 ? " selected" : ""}>${a}</option>`).join("");
-recuperar();
+const guardado = recuperar();
 const ahora = new Date();
 $("fecha").value = `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, "0")}-${String(ahora.getDate()).padStart(2, "0")}`;
 if (!$("entrada").value) $("entrada").value = `${ahora.getFullYear() - 3}-03-01`;
 $("casa").value = casa;
 despido.copiar();
+const datos = crearDatos({ $, numero, sueldo: () => N, perfil, comunidades: COMUNIDADES, formato: { eur, n0, n2 }, ir: vistas.ir, guardar });
+if (guardado) datos.recuperar(guardado.datos);
 crearInforme({
   $,
   medir: (lee) => {

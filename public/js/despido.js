@@ -98,7 +98,7 @@ export function crearDespido({ $, numero, sueldo }) {
     $("aviso-falta").hidden = !M.preaviso;
     if (mal) {
       $("despido-titulo").textContent = "Lo que te corresponde si se acaba el contrato";
-      $("despido-texto").textContent = !N.bruto ? "Escribe tu sueldo arriba para calcularlo." : "El último día tiene que ser posterior al día en que entraste.";
+      $("despido-texto").textContent = !N.bruto ? "Pon tu sueldo en «Mis datos» para calcularlo." : "El último día tiene que ser posterior al día en que entraste.";
       return;
     }
     const mes = recibo(N.bruto, P);

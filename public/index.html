@@ -33,7 +33,7 @@
   <div class="ancho">
     <p class="marca"><a href="#inicio"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 7V4h10v3M8 12q0-5 8-5t8 5v14q0 3-3 3H11q-3 0-3-3z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><path d="M8 17h16" stroke="currentColor" stroke-width="2.6"/></svg>Bolsillo España</a><span class="pais"><svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#aa151b" d="M0 0h30v20H0z"/><path fill="#f1bf00" d="M0 5h30v10H0z"/></svg>Solo para España</span></p>
     <h1 id="portada">¿Cuánto te queda de verdad?</h1>
-    <div class="breve"><p id="breve"></p><button type="button" id="cambiar" aria-expanded="false" aria-controls="sueldo">Cambiar</button></div>
+    <div class="breve"><p id="breve"></p><a id="breve-boton" href="#paso-sueldo">Mis datos</a></div>
     <form id="sueldo" autocomplete="off">
       <div class="linea">
         <label class="grande" for="cantidad"><span id="rotulo">Sueldo bruto al año</span>
@@ -43,29 +43,8 @@
           <label><input type="radio" name="modo" value="neto"><span>Neto al mes</span></label>
         </fieldset>
       </div>
-      <details class="perfil"><summary>Tu situación: <span id="situacion-texto"></span></summary>
-        <div class="linea junto">
-          <fieldset class="tira"><legend>Pagas</legend>
-            <label><input type="radio" name="pagas" value="12"><span>12</span></label>
-            <label><input type="radio" name="pagas" value="14" checked><span>14</span></label>
-          </fieldset>
-          <fieldset class="tira"><legend>Reglas de</legend>
-            <label><input type="radio" name="anio" value="2026"><span>2026</span></label>
-            <label><input type="radio" name="anio" value="2027"><span>2027</span></label>
-          </fieldset>
-        </div>
-        <div class="campos">
-          <label>Comunidad<select id="comunidad"></select></label>
-          <label>Edad<input id="edad" type="number" min="16" max="99" value="35" inputmode="numeric"></label>
-          <label>Familia<select id="situacion"><option value="3">General</option><option value="2">Con cónyuge que gana menos de 1.500 € al año</option><option value="1">Familia monoparental con hijos a mi cargo</option></select></label>
-          <label>Hijos menores de 25 en casa<select id="hijos"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
-          <label>De ellos, menores de 3 años<select id="menores"><option>0</option><option>1</option><option>2</option></select></label>
-          <label>Los hijos cuentan<select id="compartidos"><option value="si">A medias con el otro progenitor</option><option value="no">Enteros para mí</option></select></label>
-          <label>Discapacidad<select id="discapacidad"><option value="0">No</option><option value="33">Del 33 % al 64 %</option><option value="65">65 % o más</option></select></label>
-          <label>Contrato<select id="contrato"><option value="fijo">Indefinido</option><option value="temporal">Temporal de menos de un año</option></select></label>
-        </div>
-      </details>
     </form>
+    <div class="tuyo" id="tuyo"><p><b id="tuyo-texto"></b> <span id="situacion-texto"></span></p><a class="accion clara" id="tuyo-boton" href="#paso-sueldo">Poner mis datos</a></div>
     <p class="oculto" id="paga-aviso" aria-live="polite"></p>
     <div class="resultado">
       <p class="cifra"><b id="paga"></b><span id="paga-texto"></span></p>
@@ -86,6 +65,81 @@
     <h2 id="tema-titulo"></h2>
     <p id="tema-texto"></p>
     <ul class="apartados" id="tema-lista"></ul>
+  </section>
+
+  <section class="ancho" id="mis-datos">
+    <div id="datos-resumen">
+      <h2>Mis datos</h2>
+      <p>Se usan en todos los apartados y no salen de tu dispositivo. Toca uno para cambiarlo.</p>
+      <a class="accion" id="datos-empezar" href="#paso-sueldo">Contestar las preguntas</a>
+      <ul class="apartados" id="mis-respuestas"></ul>
+      <label class="recordar"><input type="checkbox" id="recordar"> Recordar mis datos en este dispositivo</label>
+      <fieldset class="tira clara"><legend>Calcular con las reglas de</legend>
+        <label><input type="radio" name="anio" value="2026"><span>2026</span></label>
+        <label><input type="radio" name="anio" value="2027"><span>2027</span></label>
+      </fieldset>
+      <button type="button" class="volver" id="datos-borrar">Borrar mis datos</button>
+    </div>
+    <form id="preguntas" autocomplete="off" hidden>
+      <p class="cuenta" id="m-cuenta"></p>
+      <div class="avance" id="m-avance" aria-hidden="true"><i></i></div>
+      <div class="paso" data-paso="sueldo">
+        <h2>¿Cuánto cobras?</h2>
+        <label class="grande" for="m-cantidad"><span>Escribe lo que sepas y marca qué es</span><span class="euro"><input id="m-cantidad" inputmode="decimal" maxlength="10"><i>€</i></span></label>
+        <fieldset><legend>Es lo que cobras</legend><div class="opciones dobles"><label><input type="radio" name="m-cada" value="mes" checked><span>Al mes</span></label><label><input type="radio" name="m-cada" value="anio"><span>Al año</span></label></div></fieldset>
+        <fieldset><legend>Y es</legend><div class="opciones"><label><input type="radio" name="m-tipo" value="neto" checked><span>Neto, lo que llega al banco</span></label><label><input type="radio" name="m-tipo" value="bruto"><span>Bruto, antes de descuentos</span></label></div></fieldset>
+        <fieldset><legend>¿Cuántas pagas tienes?</legend><div class="opciones"><label><input type="radio" name="pagas" value="12"><span>12, con las extras repartidas</span></label><label><input type="radio" name="pagas" value="14" checked><span>14, con dos extras</span></label></div></fieldset>
+        <p class="aviso" id="m-duda" aria-live="polite"></p>
+        <p id="m-equivale"></p>
+        <p class="nota">¿Trabajas por tu cuenta? Tu cálculo está en <a href="#autonomos">Autónomos</a>.</p>
+      </div>
+      <div class="paso" data-paso="lugar">
+        <h2>¿Dónde vives y qué edad tienes?</h2>
+        <label>Comunidad<select id="m-comunidad" data-espejo="comunidad" data-vacio="Elige la tuya"></select></label>
+        <label class="corto">Edad<input id="m-edad" data-espejo="edad" data-vacio="Por ejemplo," inputmode="numeric" maxlength="2"></label>
+      </div>
+      <div class="paso" data-paso="familia">
+        <h2>¿Tienes hijos en casa?</h2>
+        <fieldset><legend>Hijos menores de 25 años</legend><div class="opciones cortas" data-botones="hijos" data-valores="0=Ninguno|1|2|3|4|5=5 o más"></div></fieldset>
+        <fieldset data-si="hijos"><legend>De ellos, menores de 3 años</legend><div class="opciones cortas" data-botones="menores" data-valores="0=Ninguno|1|2=2 o más"></div></fieldset>
+        <fieldset><legend>¿Alguna de estas cosas es tu caso?</legend><div class="opciones" data-botones="situacion" data-valores="3=No|2=Mi cónyuge gana menos de 1.500 € al año|1=Tengo a mis hijos a mi cargo sin pareja"></div></fieldset>
+        <fieldset data-si="hijos"><legend>En la renta, los hijos cuentan</legend><div class="opciones" data-botones="compartidos" data-valores="si=A medias con el otro progenitor|no=Enteros para mí"></div></fieldset>
+        <fieldset><legend>¿Tienes una discapacidad reconocida?</legend><div class="opciones" data-botones="discapacidad" data-valores="0=No|33=Del 33 % al 64 %|65=65 % o más"></div></fieldset>
+      </div>
+      <div class="paso" data-paso="casa">
+        <h2>¿Cómo es tu casa?</h2>
+        <fieldset><legend>La casa donde vives</legend><div class="opciones dobles" data-botones="casa" data-vacio data-valores="alquiler=De alquiler|hipoteca=Con hipoteca|pagada=Ya pagada|familia=No pago por ella"></div></fieldset>
+        <label id="m-casa-caja" class="corto"><span id="m-casa-rotulo"></span><span class="euro"><input id="m-casa" data-espejo="g-casa" data-vacio="De media," inputmode="decimal" maxlength="7"><i>€</i></span><small>Si lo dejas vacío, se usa la media.</small></label>
+        <fieldset><legend>¿Cuántas personas vivís?</legend><div class="opciones cortas" data-botones="personas" data-valores="1|2|3|4|5=5 o más"></div></fieldset>
+        <label id="m-otros-caja" class="corto">Lo que ganan los demás en casa, neto al mes<span class="euro"><input id="m-otros" data-espejo="otros" inputmode="decimal" maxlength="9"><i>€</i></span></label>
+      </div>
+      <div class="paso" data-paso="trabajo">
+        <h2>Tu trabajo y tus ahorros</h2>
+        <fieldset><legend>¿Desde cuándo trabajas en tu empresa?</legend><div class="par"><select id="m-mes" data-espejo="alta-mes" data-vacio="Mes" aria-label="Mes de entrada"></select><select id="m-anio" data-espejo="alta-anio" data-vacio="Año" aria-label="Año de entrada"></select></div></fieldset>
+        <fieldset><legend>Tu contrato es</legend><div class="opciones" data-botones="contrato" data-valores="fijo=Indefinido|temporal=Temporal de menos de un año"></div></fieldset>
+        <label class="corto">¿Cuántos años has cotizado en total?<input id="m-cotizados" data-espejo="cotizados" inputmode="decimal" maxlength="4"><small>Es un cálculo según tu edad. Cámbialo si sabes el tuyo.</small></label>
+        <label class="corto">¿Cuánto tienes ahorrado?<span class="euro"><input id="m-ahorrado" data-espejo="ahorrado" data-vacio="Por ejemplo," inputmode="decimal" maxlength="11"><i>€</i></span></label>
+      </div>
+      <div class="paso" data-paso="recordar">
+        <h2>¿Quieres que este dispositivo recuerde tus datos?</h2>
+        <p>Así no tendrás que ponerlos otra vez. Se guardan solo aquí y nadie más los recibe. Si compartes el dispositivo, quizá prefieras que no.</p>
+        <div class="grandes"><button type="button" class="accion" id="recordar-si">Sí, recordarlos</button><button type="button" class="volver" id="recordar-no">No, solo por ahora</button></div>
+      </div>
+      <p class="fallo" id="m-fallo" role="alert"></p>
+      <div class="grandes" id="m-botones"><button type="submit" class="accion" id="m-siguiente">Siguiente</button><button type="button" class="volver" id="m-saltar">Saltar</button></div>
+    </form>
+    <div hidden>
+      <div class="campos">
+          <label>Comunidad<select id="comunidad"></select></label>
+          <label>Edad<input id="edad" type="number" min="16" max="99" value="35" inputmode="numeric"></label>
+          <label>Familia<select id="situacion"><option value="3">General</option><option value="2">Con cónyuge que gana menos de 1.500 € al año</option><option value="1">Familia monoparental con hijos a mi cargo</option></select></label>
+          <label>Hijos menores de 25 en casa<select id="hijos"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+          <label>De ellos, menores de 3 años<select id="menores"><option>0</option><option>1</option><option>2</option></select></label>
+          <label>Los hijos cuentan<select id="compartidos"><option value="si">A medias con el otro progenitor</option><option value="no">Enteros para mí</option></select></label>
+          <label>Discapacidad<select id="discapacidad"><option value="0">No</option><option value="33">Del 33 % al 64 %</option><option value="65">65 % o más</option></select></label>
+          <label>Contrato<select id="contrato"><option value="fijo">Indefinido</option><option value="temporal">Temporal de menos de un año</option></select></label>
+        </div>
+    </div>
   </section>
 
   <section class="ancho" id="reparto">
@@ -110,7 +164,7 @@
         <p class="nota" id="ejemplo">Son un ejemplo: cámbialos por los tuyos.</p>
         <div class="gastos" id="lista-gastos"></div>
         <button type="button" class="accion" id="restaurar" hidden>Volver a los gastos medios</button>
-        <label class="recordar"><input type="checkbox" id="recordar"> Recordar mis datos en este dispositivo</label>
+        <p class="nota">¿Quieres que no se borren al salir? Elígelo en <a href="#mis-datos">Mis datos</a>.</p>
         <p class="nota">El alquiler medio es el de los contratos ya firmados: uno nuevo suele costar más. No se cuenta la compra de un coche, el tabaco ni el servicio doméstico.</p>
       </div>
       <div>
@@ -846,7 +900,7 @@
       <li><b>Compruébalo antes de decidir.</b> Antes de firmar un despido, pedir una hipoteca, presentar la renta o jubilarte, consulta la fuente oficial, tu convenio y a un profesional.</li>
       <li><b>Las simulaciones no predicen el futuro.</b> El sueldo, los precios, los intereses, las inversiones y la pensión pueden acabar siendo muy distintos.</li>
       <li><b>Responsabilidad.</b> Hasta donde permita la ley, el autor no responde de los daños o pérdidas que resulten de usar la página o de confiar en sus resultados. Esto no limita los derechos que la ley no permite excluir.</li>
-      <li><b>Tus datos.</b> Lo que escribes se queda en tu navegador, también al crear el PDF: el autor no lo recibe ni puede verlo. Solo se guarda en tu dispositivo si marcas «Recordar mis datos», y se borra al desmarcarlo. La página no tiene registro, formularios de contacto, publicidad ni cookies de seguimiento. Cloudflare, que la aloja, puede tratar datos técnicos como la dirección IP para servirla y protegerla, según su <a href="https://www.cloudflare.com/es-es/privacypolicy/">política de privacidad</a>. Si crees que no se respetan tus derechos, puedes reclamar ante la <a href="https://www.aepd.es">Agencia Española de Protección de Datos</a>.</li>
+      <li><b>Tus datos.</b> Lo que escribes se queda en tu navegador, también al crear el PDF: el autor no lo recibe ni puede verlo. Solo se guarda en tu dispositivo si eliges «Recordar mis datos», y se borra al desmarcarlo o al pulsar «Borrar mis datos». La página no tiene registro, formularios de contacto, publicidad ni cookies de seguimiento. Cloudflare, que la aloja, puede tratar datos técnicos como la dirección IP para servirla y protegerla, según su <a href="https://www.cloudflare.com/es-es/privacypolicy/">política de privacidad</a>. Si crees que no se respetan tus derechos, puedes reclamar ante la <a href="https://www.aepd.es">Agencia Española de Protección de Datos</a>.</li>
       <li><b>Citas y licencias.</b> Elaboración propia con datos extraídos del sitio web del INE: <a href="https://www.ine.es">www.ine.es</a>, con licencia <a href="https://creativecommons.org/licenses/by/4.0/deed.es">CC BY 4.0</a>. Elaboración propia con datos extraídos del sitio web del Banco de España (<a href="https://www.bde.es">www.bde.es</a>). El resto sale de los organismos de la lista de fuentes, donde ves la fecha de cada dato. Los datos originales, los nombres y las marcas pertenecen a cada uno, y ninguno responde de los cálculos hechos aquí. La letra es Archivo, con licencia <a href="fuentes/OFL.txt">SIL OFL 1.1</a>.</li>
       <li><b>Código abierto.</b> El código se puede usar, copiar y cambiar con la <a href="https://github.com/wencescarlos/bolsillo-espana/blob/main/LICENSE">licencia MIT</a>, que lo ofrece tal cual y sin garantías. No cubre los datos, el mapa ni la letra, que tienen sus propias condiciones.</li>
       <li><b>Enlaces.</b> La página no controla las webs que enlaza ni responde de su contenido.</li>
