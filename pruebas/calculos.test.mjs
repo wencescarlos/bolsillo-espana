@@ -403,3 +403,19 @@ test("lo cobrado en especie y el plan de empresa acercan el neto a una nómina r
   const a = declaracion(80000, p, "Andalucía").total;
   assert.ok(declaracion(80000, { ...p, plan: 900 }, "Andalucía").total < a && declaracion(80000, { ...p, especie: 600 }, "Andalucía").total > a);
 });
+
+test("la retribución flexible no paga IRPF pero cotiza, y la cuota sindical solo cambia la declaración", () => {
+  const p = { anio: 2026, pagas: 14, proporcion: 1, edad: 35, situacion: 3, hijos: 0, hijosMenores3: 0, compartidos: true, discapacidad: 0, temporal: false, ceutaMelilla: false };
+  const nada = nomina(40000, p);
+  const flex = nomina(40000, { ...p, flexible: 2400 });
+  assert.equal(flex.ss, nada.ss);
+  assert.ok(flex.irpf < nada.irpf && flex.neto > nada.neto - 2400);
+  assert.ok(Math.abs(40000 - flex.flexible - flex.ss - flex.irpf - flex.neto) < 0.01);
+  assert.ok(Math.abs(flex.paga * 12 + flex.extra * 2 - flex.neto) < 1);
+  const sind = nomina(40000, { ...p, sindicato: 240 });
+  assert.equal(sind.tipo, nada.tipo);
+  assert.ok(Math.abs(nada.neto - sind.neto - 240) < 0.01);
+  assert.ok(declaracion(40000, { ...p, sindicato: 240 }, "Andalucía").total < declaracion(40000, p, "Andalucía").total);
+  assert.ok(nomina(1000, { ...p, flexible: 24000, sindicato: 5000 }).neto >= -100);
+  assert.ok(Math.abs(nomina(brutoDesdePaga(2000, { ...p, flexible: 2400, sindicato: 240 }), { ...p, flexible: 2400, sindicato: 240 }).paga - 2000) < 1);
+});

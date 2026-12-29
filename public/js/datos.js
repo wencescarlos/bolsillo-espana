@@ -63,7 +63,8 @@ export function crearDatos({ $, numero, sueldo, perfil, comunidades, formato, ir
     const directo = neto && mes;
     document.querySelector(`input[name="modo"][value="${directo ? "neto" : "bruto"}"]`).checked = true;
     const total = directo ? v : neto ? brutoDesdeNeto(v, p) : mes ? v * p.pagas : v;
-    $("cantidad").value = n2.format(total).replace(/,00$/, "");
+    const fuera = neto && !mes && $("flexible-incluida").value === "no" ? p.flexible : 0;
+    $("cantidad").value = n2.format(Math.max(0, total - fuera)).replace(/,00$/, "");
     avisa($("cantidad"));
   }
   $("m-cantidad").addEventListener("input", (e) => {
@@ -78,12 +79,13 @@ export function crearDatos({ $, numero, sueldo, perfil, comunidades, formato, ir
         explicar();
       });
 
-  for (const id of ["especie", "plan-empresa"]) $(id).addEventListener("input", aplicar);
+  const EXTRAS = ["especie", "plan-empresa", "flexible", "sindicato"];
+  for (const id of [...EXTRAS, "flexible-incluida"]) $(id).addEventListener("input", aplicar);
 
   function enSuFormato() {
     const N = sueldo();
     if (marcado("m-tipo") === "neto") return marcado("m-cada") === "mes" ? n2.format(N.paga).replace(/,00$/, "") : n0.format(N.neto);
-    return marcado("m-cada") === "mes" ? n2.format(N.bruto / N.perfil.pagas).replace(/,00$/, "") : n0.format(N.bruto);
+    return marcado("m-cada") === "mes" ? n2.format(N.escrito / N.perfil.pagas).replace(/,00$/, "") : n0.format(N.escrito);
   }
 
   function explicar() {
@@ -91,7 +93,7 @@ export function crearDatos({ $, numero, sueldo, perfil, comunidades, formato, ir
     const v = numero($("m-cantidad").value);
     const mes = marcado("m-cada") === "mes";
     $("m-duda").textContent = duda(v, mes);
-    $("m-equivale").textContent = v > 0 ? `Son ${eur(N.bruto)} brutos al año. Te llegan unos ${eur(N.paga)} al mes${N.perfil.pagas > 12 ? " y dos pagas extra" : ""}.` : "";
+    $("m-equivale").textContent = v > 0 ? `Son ${eur(N.escrito)} brutos al año${N.fuera ? ` y ${eur(N.fuera)} de retribución flexible` : ""}. Te llegan unos ${eur(N.paga)} al mes${N.perfil.pagas > 12 ? " y dos pagas extra" : ""}.` : "";
   }
 
   function textos() {
@@ -101,7 +103,7 @@ export function crearDatos({ $, numero, sueldo, perfil, comunidades, formato, ir
     const casa = $("casa").value;
     const personas = +$("personas").value;
     return {
-      sueldo: `${eur(N.bruto)} brutos al año, en ${p.pagas} pagas${p.especie ? `. En especie, ${eur(p.especie)}` : ""}${p.plan ? `. Al plan de tu empresa, ${eur(p.plan)}` : ""}`,
+      sueldo: `${eur(N.escrito)} brutos al año, en ${p.pagas} pagas${[["En especie", p.especie], ["Al plan de tu empresa", p.plan], ["Retribución flexible", p.flexible], ["Sindicato", p.sindicato]].filter((x) => x[1]).map(([t, v]) => `. ${t}, ${eur(v)}`).join("")}`,
       lugar: `${comunidades[$("comunidad").value]}, ${p.edad} años`,
       familia: [p.hijos ? `${p.hijos} ${p.hijos === 1 ? "hijo" : "hijos"}` : "Sin hijos", sit === "2" && "tu pareja casi no tiene ingresos", sit === "1" && p.hijos && "los crías sin pareja", p.discapacidad && "discapacidad reconocida"].filter(Boolean).join(", "),
       casa: `${CASAS[casa]}${casa === "familia" ? "" : `, ${$("g-casa").value} € al mes`}. ${personas === 1 ? "Vives sin nadie más" : `Sois ${personas === 5 ? "5 o más" : personas}`}`,
@@ -140,6 +142,7 @@ export function crearDatos({ $, numero, sueldo, perfil, comunidades, formato, ir
     const hijos = +$("hijos").value;
     for (const x of caja.querySelectorAll("[data-si=hijos]")) x.hidden = !hijos;
     caja.querySelector('input[name="b-situacion"][value="1"]').parentElement.hidden = !hijos;
+    $("m-flexible").hidden = !(numero($("flexible").value) > 0) || (marcado("m-tipo") === "neto" && marcado("m-cada") === "mes" && document.querySelector('input[name="modo"]:checked').value === "neto");
     const casa = marcado("b-casa");
     $("m-casa-caja").hidden = !casa || casa === "familia";
     $("m-casa-rotulo").textContent = { alquiler: "¿Cuánto pagas de alquiler al mes?", hipoteca: "¿Cuánto pagas de hipoteca al mes?", pagada: "¿Cuánto pagas de comunidad al mes?" }[casa] ?? "";
@@ -154,7 +157,7 @@ export function crearDatos({ $, numero, sueldo, perfil, comunidades, formato, ir
     if (nuevo && nuevo !== paso && !guiado && !hechos.size) guiado = true;
     if (!nuevo) guiado = false;
     if (nuevo === "sueldo" && paso !== "sueldo") $("m-cantidad").value = hechos.has("sueldo") ? enSuFormato() : "";
-    if (nuevo === "sueldo" && paso !== "sueldo") $("m-aparte").open = numero($("especie").value) + numero($("plan-empresa").value) > 0;
+    if (nuevo === "sueldo" && paso !== "sueldo") $("m-aparte").open = EXTRAS.some((k) => numero($(k).value) > 0);
     paso = PASOS.includes(nuevo) ? nuevo : null;
     $("datos-resumen").hidden = !!paso;
     caja.hidden = !paso;

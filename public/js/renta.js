@@ -84,9 +84,10 @@ export function cuotas(base, perfil, c) {
 export function declaracion(bruto, perfil, c, menos = 0) {
   const p = pasos(bruto, perfil);
   const plan = perfil.pension ? 0 : Math.min(perfil.plan ?? 0, 10000, 0.3 * Math.max(0, p.rnt - p.gastos));
-  const q = cuotas(Math.max(0, p.base + (p.base > 0 ? p.familia : 0) - menos - plan), perfil, c);
+  const sindicato = perfil.pension ? 0 : (perfil.sindicato ?? 0);
+  const q = cuotas(Math.max(0, p.base + (p.base > 0 ? p.familia : 0) - menos - plan - sindicato), perfil, c);
   if (!q) return null;
   const d = REGLAS[perfil.anio].deduccionRenta;
   const deduccion = perfil.pension || p.bruto >= d.fin ? 0 : Math.min(q.total, p.bruto <= d.hasta ? d.importe : d.importe - d.pendiente * (p.bruto - d.hasta));
-  return { ...q, plan, deduccion, total: q.total - deduccion };
+  return { ...q, plan, sindicato, deduccion, total: q.total - deduccion };
 }

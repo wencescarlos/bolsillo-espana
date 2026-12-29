@@ -98,7 +98,8 @@ export function pasos(dinero, perfil) {
   const { anio, situacion = 3, hijos = 0, discapacidad = 0, temporal = false, ceutaMelilla = false, pension = false } = perfil;
   const r = REGLAS[anio];
   const especie = pension || !(dinero > 0) ? 0 : (perfil.especie ?? 0);
-  const bruto = dinero + especie;
+  const flexible = pension ? 0 : Math.min(perfil.flexible ?? 0, Math.max(0, dinero));
+  const bruto = dinero - flexible + especie;
   const limite = EXENTO[situacion][Math.min(hijos, 2)] + (pension ? 600 : 0);
   const ss = cotizacion(dinero, perfil).trabajador;
   const rnt = Math.max(0, bruto - ss);
@@ -120,7 +121,7 @@ export function pasos(dinero, perfil) {
   const suelo = temporal ? 2 : 0;
   let tipo = bruto > 0 ? Math.max(suelo, truncar((cuota / bruto) * 100)) : 0;
   if (ceutaMelilla) tipo = truncar(tipo * 0.4);
-  return { bruto, especie, ss, rnt, gastos, reduccion, familia, base, minimo, integra, porMinimo, deduccion, recorte, exento, limite, cuota, tipo, importe: redondear((dinero * tipo) / 100), aCuenta: redondear((especie * tipo) / 100) };
+  return { bruto, especie, flexible, ss, rnt, gastos, reduccion, familia, base, minimo, integra, porMinimo, deduccion, recorte, exento, limite, cuota, tipo, importe: redondear(((dinero - flexible) * tipo) / 100), aCuenta: redondear((especie * tipo) / 100) };
 }
 
 export function retencion(bruto, perfil) {
@@ -137,8 +138,9 @@ export function recibo(bruto, perfil, extra = false) {
   const mes = bruto / (12 + (perfil.pagas - 12) * parte);
   const salario = redondear(extra ? mes * parte : mes);
   const { tipo, aCuenta: anual } = retencion(bruto, perfil);
-  const irpf = redondear((salario * tipo) / 100);
-  if (extra) return { salario, base: 0, exceso: 0, trabajador: [], empresa: [], tipo, irpf, ss: 0, aCuenta: 0, plan: 0, cuotaEmpresa: 0, neto: redondear(salario - irpf) };
+  const flexible = extra ? 0 : Math.min(redondear((perfil.flexible ?? 0) / 12), salario);
+  const irpf = redondear(((salario - flexible) * tipo) / 100);
+  if (extra) return { salario, base: 0, exceso: 0, trabajador: [], empresa: [], tipo, irpf, ss: 0, aCuenta: 0, plan: 0, flexible: 0, sindicato: 0, cuotaEmpresa: 0, neto: redondear(salario - irpf) };
   const cotiza = bruto > 0 ? (bruto + (perfil.especie ?? 0)) / 12 : 0;
   const base = Math.min(cotiza, r.baseMaxima);
   const exceso = Math.max(0, cotiza - r.baseMaxima);
@@ -156,23 +158,26 @@ export function recibo(bruto, perfil, extra = false) {
   }
   const suma = (l) => redondear(l.reduce((a, x) => a + x.importe, 0));
   const ss = suma(trabajador);
-  const limpio = redondear(salario - ss - irpf);
+  const limpio = redondear(salario - flexible - ss - irpf);
   const aCuenta = Math.min(redondear(anual / 12), Math.max(0, limpio));
   const plan = Math.min(redondear((perfil.plan ?? 0) / 12), Math.max(0, redondear(limpio - aCuenta)));
-  return { salario, base, exceso, trabajador, empresa, tipo, irpf, ss, aCuenta, plan, cuotaEmpresa: suma(empresa), neto: redondear(limpio - aCuenta - plan) };
+  const sindicato = Math.min(redondear((perfil.sindicato ?? 0) / 12), Math.max(0, redondear(limpio - aCuenta - plan)));
+  return { salario, base, exceso, trabajador, empresa, tipo, irpf, ss, aCuenta, plan, flexible, sindicato, cuotaEmpresa: suma(empresa), neto: redondear(limpio - aCuenta - plan - sindicato) };
 }
 
 export function nomina(bruto, perfil) {
   const ss = cotizacion(bruto, perfil);
   const irpf = retencion(bruto, perfil);
-  const limpio = redondear(bruto - ss.trabajador - irpf.importe);
+  const flexible = perfil.pension ? 0 : Math.min(perfil.flexible ?? 0, Math.max(0, bruto));
+  const limpio = redondear(bruto - flexible - ss.trabajador - irpf.importe);
   const aCuenta = Math.min(irpf.aCuenta, Math.max(0, limpio));
   const plan = perfil.pension ? 0 : Math.min(perfil.plan ?? 0, Math.max(0, redondear(limpio - aCuenta)));
-  const neto = redondear(limpio - aCuenta - plan);
-  return { bruto, especie: bruto > 0 && !perfil.pension ? (perfil.especie ?? 0) : 0, ss: ss.trabajador, empresa: ss.empresa, tipo: irpf.tipo, irpf: redondear(irpf.importe + aCuenta), aCuenta, plan, neto, mes: neto / 12, paga: recibo(bruto, perfil).neto, extra: perfil.pagas > 12 ? recibo(bruto, perfil, true).neto : 0 };
+  const sindicato = perfil.pension ? 0 : Math.min(perfil.sindicato ?? 0, Math.max(0, redondear(limpio - aCuenta - plan)));
+  const neto = redondear(limpio - aCuenta - plan - sindicato);
+  return { bruto, especie: bruto > 0 && !perfil.pension ? (perfil.especie ?? 0) : 0, ss: ss.trabajador, empresa: ss.empresa, tipo: irpf.tipo, irpf: redondear(irpf.importe + aCuenta), aCuenta, plan, flexible, sindicato, neto, mes: neto / 12, paga: recibo(bruto, perfil).neto, extra: perfil.pagas > 12 ? recibo(bruto, perfil, true).neto : 0 };
 }
 
-export const soloSueldo = (perfil) => ({ ...perfil, especie: 0, plan: 0 });
+export const soloSueldo = (perfil) => ({ ...perfil, especie: 0, plan: 0, flexible: 0, sindicato: 0 });
 
 export function brutoDesdePaga(paga, perfil) {
   let a = 0;

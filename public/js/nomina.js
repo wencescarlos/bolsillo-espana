@@ -91,8 +91,10 @@ export function crearNomina({ $, D, sueldo, gastos, comunidad, nombres, numero }
     const bruto = anio ? N.bruto : r.salario;
     const irpf = anio ? N.irpf - N.aCuenta : r.irpf;
     const aparte = [
+      ["flexible", "Retribución flexible", "seguro, comida, transporte, guardería…", anio ? N.flexible : r.flexible, "Es sueldo que recibes en servicios y no en dinero. No paga IRPF dentro de unos límites, pero sí cotiza a la Seguridad Social."],
       ["especie", "IRPF de lo que cobras en especie", `${N2.format(N.tipo)}\u00a0% de ${e2(anio ? N.especie : N.especie / 12)}`, anio ? N.aCuenta : r.aCuenta, "Lo que cobras en especie no llega al banco, pero también paga IRPF. Se descuenta del sueldo."],
       ["plan", "Tu parte del plan de pensiones", "de la empresa", anio ? N.plan : r.plan, "Lo que pones tú en el plan de tu empresa. No es un impuesto: es tuyo y lo cobrarás al jubilarte. En la declaración te baja el IRPF."],
+      ["sindicato", "Cuota del sindicato", "la que pagas en nómina", anio ? N.sindicato : r.sindicato, "No cambia la retención de cada mes, pero en la declaración se resta de lo que ganas y te baja el IRPF."],
     ].filter((q) => q[3] > 0);
     const ss = por(r.ss);
     const linea = (k, titulo, detalle, importe, texto) =>
@@ -106,7 +108,7 @@ export function crearNomina({ $, D, sueldo, gastos, comunidad, nombres, numero }
     $("recibo").innerHTML = `<h3>Lo que ganas</h3>
 ${linea("bruto", "Sueldo bruto", anio ? `${P.pagas} pagas` : vista === "extra" ? "paga extra" : `${e0(N.bruto)} al año en ${P.pagas} pagas`, e2(bruto), "En tu nómina puede venir repartido en salario base, complementos, plus de transporte o antigüedad. La suma es lo que cuenta.")}
 <h3>Lo que te descuentan</h3>
-${cot(r.trabajador, "t")}${linea("irpf", "IRPF", `${N2.format(N.tipo)}\u00a0% de ${e2(bruto)}`, `−${e2(irpf)}`, "Es un adelanto del impuesto sobre la renta. La empresa lo ingresa en Hacienda por ti y se ajusta en la declaración.")}${aparte.map(([k, t, d, v, x]) => linea(k, t, d, `−${e2(v)}`, x)).join("")}
+${cot(r.trabajador, "t")}${linea("irpf", "IRPF", `${N2.format(N.tipo)}\u00a0% de ${e2(bruto - (anio ? N.flexible : r.flexible))}`, `−${e2(irpf)}`, "Es un adelanto del impuesto sobre la renta. La empresa lo ingresa en Hacienda por ti y se ajusta en la declaración.")}${aparte.map(([k, t, d, v, x]) => linea(k, t, d, `−${e2(v)}`, x)).join("")}
 <div class="total"><span>${anio ? "Te llega en el año" : "Te llega al banco"}</span><b>${e2(neto)}</b></div>
 ${r.empresa.length ? `<h3>Lo que paga la empresa por ti</h3><p>No sale de tu sueldo, pero es parte de lo que cuestas.</p>${cot(r.empresa, "e")}<div class="total menor"><span>Seguridad Social de la empresa</span><b>${e2(por(r.cuotaEmpresa))}</b></div>` : ""}`;
     $("nomina-titulo").textContent = vista === "extra" ? `En la paga extra te llegan ${e0(neto)}` : anio ? `De ${e0(N.bruto)} te llegan ${e0(neto)}` : `De ${e0(bruto)} te llegan ${e0(neto)}`;
@@ -114,7 +116,7 @@ ${r.empresa.length ? `<h3>Lo que paga la empresa por ti</h3><p>No sale de tu sue
     $("nomina-texto").textContent =
       vista === "extra"
         ? "La paga extra solo lleva IRPF. La Seguridad Social ya se descuenta repartida en los 12 meses, por eso se descuenta menos que en un mes normal."
-        : `Te descuentan ${e0(irpf + ss)}${anio ? " al año" : " al mes"}, el ${pc(pctTotal)} del bruto: ${e0(irpf)} de IRPF y ${e0(ss)} de Seguridad Social.${aparte.length ? ` Aparte van ${e0(aparte.reduce((a, q) => a + q[3], 0))} ${aparte.length > 1 ? "por lo que cobras en especie y tu plan de pensiones" : aparte[0][0] === "plan" ? "a tu plan de pensiones" : "por lo que cobras en especie"}.` : ""} Toca cada línea para ver para qué sirve.`;
+        : `Te descuentan ${e0(irpf + ss)}${anio ? " al año" : " al mes"}, el ${pc(pctTotal)} del bruto: ${e0(irpf)} de IRPF y ${e0(ss)} de Seguridad Social.${aparte.length ? ` Aparte van ${e0(aparte.reduce((a, q) => a + q[3], 0))} de otros descuentos que has puesto tú.` : ""} Toca cada línea para ver para qué sirve.`;
     $("base-texto").textContent = `Tu base de cotización es de ${e2(m.base)} al mes${conExtra ? ", porque incluye la parte proporcional de las extras" : ""}. ${m.exceso > 0 ? `Tu sueldo pasa de la base máxima de ${P.anio}, ${e2(REGLAS[P.anio].baseMaxima)}: por lo que sobra solo se paga la cuota de solidaridad.` : `La máxima de ${P.anio} es ${e2(REGLAS[P.anio].baseMaxima)}.`} Falta la cotización por accidentes de trabajo, que paga la empresa y depende del oficio.`;
   }
 
@@ -160,14 +162,14 @@ ${r.empresa.length ? `<h3>Lo que paga la empresa por ti</h3><p>No sale de tu sue
   function pintarEstado(N) {
     const iva = ivaDe();
     const total = N.irpf + N.ss + N.empresa + (iva ?? 0);
-    const aparte = N.especie + N.plan;
+    const aparte = N.especie + N.plan + N.flexible + N.sindicato;
     const coste = N.bruto + N.especie + N.empresa;
     const queda = N.neto - (iva ?? 0);
     $("estado-titulo").textContent = N.bruto ? `Al Estado van ${e0(total)} al año` : "Lo que va al Estado";
     $("estado-texto").textContent = N.bruto
       ? `De cada 100 € que cuesta tu trabajo, ${e0((total / coste) * 100)} van a impuestos y cotizaciones, y ${e0(((queda + aparte) / coste) * 100)} quedan para ti. Son unos ${e0(total / 12)} al mes.`
       : "";
-    barra("cuna", [["Para ti", queda, C.neto, "#13262d"], ["IRPF", N.irpf, C.irpf], ["Tu Seguridad Social", N.ss, C.ss], ["Seguridad Social de la empresa", N.empresa, C.empresa, "#13262d"], ["IVA de tus gastos", iva ?? 0, C.iva, "#13262d"], ["En especie y plan de empresa", aparte, "#6b5a94"]].filter((q) => q[1] || q[0] !== "En especie y plan de empresa"));
+    barra("cuna", [["Para ti", queda, C.neto, "#13262d"], ["IRPF", N.irpf, C.irpf], ["Tu Seguridad Social", N.ss, C.ss], ["Seguridad Social de la empresa", N.empresa, C.empresa, "#13262d"], ["IVA de tus gastos", iva ?? 0, C.iva, "#13262d"], ["En especie, plan y otros", aparte, "#6b5a94"]].filter((q) => q[1] || q[0] !== "En especie, plan y otros"));
     $("calendario-caja").hidden = !N.bruto;
     const cal = N.bruto && pintarCalendario($("calendario"), N.perfil.anio, [["Seguridad Social", N.ss + N.empresa, C.ss], ["IRPF", N.irpf, C.irpf], ["IVA", iva ?? 0, C.iva], ["Para ti", queda + aparte, C.neto]]);
     if (cal) {
@@ -259,8 +261,8 @@ ${r.empresa.length ? `<h3>Lo que paga la empresa por ti</h3><p>No sale de tu sue
     }
     $("tabla-tramos").innerHTML = `<table><thead><tr><th scope="col">Tramo de base</th><th scope="col">Tipo</th><th scope="col">Tu parte</th><th scope="col">Pagas</th></tr></thead><tbody>${filas.join("")}</tbody></table>`;
 
-    const L = [["Sueldo bruto", N.bruto], ["Lo que cobras en especie", p.especie], ["Seguridad Social", -p.ss], ["Gastos deducibles", -p.gastos], ["Reducción por sueldo bajo", -p.reduccion]];
-    if (tramos === "renta") L.push(["Tu plan de pensiones de empresa", -dec.plan]);
+    const L = [["Sueldo bruto", N.bruto], ["Retribución flexible, que no paga IRPF", -p.flexible], ["Lo que cobras en especie", p.especie], ["Seguridad Social", -p.ss], ["Gastos deducibles", -p.gastos], ["Reducción por sueldo bajo", -p.reduccion]];
+    if (tramos === "renta") L.push(["Tu plan de pensiones de empresa", -dec.plan], ["Cuota del sindicato", -dec.sindicato]);
     if (tramos === "nomina") L.push(["Por tener más de dos hijos", -p.familia]);
     L.push(["Base sobre la que pagas", base, 1]);
     if (tramos === "nomina") {
@@ -284,7 +286,7 @@ ${r.empresa.length ? `<h3>Lo que paga la empresa por ti</h3><p>No sale de tu sue
     } else {
       const d = N.irpf - dec.total;
       $("renta-titulo").textContent = Math.abs(d) < 5 ? "La declaración saldría casi a cero" : d > 0 ? `Hacienda te devolvería ${e0(d)}` : N.bruto <= 22000 ? "Normalmente no tendrías que hacerla" : `Tendrías que pagar ${e0(-d)}`;
-      $("renta-texto").textContent = `En ${nombres[c]} te corresponden ${e0(dec.total)} de IRPF por ${N.perfil.anio} y te habrían retenido ${e0(N.irpf)}. ${d < -5 && N.bruto <= 22000 ? "Con un solo pagador y menos de 22.000 €, normalmente no estás obligado a presentarla, así que no tendrías que pagarlo. " : ""}Es una estimación, no un borrador de Hacienda. No cuenta otras rentas ni deducciones por alquiler, hijos, donativos o plan de pensiones, que pueden bajar el impuesto.${N.perfil.situacion < 3 ? " Hacerla en conjunto con tu familia también puede bajarlo." : ""}${NUEVAS[N.perfil.anio].includes(c) ? ` Ya cuenta con la rebaja que aprobó ${nombres[c]} en diciembre de 2026, pendiente de salir en su boletín oficial.` : N.perfil.anio > 2026 && c.startsWith("Madrid") ? " No incluye la rebaja de medio punto anunciada para 2027, porque aún no es ley." : ""}`;
+      $("renta-texto").textContent = `En ${nombres[c]} te corresponden ${e0(dec.total)} de IRPF por ${N.perfil.anio} y te habrían retenido ${e0(N.irpf)}. ${d < -5 && N.bruto <= 22000 ? "Con un solo pagador y menos de 22.000 €, normalmente no estás obligado a presentarla, así que no tendrías que pagarlo. " : ""}Es una estimación, no un borrador de Hacienda. No cuenta otras rentas ni deducciones por alquiler, hijos, donativos o un plan de pensiones privado, que pueden bajar el impuesto.${N.perfil.situacion < 3 ? " Hacerla en conjunto con tu familia también puede bajarlo." : ""}${NUEVAS[N.perfil.anio].includes(c) ? ` Ya cuenta con la rebaja que aprobó ${nombres[c]} en diciembre de 2026, pendiente de salir en su boletín oficial.` : N.perfil.anio > 2026 && c.startsWith("Madrid") ? " No incluye la rebaja de medio punto anunciada para 2027, porque aún no es ley." : ""}`;
     }
     caja.hidden = !N.bruto;
     if (!N.bruto) return;

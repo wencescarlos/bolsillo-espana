@@ -117,6 +117,8 @@ const perfil = () => ({
   ceutaMelilla: esCiudad($("comunidad").value),
   especie: Math.max(0, Math.min(1e5, numero($("especie").value))),
   plan: Math.max(0, Math.min(1e4, numero($("plan-empresa").value))),
+  flexible: Math.max(0, Math.min(5e4, numero($("flexible").value) * 12)),
+  sindicato: Math.max(0, Math.min(5e3, numero($("sindicato").value) * 12)),
 });
 
 let N = null;
@@ -126,8 +128,9 @@ function calcularSueldo() {
   if (p.situacion === 1 && !p.hijos) p.situacion = 3;
   const c = Math.min(numero($("cantidad").value), 5e6);
   const neto = radio("modo") === "neto";
-  const bruto = neto ? brutoDesdePaga(c, p) : c;
-  N = { ...nomina(bruto, p), perfil: p };
+  const fuera = $("flexible-incluida").value === "no" ? p.flexible : 0;
+  const bruto = neto ? brutoDesdePaga(c, p) : c > 0 ? c + fuera : 0;
+  N = { ...nomina(bruto, p), perfil: p, fuera, escrito: Math.max(0, bruto - fuera) };
   const sube = nomina(bruto + 1000, p).neto - N.neto;
   $("rotulo").textContent = neto ? "Lo que te llega en un mes normal" : "Sueldo bruto al año";
   contar($("paga"), neto ? bruto : N.paga, neto ? eur : eur2);
@@ -142,13 +145,15 @@ function calcularSueldo() {
     ["Seguridad Social al año", eur(N.ss)],
     ...(N.aCuenta ? [["IRPF de lo que cobras en especie", eur(N.aCuenta)]] : []),
     ...(N.plan ? [["Tu plan de pensiones de empresa", eur(N.plan)]] : []),
+    ...(N.flexible ? [["Retribución flexible", eur(N.flexible)]] : []),
+    ...(N.sindicato ? [["Cuota del sindicato", eur(N.sindicato)]] : []),
     ["De 1.000 € de subida te llegan", eur(Math.max(0, sube))],
     ["Lo que cuestas a la empresa", eur(N.bruto + N.especie + N.empresa)],
   ];
   $("desglose").innerHTML = datos.map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join("");
   const s = [COMUNIDADES[$("comunidad").value], `${p.edad} años`, p.hijos ? `${p.hijos} ${p.hijos === 1 ? "hijo" : "hijos"}` : "sin hijos"];
   $("situacion-texto").textContent = [...s, `${p.pagas} pagas`, `reglas de ${p.anio}`].join(", ");
-  $("breve").innerHTML = `<span id="breve-ejemplo"></span>Con ${eur(bruto)} brutos al año: <b>${eur2(N.paga)}</b> netos al mes`;
+  $("breve").innerHTML = `<span id="breve-ejemplo"></span>Con ${eur(N.escrito)} brutos al año: <b>${eur2(N.paga)}</b> netos al mes`;
   const a = AVISOS[$("comunidad").value];
   const smi = REGLAS[p.anio].smi;
   const avisos = [a, bruto > 0 && bruto < smi - 1 ? `Está por debajo del salario mínimo a jornada completa de ${p.anio}, ${eur(smi)} al año.` : ""].filter(Boolean);
@@ -187,12 +192,12 @@ function pintarReparto() {
   const trozos = [
     ["Seguridad Social", N.ss / 12, "#9a6b3f", "#fff"],
     ["IRPF", N.irpf / 12, "#4a636b", "#fff"],
-    ["Plan de empresa", N.plan / 12, "#6b5a94", "#fff"],
+    ["Otros descuentos de tu nómina", (N.plan + N.flexible + N.sindicato) / 12, "#6b5a94", "#fff"],
     ...GRUPOS.map(([t, ks, c, l]) => [t, ks.reduce((a, k) => a + g[k], 0), c, l]),
     ["Te queda", Math.max(0, queda), "#f47b20", "#13262d"],
   ].filter((t) => t[1] > 0.5);
   const color = Object.fromEntries(GRUPOS.map(([t, , c]) => [t, c]));
-  pintarFlujo($("flujo"), { sueldo: mes, otros: otros(), ss: N.ss / 12, irpf: N.irpf / 12, plan: N.plan / 12, grupos: trozos.filter(([t]) => t in color) });
+  pintarFlujo($("flujo"), { sueldo: mes, otros: otros(), ss: N.ss / 12, irpf: N.irpf / 12, aparte: (N.plan + N.flexible + N.sindicato) / 12, grupos: trozos.filter(([t]) => t in color) });
   $("leyenda").innerHTML = trozos.map(([t, v, c]) => `<li><i style="background:${c}"></i>${t}<b>${eur(v)}</b></li>`).join("");
   $("reparto-texto").textContent = !N.bruto
     ? "Pon tu sueldo en «Mis datos» para ver el reparto."
@@ -589,7 +594,7 @@ document.addEventListener("input", (e) => {
   if (["hijos", "situacion"].includes(e.target.id) && !personasMias) $("personas").value = Math.min(5, 1 + +$("hijos").value + ($("situacion").value === "2" ? 1 : 0));
   if (e.target.name === "pagas") proporcion = 1;
   if (e.target.closest?.("#extras")) $("usar-texto").textContent = "";
-  if (e.target.name === "modo" && N) $("cantidad").value = e.target.value === "neto" ? n0.format(N.paga) : n0.format(N.bruto);
+  if (e.target.name === "modo" && N) $("cantidad").value = e.target.value === "neto" ? n0.format(N.paga) : n0.format(N.escrito);
   todo();
   guardar();
 });
