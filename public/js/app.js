@@ -128,7 +128,7 @@ function calcularSueldo() {
   if (p.situacion === 1 && !p.hijos) p.situacion = 3;
   const c = Math.min(numero($("cantidad").value), 5e6);
   const neto = radio("modo") === "neto";
-  const fuera = $("flexible-incluida").value === "no" ? p.flexible : 0;
+  const fuera = $("flexible-base").value === "no" ? p.flexible : 0;
   const bruto = neto ? brutoDesdePaga(c, p) : c > 0 ? c + fuera : 0;
   N = { ...nomina(bruto, p), perfil: p, fuera, escrito: Math.max(0, bruto - fuera) };
   const sube = nomina(bruto + 1000, p).neto - N.neto;
@@ -136,7 +136,7 @@ function calcularSueldo() {
   contar($("paga"), neto ? bruto : N.paga, neto ? eur : eur2);
   $("paga-texto").textContent = neto ? `brutos al año, unos ${eur(recibo(bruto, p).salario)} al mes en ${p.pagas} pagas` : p.pagas > 12 ? `netos al mes, y ${eur2(N.extra)} en cada una de las dos pagas extra` : "netos al mes";
   $("paga").style.setProperty("--n", (neto ? eur(bruto) : eur2(N.paga)).length);
-  $("duda").textContent = duda(c, neto);
+  $("duda").textContent = duda(c, neto) || (!neto && c > 0 && p.flexible && !$("flexible-base").value ? "Falta un dato: ¿tu sueldo bruto ya viene sin la retribución flexible? Contéstalo en «Mis datos», en «Tu sueldo»." : "");
   $("paga-aviso").textContent = `${neto ? eur(bruto) : eur2(N.paga)} ${$("paga-texto").textContent}`;
   const datos = [
     ["Neto al año", eur(N.neto)],

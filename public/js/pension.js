@@ -84,13 +84,18 @@ export function crearPension({ $, numero, sueldo, gastos, supuestos }) {
   let mios = false;
   let antesMio = false;
   $("pension-cuando").innerHTML = CUANDO.map(([v, t]) => `<option value="${v}"${v ? "" : " selected"}>${t}</option>`).join("");
+  const deEntrada = (edad) => {
+    const desde = new Date($("entrada").value);
+    const lleva = Number.isNaN(+desde) ? 0 : Math.floor((Date.now() - desde) / 31557600000);
+    return Math.max(0, edad - 24, Math.min(lleva, edad - 16));
+  };
   $("cotizados").addEventListener("input", () => (mios = $("cotizados").value.trim() !== ""));
   $("antes-ganabas").addEventListener("input", () => (antesMio = $("antes-ganabas").value.trim() !== ""));
 
   function datos() {
     const N = sueldo();
     const edad = N.perfil.edad;
-    if (!mios && document.activeElement !== $("cotizados")) $("cotizados").value = Math.max(0, edad - 24);
+    if (!mios && document.activeElement !== $("cotizados")) $("cotizados").value = deEntrada(edad);
     if (!antesMio && document.activeElement !== $("antes-ganabas")) $("antes-ganabas").value = N0.format(N.bruto);
     return {
       edad,
@@ -199,7 +204,7 @@ export function crearPension({ $, numero, sueldo, gastos, supuestos }) {
     datos,
     previsto,
     recuperar: (c) => {
-      mios = !!c.cotizados;
+      mios = !!c.cotizados && ![Math.max(0, c.edad - 24), deEntrada(+c.edad)].includes(+c.cotizados);
       antesMio = !!c["antes-ganabas"] && c["antes-ganabas"] !== c.cantidad;
     },
   };

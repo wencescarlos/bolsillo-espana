@@ -63,7 +63,7 @@ export function crearDatos({ $, numero, sueldo, perfil, comunidades, formato, ir
     const directo = neto && mes;
     document.querySelector(`input[name="modo"][value="${directo ? "neto" : "bruto"}"]`).checked = true;
     const total = directo ? v : neto ? brutoDesdeNeto(v, p) : mes ? v * p.pagas : v;
-    const fuera = neto && !mes && $("flexible-incluida").value === "no" ? p.flexible : 0;
+    const fuera = neto && !mes && $("flexible-base").value === "no" ? p.flexible : 0;
     $("cantidad").value = n2.format(Math.max(0, total - fuera)).replace(/,00$/, "");
     avisa($("cantidad"));
   }
@@ -79,8 +79,9 @@ export function crearDatos({ $, numero, sueldo, perfil, comunidades, formato, ir
         explicar();
       });
 
+  const abreExtras = () => ($("m-aparte").open = true);
   const EXTRAS = ["especie", "plan-empresa", "flexible", "sindicato"];
-  for (const id of [...EXTRAS, "flexible-incluida"]) $(id).addEventListener("input", aplicar);
+  for (const id of [...EXTRAS, "flexible-base"]) $(id).addEventListener("input", aplicar);
 
   function enSuFormato() {
     const N = sueldo();
@@ -175,6 +176,7 @@ export function crearDatos({ $, numero, sueldo, perfil, comunidades, formato, ir
 
   function fallo() {
     if (paso === "sueldo" && numero($("m-cantidad").value) <= 0) return ["m-cantidad", "Escribe lo que cobras o pulsa Saltar."];
+    if (paso === "sueldo" && !$("m-flexible").hidden && !$("flexible-base").value) return ["m-flexible", "Di de dónde has sacado el sueldo bruto. Está debajo de «Retribución flexible»."];
     if (paso === "lugar" && !$("m-comunidad").value) return ["m-comunidad", "Elige tu comunidad o pulsa Saltar."];
     if (paso === "lugar" && !edadBuena()) return ["m-edad", "Escribe tu edad, entre 16 y 99 años."];
     if (paso === "casa" && !marcado("b-casa")) return ["preguntas", "Elige cómo es tu casa o pulsa Saltar."];
@@ -188,7 +190,8 @@ export function crearDatos({ $, numero, sueldo, perfil, comunidades, formato, ir
   caja.addEventListener("submit", () => {
     const f = fallo();
     $("m-fallo").textContent = f ? f[1] : "";
-    if (f) return (f[0] === "preguntas" ? caja.querySelector('input[name="b-casa"]') : $(f[0])).focus();
+    if (f?.[0] === "m-flexible") abreExtras();
+    if (f) return ({ preguntas: caja.querySelector('input[name="b-casa"]'), "m-flexible": $("m-flexible").querySelector("input") }[f[0]] ?? $(f[0])).focus();
     hechos.add(paso);
     pintar();
     guardar();
