@@ -1,4 +1,4 @@
-import { REGLAS, nomina } from "./fiscal.js";
+import { REGLAS, nomina, soloSueldo } from "./fiscal.js";
 import { declaracion, esCiudad } from "./renta.js";
 
 const SEMANAS = 45;
@@ -8,7 +8,8 @@ const N2 = nf(2);
 const e0 = (v) => `${v < -0.5 ? "−" : ""}${N0.format(Math.abs(v))}\u00a0€`;
 const e2 = (v) => `${N2.format(v)}\u00a0€`;
 
-export function valorar({ bruto, comunidad, horas, ir, extras, gastos }, perfil) {
+export function valorar({ bruto, comunidad, horas, ir, extras, gastos }, todo) {
+  const perfil = soloSueldo(todo);
   const n = nomina(bruto, { ...perfil, ceutaMelilla: esCiudad(comunidad) });
   const dec = declaracion(bruto, perfil, comunidad);
   const renta = dec ? (n.irpf - Math.max(0, dec.total)) / 12 : 0;

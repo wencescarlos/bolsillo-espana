@@ -82,7 +82,7 @@ export function crearAhorro({ $, D, numero, sueldo, gastos, medias, otros, entra
 
     $("ahorro-titulo").textContent = !N.bruto ? "Cuánto puedes ahorrar" : mes >= 0 ? `Podrías ahorrar ${e0(mes)} al mes` : `Te faltan ${e0(-mes)} para cuadrar el mes`;
     $("ahorro-texto").textContent = !N.bruto
-      ? "Escribe tu sueldo arriba."
+      ? "Pon tu sueldo en «Mis datos»."
       : `Entran ${e0(entra)} netos al mes${conExtras ? ", con las extras repartidas," : ""} y gastas ${e0(total)}. ${
           mes >= 0
             ? `Ahorras el ${pc((mes / entra) * 100)} de lo que entra${nacional ? `; la media de los hogares españoles es el ${pc(nacional)}` : ""}. Son ${e0(mes * 12)} al año.`

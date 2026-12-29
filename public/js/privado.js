@@ -144,7 +144,7 @@ export function crearPrivado({ $, numero, sueldo, comunidad, supuestos, pension 
     $("pp-campos").hidden = !listo || faltan < 1;
     if (!listo || faltan < 1) {
       $("pp-titulo").textContent = "Un plan de pensiones privado";
-      $("pp-texto").textContent = listo ? "Con tus datos ya estás en edad de jubilarte, así que no queda tiempo para simularlo." : "Escribe tu sueldo arriba para calcularlo.";
+      $("pp-texto").textContent = listo ? "Con tus datos ya estás en edad de jubilarte, así que no queda tiempo para simularlo." : "Pon tu sueldo en «Mis datos» para calcularlo.";
       return;
     }
     const s = supuestos();

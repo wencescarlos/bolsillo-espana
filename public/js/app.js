@@ -115,6 +115,8 @@ const perfil = () => ({
   discapacidad: +$("discapacidad").value,
   temporal: $("contrato").value === "temporal",
   ceutaMelilla: esCiudad($("comunidad").value),
+  especie: Math.max(0, Math.min(1e5, numero($("especie").value))),
+  plan: Math.max(0, Math.min(1e4, numero($("plan-empresa").value))),
 });
 
 let N = null;
@@ -136,10 +138,12 @@ function calcularSueldo() {
   const datos = [
     ["Neto al año", eur(N.neto)],
     ["Retención de IRPF", `${n2.format(N.tipo)} %`],
-    ["IRPF al año", eur(N.irpf)],
+    ["IRPF al año", eur(N.irpf - N.aCuenta)],
     ["Seguridad Social al año", eur(N.ss)],
+    ...(N.aCuenta ? [["IRPF de lo que cobras en especie", eur(N.aCuenta)]] : []),
+    ...(N.plan ? [["Tu plan de pensiones de empresa", eur(N.plan)]] : []),
     ["De 1.000 € de subida te llegan", eur(Math.max(0, sube))],
-    ["Lo que cuestas a la empresa", eur(N.bruto + N.empresa)],
+    ["Lo que cuestas a la empresa", eur(N.bruto + N.especie + N.empresa)],
   ];
   $("desglose").innerHTML = datos.map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join("");
   const s = [COMUNIDADES[$("comunidad").value], `${p.edad} años`, p.hijos ? `${p.hijos} ${p.hijos === 1 ? "hijo" : "hijos"}` : "sin hijos"];
@@ -183,11 +187,12 @@ function pintarReparto() {
   const trozos = [
     ["Seguridad Social", N.ss / 12, "#9a6b3f", "#fff"],
     ["IRPF", N.irpf / 12, "#4a636b", "#fff"],
+    ["Plan de empresa", N.plan / 12, "#6b5a94", "#fff"],
     ...GRUPOS.map(([t, ks, c, l]) => [t, ks.reduce((a, k) => a + g[k], 0), c, l]),
     ["Te queda", Math.max(0, queda), "#f47b20", "#13262d"],
   ].filter((t) => t[1] > 0.5);
   const color = Object.fromEntries(GRUPOS.map(([t, , c]) => [t, c]));
-  pintarFlujo($("flujo"), { sueldo: mes, otros: otros(), ss: N.ss / 12, irpf: N.irpf / 12, grupos: trozos.filter(([t]) => t in color) });
+  pintarFlujo($("flujo"), { sueldo: mes, otros: otros(), ss: N.ss / 12, irpf: N.irpf / 12, plan: N.plan / 12, grupos: trozos.filter(([t]) => t in color) });
   $("leyenda").innerHTML = trozos.map(([t, v, c]) => `<li><i style="background:${c}"></i>${t}<b>${eur(v)}</b></li>`).join("");
   $("reparto-texto").textContent = !N.bruto
     ? "Pon tu sueldo en «Mis datos» para ver el reparto."

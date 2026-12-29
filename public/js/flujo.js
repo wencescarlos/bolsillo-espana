@@ -6,14 +6,14 @@ const N1 = nf(1);
 const e0 = (v) => `${N0.format(v)}\u00a0€`;
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 
-export function pintarFlujo(svg, { sueldo, otros, ss, irpf, grupos }) {
+export function pintarFlujo(svg, { sueldo, otros, ss, irpf, plan = 0, grupos }) {
   const W = svg.clientWidth;
   const H = svg.clientHeight;
   if (!W) return;
-  const neto = sueldo - ss - irpf + otros;
+  const neto = sueldo - ss - irpf - plan + otros;
   const gasto = grupos.reduce((s, g) => s + g[1], 0);
   const queda = neto - gasto;
-  const total = Math.max(sueldo + otros, ss + irpf + gasto, 1);
+  const total = Math.max(sueldo + otros, ss + irpf + plan + gasto, 1);
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   const alto = 40;
   const filas = [0, (H - alto) / 2, H - alto];
@@ -29,7 +29,7 @@ export function pintarFlujo(svg, { sueldo, otros, ss, irpf, grupos }) {
     });
   };
   const arriba = reparte([{ t: "Sueldo bruto", v: sueldo, c: "#13262d", l: "#fff" }, { t: "Otros ingresos", v: otros, c: "#17765a", l: "#fff" }].filter((x) => x.v > 0.5));
-  const medio = reparte([{ t: "Para ti", v: neto, c: "#f47b20", l: "#13262d" }, { t: "IRPF", v: irpf, c: "#4a636b", l: "#fff" }, { t: "Seg. Social", v: ss, c: "#9a6b3f", l: "#fff" }].filter((x) => x.v > 0.5));
+  const medio = reparte([{ t: "Para ti", v: neto, c: "#f47b20", l: "#13262d" }, { t: "IRPF", v: irpf, c: "#4a636b", l: "#fff" }, { t: "Seg. Social", v: ss, c: "#9a6b3f", l: "#fff" }, { t: "Plan", v: plan, c: "#6b5a94", l: "#fff" }].filter((x) => x.v > 0.5));
   const abajo = reparte([...grupos.map(([t, v, c, l]) => ({ t, v, c, l })), { t: "Te queda", v: queda, c: "#f47b20", l: "#13262d" }].filter((x) => x.v > 0.5));
   const cinta = (x1, w1, y1, x2, w2, y2, c) => {
     const m = (y1 + y2) / 2;
@@ -64,7 +64,7 @@ export function pintarFlujo(svg, { sueldo, otros, ss, irpf, grupos }) {
     return `<rect x="${b.x}" y="${y}" width="${b.w}" height="${alto}" rx="5" fill="${b.c}"/><text x="${b.x + b.w / 2}" y="${y + 26}" text-anchor="middle" style="fill:${b.l}">${texto}</text>`;
   };
   pon(svg, `${s}${[[arriba, 0], [medio, 1], [abajo, 2]].map(([l, k]) => l.map((b) => bloque(b, filas[k])).join("")).join("")}`);
-  svg.setAttribute("aria-label", `De ${e0(sueldo + otros)} al mes, ${e0(ss)} van a la Seguridad Social, ${e0(irpf)} a IRPF y ${e0(neto)} te llegan. ${grupos.map(([t, v]) => `${t}: ${e0(v)}`).join(", ")}. ${queda >= 0 ? `Quedan ${e0(queda)}` : `Faltan ${e0(-queda)}`}.`);
+  svg.setAttribute("aria-label", `De ${e0(sueldo + otros)} al mes, ${e0(ss)} van a la Seguridad Social, ${e0(irpf)} a IRPF${plan > 0.5 ? `, ${e0(plan)} a tu plan de pensiones` : ""} y ${e0(neto)} te llegan. ${grupos.map(([t, v]) => `${t}: ${e0(v)}`).join(", ")}. ${queda >= 0 ? `Quedan ${e0(queda)}` : `Faltan ${e0(-queda)}`}.`);
 }
 
 export function pintarCalendario(svg, anio, partes) {

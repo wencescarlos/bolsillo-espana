@@ -388,3 +388,18 @@ test("los puntos se ponen solos y no cambian la cifra", async () => {
   assert.ok(duda(900000, false) && duda(90000, true) && duda(1700, false));
   assert.ok(!duda(90000, false) && !duda(26000, false) && !duda(1700, true) && !duda(0, false));
 });
+
+test("lo cobrado en especie y el plan de empresa acercan el neto a una nómina real", () => {
+  const p = { anio: 2026, pagas: 14, proporcion: 1, edad: 40, situacion: 3, hijos: 1, hijosMenores3: 0, compartidos: true, discapacidad: 0, temporal: false, ceutaMelilla: false };
+  const sin = nomina(80000, p);
+  const con = nomina(80000, { ...p, especie: 600, plan: 900 });
+  assert.ok(con.tipo > sin.tipo && con.aCuenta > 0 && con.plan === 900);
+  assert.ok(Math.abs(80000 - con.ss - con.irpf - con.plan - con.neto) < 0.01);
+  assert.ok(Math.abs(con.paga * 12 + con.extra * 2 - con.neto) < 1);
+  assert.deepEqual(nomina(80000, { ...p, especie: 0, plan: 0 }), sin);
+  assert.equal(nomina(0, { ...p, especie: 600, plan: 900 }).neto, 0);
+  assert.equal(nomina(20000, { ...p, pension: true, especie: 600, plan: 900 }).neto, nomina(20000, { ...p, pension: true }).neto);
+  assert.ok(nomina(3000, { ...p, especie: 0, plan: 9000 }).neto >= 0);
+  const a = declaracion(80000, p, "Andalucía").total;
+  assert.ok(declaracion(80000, { ...p, plan: 900 }, "Andalucía").total < a && declaracion(80000, { ...p, especie: 600 }, "Andalucía").total > a);
+});

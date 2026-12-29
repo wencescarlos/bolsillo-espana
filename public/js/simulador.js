@@ -48,8 +48,8 @@ export function simular(base, s, planes = {}, hasta = 20) {
     if (jubilado) perfil.pension = true;
     const real = jubilado ? retiro.anual : sueldoEn(t);
     const N = nomina(real, perfil);
-    const irpf = s.congelados ? retencion(real * P, perfil).importe / P : N.irpf;
-    const entra = real - N.ss - irpf + base.otros * 12;
+    const irpf = s.congelados ? (retencion(real * P, perfil).tipo / 100) * (real + N.especie) : N.irpf;
+    const entra = real - N.ss - irpf - N.plan + base.otros * 12;
     if (retiro && t === retiro.t) hechos.push("Te jubilas");
 
     if (casa && !compra && t >= casa.en) {
@@ -170,7 +170,7 @@ export function crearSimulador({ $, numero, sueldo, gastos, otros, tipoCasa, man
     if (!N.bruto) {
       para();
       $("simulador-titulo").textContent = "Tu futuro, año a año";
-      $("simulador-texto").textContent = "Escribe tu sueldo arriba para verlo.";
+      $("simulador-texto").textContent = "Pon tu sueldo en «Mis datos» para verlo.";
       return;
     }
     const total = Object.values(g).reduce((a, b) => a + b, 0);

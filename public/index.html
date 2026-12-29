@@ -90,6 +90,11 @@
         <fieldset><legend>Es lo que cobras</legend><div class="opciones dobles"><label><input type="radio" name="m-cada" value="mes" checked><span>Al mes</span></label><label><input type="radio" name="m-cada" value="anio"><span>Al año</span></label></div></fieldset>
         <fieldset><legend>Y es</legend><div class="opciones"><label><input type="radio" name="m-tipo" value="neto" checked><span>Neto, lo que llega al banco</span></label><label><input type="radio" name="m-tipo" value="bruto"><span>Bruto, antes de descuentos</span></label></div></fieldset>
         <fieldset><legend>¿Cuántas pagas tienes?</legend><div class="opciones"><label><input type="radio" name="pagas" value="12"><span>12, con las extras repartidas</span></label><label><input type="radio" name="pagas" value="14" checked><span>14, con dos extras</span></label></div></fieldset>
+        <details class="bloque" id="m-aparte"><summary><h3>¿Cobras algo en especie o pones dinero en el plan de tu empresa?</h3></summary>
+          <p>Es opcional. Míralo en tu nómina, en los totales del año, para que el resultado se acerque más a lo que te llega.</p>
+          <label>Cobro en especie, al año<span class="euro"><input id="especie" inputmode="decimal" value="0" maxlength="9"><i>€</i></span><small>Suele venir como «valor de la retribución en especie». Pon solo lo que paga IRPF.</small></label>
+          <label>Lo que pongo yo en el plan de pensiones de mi empresa, al año<span class="euro"><input id="plan-empresa" inputmode="decimal" value="0" maxlength="9"><i>€</i></span><small>Suele venir como «aportaciones del partícipe». No cuentes lo que pone la empresa.</small></label>
+        </details>
         <p class="aviso" id="m-duda" aria-live="polite"></p>
         <p id="m-equivale"></p>
         <p class="nota">¿Trabajas por tu cuenta? Tu cálculo está en <a href="#autonomos">Autónomos</a>.</p>

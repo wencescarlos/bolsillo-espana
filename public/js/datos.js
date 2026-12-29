@@ -78,6 +78,8 @@ export function crearDatos({ $, numero, sueldo, perfil, comunidades, formato, ir
         explicar();
       });
 
+  for (const id of ["especie", "plan-empresa"]) $(id).addEventListener("input", aplicar);
+
   function enSuFormato() {
     const N = sueldo();
     if (marcado("m-tipo") === "neto") return marcado("m-cada") === "mes" ? n2.format(N.paga).replace(/,00$/, "") : n0.format(N.neto);
@@ -99,7 +101,7 @@ export function crearDatos({ $, numero, sueldo, perfil, comunidades, formato, ir
     const casa = $("casa").value;
     const personas = +$("personas").value;
     return {
-      sueldo: `${eur(N.bruto)} brutos al año, en ${p.pagas} pagas`,
+      sueldo: `${eur(N.bruto)} brutos al año, en ${p.pagas} pagas${p.especie ? `. En especie, ${eur(p.especie)}` : ""}${p.plan ? `. Al plan de tu empresa, ${eur(p.plan)}` : ""}`,
       lugar: `${comunidades[$("comunidad").value]}, ${p.edad} años`,
       familia: [p.hijos ? `${p.hijos} ${p.hijos === 1 ? "hijo" : "hijos"}` : "Sin hijos", sit === "2" && "tu pareja casi no tiene ingresos", sit === "1" && p.hijos && "los crías sin pareja", p.discapacidad && "discapacidad reconocida"].filter(Boolean).join(", "),
       casa: `${CASAS[casa]}${casa === "familia" ? "" : `, ${$("g-casa").value} € al mes`}. ${personas === 1 ? "Vives sin nadie más" : `Sois ${personas === 5 ? "5 o más" : personas}`}`,
@@ -152,6 +154,7 @@ export function crearDatos({ $, numero, sueldo, perfil, comunidades, formato, ir
     if (nuevo && nuevo !== paso && !guiado && !hechos.size) guiado = true;
     if (!nuevo) guiado = false;
     if (nuevo === "sueldo" && paso !== "sueldo") $("m-cantidad").value = hechos.has("sueldo") ? enSuFormato() : "";
+    if (nuevo === "sueldo" && paso !== "sueldo") $("m-aparte").open = numero($("especie").value) + numero($("plan-empresa").value) > 0;
     paso = PASOS.includes(nuevo) ? nuevo : null;
     $("datos-resumen").hidden = !!paso;
     caja.hidden = !paso;

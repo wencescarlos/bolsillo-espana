@@ -109,7 +109,7 @@ export function crearSociedad({ $, D, sueldo, otros, comunidad, nombres, alquile
     $("compara-titulo").textContent = b ? `Ganas más que ${p} de cada 100 ${quien}` : "¿Cobras más o menos que los demás?";
     $("compara-texto").textContent = b
       ? `Con ${e0(b)} brutos al año. La mitad gana menos de ${e0(filas[0][3])} y la otra mitad, más. La media es mayor, ${e0(filas[0][1])}, porque la suben los sueldos altos.`
-      : "Escribe tu sueldo arriba para saberlo.";
+      : "Pon tu sueldo en «Mis datos» para saberlo.";
     $("gente").innerHTML = Array.from({ length: 100 }, (_, i) => {
       const x = (i % 20) * 20 + 10;
       const y = Math.floor(i / 20) * 34 + 6;

@@ -1,4 +1,4 @@
-import { cotizacion } from "./fiscal.js";
+import { cotizacion, soloSueldo } from "./fiscal.js";
 import { autonomica, cuotas, declaracion, esCiudad } from "./renta.js";
 import { pon } from "./animar.js";
 
@@ -64,7 +64,7 @@ export function crearAutonomos({ $, numero, sueldo, comunidad }) {
 
   function pintar() {
     const N = sueldo();
-    const P = { ...N.perfil, temporal: false };
+    const P = { ...soloSueldo(N.perfil), temporal: false };
     const c = comunidad();
     const foral = !autonomica(c);
     const zona = foral ? GENERAL : c;

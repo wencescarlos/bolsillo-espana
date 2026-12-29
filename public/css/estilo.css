@@ -181,6 +181,10 @@ a.accion{display:inline-grid;place-items:center;text-decoration:none}
 .paso .corto{max-width:340px}
 .paso .grande input{border-color:var(--petroleo)}
 .paso .grande{font-weight:400}
+.paso .bloque{margin-top:0!important;border:0!important;padding:0!important}
+.paso .bloque>summary{padding:4px 0}
+.paso .bloque h3{font-size:17px;font-weight:600;letter-spacing:0;font-stretch:100%;text-decoration:underline;text-underline-offset:4px}
+.paso .bloque label{display:grid;gap:8px;font-weight:600;margin-top:20px;max-width:400px}
 #m-equivale{font-weight:600;min-height:1.55em}
 #duda:empty,#m-duda:empty,#m-fallo:empty{display:none}
 .opciones{display:grid;gap:8px}

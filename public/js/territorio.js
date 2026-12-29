@@ -292,7 +292,7 @@ export function crearTerritorio({ $, D, sueldo, credito, impuesto }) {
     $("provincia2").value = otra;
     const l = orden(valores);
     $("mapa-titulo").textContent = vacio
-      ? "Escribe tu sueldo arriba"
+      ? "Pon tu sueldo en «Mis datos»"
       : capa === "metrosCompra"
         ? `Con tu sueldo comprarías ${m2(l.at(-1)[1])} en ${PROVINCIAS[l.at(-1)[0]]} y ${m2(l[0][1])} en ${PROVINCIAS[l[0][0]]}`
         : capa === "metrosAlquiler"

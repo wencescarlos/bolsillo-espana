@@ -109,7 +109,7 @@ export function crearPension({ $, numero, sueldo, gastos, supuestos }) {
     if (!N.bruto) {
       datos();
       $("pension-titulo").textContent = "Tu pensión";
-      $("pension-texto").textContent = "Escribe tu sueldo arriba para calcularla.";
+      $("pension-texto").textContent = "Pon tu sueldo en «Mis datos» para calcularla.";
       return;
     }
     const d = datos();
