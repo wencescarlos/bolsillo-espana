@@ -12,13 +12,15 @@ const pc = (v) => `${N1.format(v)}\u00a0%`;
 const cifra = (v) => N2.format(v).replace(/,00$/, "");
 
 export const CONCEPTOS = {
-  horas: ["Horas extra", true],
-  formacion: ["Horas de formación", true],
-  pluses: ["Noches, festivos, turnos o guardias", true],
-  comisiones: ["Comisiones u objetivos", false],
-  beneficios: ["Paga de beneficios o bonus", false],
-  otros: ["Otros cobros", false],
+  horas: ["Horas extra", true, "horas extra"],
+  formacion: ["Horas de formación", true, "formación"],
+  beca: ["Beca de formación", false, "beca", 8],
+  pluses: ["Noches, festivos, turnos o guardias", true, "pluses"],
+  comisiones: ["Comisiones u objetivos", false, "comisiones"],
+  beneficios: ["Paga de beneficios o bonus", false, "beneficios", 2],
+  otros: ["Otros cobros", false, "otros cobros"],
 };
+const idMes = (k) => (k === "beneficios" ? "y-cuando" : `y-${k}-cuando`);
 const CAMBIOS = [["1", "Igual"], ["0", "Nada"], ["0.5", "La mitad"], ["0.75", "Un 25 % menos"], ["1.25", "Un 25 % más"], ["1.5", "La mitad más"], ["2", "El doble"]];
 const NIVELES = { tranquilo: ["Tranquilo", 0.7, "un 30 % menos de variables"], normal: ["Normal", 1, "las variables que has puesto"], fuerte: ["Fuerte", 1.3, "un 30 % más de variables"] };
 
@@ -71,7 +73,7 @@ export function crearProximo({ $, D, numero, sueldo, comunidad, ponSueldo }) {
       (k) => `<div class="y-fila" data-k="${k}" hidden><b>${CONCEPTOS[k][0]}</b>
 <label>En 2026, bruto<span class="euro"><input id="y-${k}" inputmode="decimal" value="0" maxlength="10"><i>€</i></span></label>
 <label>En 2027<select id="y-${k}-cambio">${CAMBIOS.map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select></label>
-${k === "beneficios" ? `<label>La cobro en<select id="y-cuando">${MESES.map((m, i) => `<option value="${i}"${i === 2 ? " selected" : ""}>${m}</option>`).join("")}</select></label>` : ""}</div>`,
+<label>Cuándo lo cobro<select id="${idMes(k)}"><option value="">Repartido en el año</option>${MESES.map((m, i) => `<option value="${i}"${i === CONCEPTOS[k][3] ? " selected" : ""}>En ${m.toLowerCase()}</option>`).join("")}</select></label></div>`,
     )
     .join("");
   $("y-niveles").innerHTML = Object.entries(NIVELES).map(([k, [t]]) => `<label><input type="radio" name="y-nivel" value="${k}"${k === nivel ? " checked" : ""}><span><b>${t}</b><strong></strong><small></small></span></label>`).join("");
@@ -146,6 +148,7 @@ ${k === "beneficios" ? `<label>La cobro en<select id="y-cuando">${MESES.map((m, 
     const B = nomina(plan.total + fuera, p27);
     const suma = Object.values(plan.variables).reduce((a, v) => a + v, 0);
     const t = 1 - B.tipo / 100;
+    const deSuelto = antes.suelto * cambios.otros * NIVELES[nivel][1];
     const mesNeto = (B.neto - (plan.extra * 2 + suma) * t) / 12;
 
     $("y-aviso").textContent = antes.sobra
@@ -166,17 +169,17 @@ ${k === "beneficios" ? `<label>La cobro en<select id="y-cuando">${MESES.map((m, 
       x.querySelector("small").textContent = `${e0(q.total)} brutos`;
     }
 
-    const cuando = +$("y-cuando").value;
-    const bono = plan.variables.beneficios * t;
-    const media = ((suma - plan.variables.beneficios) * t) / 12;
-    const meses = MESES.map((_, i) => ({ base: Math.max(0, mesNeto), media, extra: i === 5 || i === 11 ? plan.extra * t : 0, bono: i === cuando ? bono : 0 }));
+    const sueltos = MESES.map((_, i) => claves.filter((k) => plan.variables[k] > 0.5 && $(idMes(k)).value === `${i}`).map((k) => [CONCEPTOS[k][2], k === "otros" ? plan.variables.otros - deSuelto : plan.variables[k]]).filter((x) => x[1] > 0.5));
+    const bonos = sueltos.map((l) => l.reduce((a, x) => a + x[1], 0) * t);
+    const media = (suma * t - bonos.reduce((a, v) => a + v, 0)) / 12;
+    const meses = MESES.map((_, i) => ({ base: Math.max(0, mesNeto), media, extra: i === 5 || i === 11 ? plan.extra * t : 0, bono: bonos[i], nombre: `de ${sueltos[i].map((x) => x[0]).join(" y ")}` }));
     const alto = meses.map((m) => m.base + m.media + m.extra + m.bono);
     const mayor = alto.indexOf(Math.max(...alto));
     dibujar(meses, alto[mayor] - Math.min(...alto) > 1 ? [mayor, `Tu mejor mes, ${MESES[mayor].toLowerCase()}`] : [0, "Cada mes"]);
     $("y-meses").setAttribute("aria-label", `En un mes normal te llegarían ${e0(mesNeto + media)}, y en ${MESES[mayor].toLowerCase()}, ${e0(alto[mayor])}.`);
-    const claro = { base: true, extra: plan.extra > 0.5, bono: bono > 0.5, media: media > 0.5 };
+    const claro = { base: true, extra: plan.extra > 0.5, bono: bonos.some((v) => v > 0.5), media: media > 0.5 };
     for (const li of $("y-claves").children) li.hidden = !claro[li.dataset.k];
-    $("y-nota").textContent = media > 0.5 ? "Las variables van repartidas por igual en los 12 meses. La paga de beneficios sale en el mes que has elegido." : "";
+    $("y-nota").textContent = media > 0.5 ? "Lo que has dejado repartido en el año sale por igual en los 12 meses." : "";
 
     const de26 = { ...variables, otros: variables.otros + antes.suelto };
     const filas = [

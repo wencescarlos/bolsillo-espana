@@ -3,7 +3,7 @@ import { pon } from "./animar.js";
 const N0 = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 0, useGrouping: "always" });
 const e0 = (v) => `${N0.format(v)}\u00a0€`;
 export const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
-const TROZOS = [["bono", "de beneficios"], ["extra", "de extra"], ["media", "de variables"], ["base", "del mes"]];
+const TROZOS = [["bono", "de una vez"], ["extra", "de extra"], ["media", "de variables"], ["base", "del mes"]];
 const enLista = (l) => (l.length > 1 ? `${l.slice(0, -1).join(", ")} y ${l.at(-1)}` : l[0]);
 
 export function crearMeses(caja, dato, detalle) {
@@ -24,7 +24,7 @@ export function crearMeses(caja, dato, detalle) {
     const c = meses[elegido ?? destaca[0]];
     const partes = TROZOS.filter(([k]) => c[k] > 0.5).reverse();
     dato.textContent = `${elegido === null ? destaca[1] : MESES[elegido]}: ${e0(suma(c))}`;
-    detalle.textContent = partes.length > 1 ? `(${enLista(partes.map(([k, t]) => `${e0(c[k])} ${t}`))})` : "";
+    detalle.textContent = partes.length > 1 ? `(${enLista(partes.map(([k, t]) => `${e0(c[k])} ${k === "bono" ? (c.nombre ?? t) : t}`))})` : "";
   }
 
   const elige = (i) => {
