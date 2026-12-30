@@ -582,3 +582,13 @@ test("detecta si la paga extra entra en noviembre o en julio", async () => {
   const l = mesesReales({ total: 36750, mes: 2800, extra: 1500, puntuales: Array(12).fill([]), reales, extras: [5, 10] });
   assert.deepEqual([l[10].extra, l[10].media, l[11].extra, l[11].media], [1500, 100, 0, 50]);
 });
+
+test("el seguro médico tributa solo por lo que pasa del límite de cada persona", async () => {
+  const { repartoSeguro } = await import("../public/js/seguro.js");
+  const r = repartoSeguro({ precio: 60, empresa: 1, tuyos: 2 });
+  assert.deepEqual([r.todo, r.tributa, r.libre, r.libreTuyo, r.mensual], [2160, 660, 1500, 1000, 120]);
+  assert.equal(repartoSeguro({ precio: 40, empresa: 1, tuyos: 3 }).tributa, 0);
+  const d = repartoSeguro({ precio: 60, empresa: 1, tuyos: 1, discapacidad: 2 });
+  assert.deepEqual([d.tributa, d.libreTuyo], [0, 720]);
+  assert.equal(repartoSeguro({ precio: 60, empresa: 0, tuyos: 0 }).todo, 0);
+});

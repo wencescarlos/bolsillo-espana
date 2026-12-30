@@ -21,6 +21,7 @@ Es una web estática, sin compilación. Lo que escribe cada persona no sale de s
 | `public/js/copia.js` | Guarda y carga una copia de los datos en un archivo |
 | `public/js/portada.js` | Gráficos del desglose en la portada |
 | `public/js/proximo.js` | Simulación de 2027 a partir de lo cobrado en 2026 |
+| `public/js/seguro.js` | Parte del seguro médico de empresa que tributa y lo que ahorra |
 | `public/js/declara.js` | Lo que devuelve Hacienda y por qué: sindicato, plan, conjunta y modelo 145 |
 | `public/js/tipos.js` | IRPF que calcula la empresa cada mes y tipo fijo que deja la declaración a cero |
 | `public/js/meses.js` | Gráfica de los 12 meses |

@@ -10,6 +10,7 @@ import { crearNomina } from "./nomina.js";
 import { crearPagas } from "./pagas.js";
 import { crearProximo } from "./proximo.js";
 import { crearDeclara } from "./declara.js";
+import { crearSeguro } from "./seguro.js";
 import { crearTipos } from "./tipos.js";
 import { crearSimulador } from "./simulador.js";
 import { crearPension } from "./pension.js";
@@ -458,6 +459,19 @@ const proximo = crearProximo({
 });
 
 const declara = crearDeclara({ $, numero, casos: () => proximo.casos(), comunidad: () => $("comunidad").value });
+const seguro = crearSeguro({
+  $,
+  numero,
+  casos: () => proximo.casos(),
+  comunidad: () => $("comunidad").value,
+  ponNomina: (x) => {
+    $("especie").value = x.especie;
+    $("flexible").value = x.flexible;
+    todo();
+    guardar();
+    location.hash = "paso-sueldo";
+  },
+});
 const tipos = crearTipos({ $, casos: () => proximo.casos(), comunidad: () => $("comunidad").value });
 
 const pintarAhorro = crearAhorro({
@@ -589,6 +603,7 @@ function todo() {
   proximo.pintar();
   tipos.pintar();
   declara.pintar();
+  seguro.pintar();
   portada.anio();
   despido.pintar();
   pintarInflacion();

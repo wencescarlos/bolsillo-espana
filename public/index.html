@@ -750,6 +750,37 @@
     </div>
   </section>
 
+  <section class="ancho" id="seguro">
+    <h2 id="se-titulo"></h2>
+    <p id="se-texto" aria-live="polite"></p>
+    <div class="campos junto aparte">
+      <label>Precio al mes por persona<span class="euro"><input id="se-precio" inputmode="decimal" value="" maxlength="8"><i>€</i></span></label>
+      <label>Personas que paga la empresa<select id="se-empresa"><option>0</option><option selected>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+      <label>Personas que pagas tú en la nómina<select id="se-tuyos"><option selected>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+      <label>De ellas, con discapacidad<select id="se-especial"><option selected>0</option><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+    </div>
+    <p class="nota">Si no sabes el precio, divide lo que te descuentan al mes entre las personas que pagas tú.</p>
+    <div id="se-hay">
+      <h3 class="aparte">Qué parte tributa al año</h3>
+      <div id="se-barras"></div>
+      <h3 class="aparte">Lo que supone para ti</h3>
+      <ul class="lista partida" id="se-ganas"></ul>
+      <h3 class="aparte">Si sube el precio</h3>
+      <label class="mando" for="se-sube"><span>Subida: <b id="se-sube-valor"></b></span><input id="se-sube" type="range" min="0" max="30" step="1" value="0"></label>
+      <p id="se-sube-texto" aria-live="polite"></p>
+      <h3 class="aparte">Llévalo a tu nómina</h3>
+      <button type="button" class="accion" id="se-usar">Poner estos importes en mis datos</button>
+      <p id="se-usado" aria-live="polite"></p>
+    </div>
+    <h3 class="aparte">Cómo funciona</h3>
+    <ul class="reglas">
+      <li><b>El límite es por persona.</b> Son 500&nbsp;€ al año para ti, tu cónyuge y cada hijo, o 1.500&nbsp;€ si tiene una discapacidad.</li>
+      <li><b>Tiene que pagarlo la empresa a la aseguradora.</b> Si lo pagas tú y te devuelven el dinero, tributa entero.</li>
+      <li><b>Lo que se pasa sale en la nómina</b> como retribución en especie, con su ingreso a cuenta. Si te cuentan más, pregunta en Recursos Humanos.</li>
+    </ul>
+    <p class="nota">Es una estimación. En el País Vasco y Navarra las reglas son otras.</p>
+  </section>
+
   <section class="ancho" id="aumento">
     <h2 id="subida-titulo">Si te suben el sueldo</h2>
     <label class="mando" for="subida"><span>Subida bruta al año: <b id="subida-valor"></b></span><input id="subida" type="range" min="250" max="15000" step="250" value="2000"></label>
