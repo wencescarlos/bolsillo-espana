@@ -2,6 +2,7 @@ import { ANTES, DESPUES } from "./anios.js";
 import { alVer, contar, pon } from "./animar.js";
 import { REGLAS, ULTIMAS_REGLAS, margenPara, nomina } from "./fiscal.js";
 import { MESES, crearMeses } from "./meses.js";
+import { retenidoEn } from "./declara.js";
 import { declaracion } from "./renta.js";
 import { curva, curvaDeEmpresa, encajar, sujetoPara } from "./tipos.js";
 
@@ -253,7 +254,7 @@ export function crearProximo({ $, D, numero, sueldo, comunidad, ponSueldo, repas
     const fijos26 = fijosDe(antes);
     const sujetos26 = lista.map((m) => sujeto(m.bruto));
     const colchon = enero > 0 ? sujetoPara(enero, p26) - suma(fijos26) : Math.max(0, suma(sujetos26) - suma(fijos26));
-    const retenido = Math.max(0, numero($("de-retenido").value));
+    const retenido = retenidoEn($, numero);
     const sueltos = (l) => l.map((m) => suma(m.bonos.map((x) => x[1])));
     const { modo, tipos: calculados } = curvaDeEmpresa({ sujetos: sujetos26, fijos: fijos26, perfil: p26, enero, colchon, diciembre: enero > 0 ? diciembre : 0, retenido, puntuales: sueltos(lista) });
     const tipos26 = encajar(calculados, enero, diciembre, sujetos26, retenido);
@@ -384,7 +385,7 @@ export function crearProximo({ $, D, numero, sueldo, comunidad, ponSueldo, repas
         }
         s.guardado = null;
         s.margenAntes = 0;
-        for (const id of [...MESES.map((_, i) => `y-m-${i}`), "y-diciembre", "de-retenido"]) campos[id] = "";
+        for (const id of [...MESES.map((_, i) => `y-m-${i}`), "y-diciembre", "de-retenido", "de-acuenta"]) campos[id] = "";
         campos["y-enero"] = campos["y-irpf"] ?? "";
         campos["y-irpf"] = "";
         s.mios = ["tocado", "estreno"];

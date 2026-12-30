@@ -24,6 +24,11 @@ export function desgloseRenta({ total, perfil, sujetos, tipos }, comunidad, pare
   return { elegida, retenido, limpia, sindicato: limpia - conSindicato, plan: conSindicato - sola, sola, juntos: juntos?.total ?? null, ahorro, compensa: ahorro > 1, devuelve: retenido - sola + Math.max(0, ahorro) };
 }
 
+export function retenidoEn($, numero) {
+  const dinero = Math.max(0, numero($("de-retenido").value));
+  return dinero > 0 ? dinero + Math.max(0, numero($("de-acuenta").value)) : 0;
+}
+
 export function crearDeclara({ $, numero, casos, comunidad }) {
   let anio = ANTES;
   $("declaracion").addEventListener("input", (e) => {
@@ -53,8 +58,12 @@ export function crearDeclara({ $, numero, casos, comunidad }) {
     const conHijos = hijos > 0 && ((estado === "solo" && real === 1) || (estado === "hecho" && mios));
     const pareja = conHijos ? 0 : !matrimonio ? null : escrito ? Math.max(0, numero(escrito)) : real === 2 ? 0 : null;
     $("de-pareja-caja").hidden = estado !== "casado";
-    const R = desgloseRenta(C, comunidad(), pareja, conHijos, anio === ANTES ? Math.max(0, numero($("de-retenido").value)) : 0);
-    const deVerdad = anio === ANTES && numero($("de-retenido").value) > 0;
+    const R = desgloseRenta(C, comunidad(), pareja, conHijos, anio === ANTES ? retenidoEn($, numero) : 0);
+    const deVerdad = anio === ANTES && retenidoEn($, numero) > 0;
+    const especie = C.perfil.especie > 0;
+    const aparte = numero($("de-acuenta").value) > 0;
+    $("de-acuenta-caja").hidden = !especie && !aparte;
+    $("de-suma").textContent = !deVerdad ? "" : aparte ? `En total, ${N2.format(retenidoEn($, numero))}\u00a0€.` : especie ? "Te falta la segunda casilla: lo que cobras en especie también lleva IRPF." : "";
     $("de-retenido-caja").hidden = anio !== ANTES;
 
     const con = (m145) => pasos(C.total, { ...C.perfil, margen: 0, m145 }).tipo;

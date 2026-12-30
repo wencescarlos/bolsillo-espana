@@ -718,7 +718,15 @@
     <p id="de-texto" aria-live="polite"></p>
     <div id="de-hay">
       <fieldset class="tira clara aparte" id="de-anio"><legend>Año</legend><label><input type="radio" name="de-anio" value="2026" data-anio="antes" checked><span data-anio="antes">2026</span></label><label><input type="radio" name="de-anio" value="2027" data-anio="despues"><span data-anio="despues">2027</span></label></fieldset>
-      <div class="campos junto" id="de-retenido-caja"><label>IRPF que te han retenido en todo el año, si lo sabes<span class="euro"><input id="de-retenido" inputmode="decimal" value="" maxlength="10"><i>€</i></span><small>Está en los acumulados de la nómina de diciembre. Suma las retenciones y los ingresos a cuenta del trabajador.</small></label></div>
+      <div id="de-retenido-caja">
+        <h3 class="aparte">Lo que te han retenido, si lo sabes</h3>
+        <p class="nota">Cópialo de los acumulados del año, en la nómina de diciembre. La página lo suma.</p>
+        <div class="campos junto">
+          <label>Retenciones a cuenta<span class="euro"><input id="de-retenido" inputmode="decimal" value="" maxlength="10"><i>€</i></span></label>
+          <label id="de-acuenta-caja">Ingresos a cuenta del trabajador<span class="euro"><input id="de-acuenta" inputmode="decimal" value="" maxlength="10"><i>€</i></span><small>Es el IRPF de lo que cobras en especie.</small></label>
+        </div>
+        <p id="de-suma" aria-live="polite"></p>
+      </div>
       <h3 class="aparte">De dónde sale</h3>
       <div id="de-pasos"></div>
       <details class="bloque"><summary><h3>La cuenta, paso a paso</h3></summary><ul class="lista partida" id="de-cuenta"></ul><p class="nota" id="de-cuenta-nota"></p></details>
