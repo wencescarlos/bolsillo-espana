@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bolsillo España: tu sueldo, tus gastos y los precios reales</title>
-<meta name="description" content="Calcula tu sueldo neto y tu IRPF, mira cuánto te queda tras la vivienda, la comida y la luz, y cuánto te cuesta la inflación. Con datos de fuentes públicas que se actualizan solos.">
+<meta name="description" content="Para quien trabaja en una empresa: calcula tu sueldo neto y tu IRPF, mira cuánto te queda tras la vivienda, la comida y la luz, y cuánto te cuesta la inflación. Con datos de fuentes públicas que se actualizan solos.">
 <meta name="theme-color" content="#12313a">
 <meta property="og:title" content="Bolsillo España">
-<meta property="og:description" content="Tu sueldo neto, la vivienda y los precios de cada provincia, con datos de fuentes públicas.">
+<meta property="og:description" content="Para quien trabaja en una empresa: tu sueldo neto, la vivienda y los precios de cada provincia, con datos de fuentes públicas.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://bolsillo-espana.wencescarlos.workers.dev/">
 <link rel="canonical" href="https://bolsillo-espana.wencescarlos.workers.dev/">
@@ -139,7 +139,6 @@
         </details>
         <p class="aviso" id="m-duda" aria-live="polite"></p>
         <p id="m-equivale"></p>
-        <p class="nota">¿Trabajas por tu cuenta? Tu cálculo está en <a href="#autonomos">Autónomos</a>.</p>
       </div>
       <div class="paso" data-paso="lugar">
         <h2>¿Dónde vives y qué edad tienes?</h2>
@@ -346,7 +345,7 @@
         <li><b>Puedes adelantarla hasta dos años</b> si tienes 35 cotizados, con un recorte para siempre. Si esperas, sube un 4&nbsp;% por año.</li>
         <li id="pension-limites"></li>
       </ul>
-      <p class="nota" id="pension-nota">Es una estimación con las reglas que hay publicadas para trabajadores por cuenta ajena. Usa las subidas de sueldo y precios que elijas en «Año a año». Los meses de paro con prestación también cotizan. No incluye el complemento por hijos ni despidos, trabajos duros o discapacidad, que tienen reglas propias. Las leyes pueden cambiar antes de que te jubiles.</p>
+      <p class="nota" id="pension-nota">Es una estimación con las reglas que hay publicadas para trabajadores de empresas. Usa las subidas de sueldo y precios que elijas en «Año a año». Los meses de paro con prestación también cotizan. No incluye el complemento por hijos ni despidos, trabajos duros o discapacidad, que tienen reglas propias. Las leyes pueden cambiar antes de que te jubiles.</p>
     </div>
   </section>
 
@@ -394,7 +393,6 @@
           <ul class="reglas">
             <li><b>1.500&nbsp;€ al año en un plan individual,</b> o el 30&nbsp;% de lo que ganas si es menos.</li>
             <li><b>Hasta 10.000&nbsp;€ con plan de empresa,</b> sumando lo que ponéis los dos. Lo tuyo depende de lo que ponga ella.</li>
-            <li><b>Autónomos: 4.250&nbsp;€ más</b> en un plan de empleo simplificado, 5.750&nbsp;€ en total.</li>
             <li><b>1.000&nbsp;€ más en el plan de tu cónyuge,</b> si gana menos de 8.000&nbsp;€ al año.</li>
             <li><b>Al cobrarlo, paga IRPF como un sueldo.</b> Todo, no solo lo que ha ganado. Lo metido antes de 2007 puede tener una rebaja del 40&nbsp;% si se cobra de golpe.</li>
             <li><b>Se cobra al jubilarte,</b> o antes por paro largo, enfermedad grave, incapacidad o dependencia. También lo que lleve dentro 10 años o más.</li>
@@ -826,35 +824,6 @@
     </div>
   </section>
 
-  <section class="ancho" id="autonomos">
-    <h2 id="autonomos-titulo">Si eres autónomo</h2>
-    <p id="autonomos-texto" aria-live="polite"></p>
-    <div class="campos corta">
-      <label>Ingresas al mes, sin IVA<span class="euro"><input id="au-ingresos" inputmode="decimal" value="2.500" maxlength="9"><i>€</i></span></label>
-      <label>Gastos del trabajo al mes, sin IVA<span class="euro"><input id="au-gastos" inputmode="decimal" value="300" maxlength="9"><i>€</i></span></label>
-      <label>¿Empiezas ahora?<select id="au-empieza"><option value="no">No, ya llevo tiempo</option><option value="si">Sí, con tarifa plana</option></select></label>
-    </div>
-    <p class="aviso" id="au-foral" hidden>Navarra y el País Vasco tienen su propio IRPF. Aquí ves el cálculo del resto de España.</p>
-    <div id="au-datos">
-      <div class="barra baja" id="au-barra" role="img"></div>
-      <ul class="leyenda" id="au-barra-leyenda"></ul>
-      <div class="dos aparte">
-        <div><h3>De lo que ingresas a tu bolsillo</h3><ul class="lista partida" id="au-pasos"></ul></div>
-        <div><h3>Lo que te rebaja el IRPF</h3><ul class="lista partida" id="au-rebajas"></ul></div>
-        <div id="au-factura-caja"><h3>Una factura de 1.000&nbsp;€</h3><ul class="lista partida" id="au-factura"></ul></div>
-        <div id="au-niveles-caja"><h3>Si ingresaras más o menos</h3><p class="nota">Al mes, con la misma parte de gastos.</p><div id="au-niveles"></div></div>
-      </div>
-      <details class="tablas clara"><summary>Ver la cuota de cada tramo</summary><div class="tabla" id="au-tabla" tabindex="0" role="region" aria-label="Cuotas de autónomos por tramos"></div><p class="nota" id="au-tabla-nota"></p></details>
-      <h3 class="aparte">Antes de decidir</h3>
-      <ul class="reglas">
-        <li><b>La tarifa plana dura 12 meses,</b> y otros 12 si ganas menos del salario mínimo. No puedes haber sido autónomo en los dos años anteriores, o tres si ya la tuviste.</li>
-        <li><b>La cuota se ajusta después.</b> Pagas según lo que crees que vas a ganar, y al año siguiente la Seguridad Social te devuelve o te cobra la diferencia.</li>
-        <li><b>No tienes pagas extra ni vacaciones pagadas,</b> y si dejas de trabajar no hay indemnización. Tenlo en cuenta al comparar con un sueldo.</li>
-      </ul>
-      <p class="nota" id="au-nota">Vale para autónomos en estimación directa simplificada, sin otros ingresos y con la cuota mínima de su tramo. No sirve para módulos, sociedades ni quien trabaja para un solo cliente como dependiente. El 20&nbsp;% por empezar no se aplica si más de la mitad de tus ingresos vienen de tu empresa anterior. Las cuotas de 2027 son las del Real Decreto-ley 46/2026 y los gastos sin factura, los del 43/2026. En Ceuta esos gastos pueden ser mayores. Es una estimación y no sustituye a un gestor.</p>
-    </div>
-  </section>
-
   <section class="ancho" id="derechos">
     <h2>Lo que te cubre lo que cotizas</h2>
     <p>Importes brutos aproximados con tu sueldo actual a jornada completa. Para cobrarlos hay que cumplir los requisitos de cada ayuda.</p>
@@ -1082,7 +1051,7 @@
     </fieldset>
     <fieldset id="informe-elige" hidden><legend>Qué incluye</legend>
       <div class="partes" id="informe-partes"></div>
-      <p class="nota">Muchos apartados, como la pensión, el despido, los autónomos o la hipoteca, empiezan con datos de ejemplo. Pon los tuyos en su apartado y se añaden solos. Tu municipio sale si lo has buscado.</p>
+      <p class="nota">Muchos apartados, como la pensión, el despido o la hipoteca, empiezan con datos de ejemplo. Pon los tuyos en su apartado y se añaden solos. Tu municipio sale si lo has buscado.</p>
     </fieldset>
     <button type="button" class="accion clara" id="informe-crear">Crear PDF</button>
     <p id="informe-estado" aria-live="polite"></p>
@@ -1096,7 +1065,7 @@
     <h2>De dónde sale todo</h2>
     <p>Un programa consulta las fuentes oficiales cada mañana y guarda lo nuevo. Si una falla, se mantiene el último dato bueno.</p>
     <ul class="fuentes" id="lista-fuentes"></ul>
-    <p>La retención sigue el método que publica la <a href="https://sede.agenciatributaria.gob.es/Sede/ayuda/consultas-informaticas/retenciones-ayuda-tecnica/calculo-retenciones.html">Agencia Tributaria</a> para 2026 y 2027. Es la de un contrato con un solo pagador durante todo el año. La declaración de la renta puede cambiar el resultado, porque cada comunidad tiene su escala y sus deducciones.</p>
+    <p>La retención sigue el método que publica la <a href="https://sede.agenciatributaria.gob.es/Sede/ayuda/consultas-informaticas/retenciones-ayuda-tecnica/calculo-retenciones.html">Agencia Tributaria</a> para 2026 y 2027. Es la de un trabajador con una sola empresa durante todo el año. La declaración de la renta puede cambiar el resultado, porque cada comunidad tiene su escala y sus deducciones.</p>
     <p>Las escalas autonómicas del IRPF son las de 2026, con las rebajas que algunas comunidades aprobaron en diciembre y que estaban pendientes de salir en su boletín. Los mínimos familiares salen del <a href="https://sede.agenciatributaria.gob.es/Sede/ayuda/manuales-videos-folletos/manuales-practicos/irpf-2025/c14-adecuacion-impuesto-circunstancias-personales/minimo-autonomico-personal-familiar/cuadro-minimos-personales-familiares-estatal-autonomicos.html">manual de la renta de 2025</a> de la Agencia Tributaria. Los límites del paro son los del SEPE para 2026.</p>
     <p>El mapa usa los límites provinciales del <a href="https://www.ign.es/">Instituto Geográfico Nacional</a> (CC BY 4.0, con las formas simplificadas) y el contorno de los países vecinos de <a href="https://www.naturalearthdata.com/">Natural Earth</a>. Canarias, Ceuta y Melilla no están en su lugar real, y las dos ciudades aparecen ampliadas para que se vean.</p>
   </section>
@@ -1106,6 +1075,7 @@
     <p>Al usar esta página aceptas estas condiciones. Si no estás de acuerdo, no la uses para tomar decisiones.</p>
     <ul class="reglas">
       <li><b>Es una web personal, gratuita, sin publicidad y de código abierto.</b> El autor no gana dinero con ella. No pertenece a ninguna administración, banco ni empresa, y ninguno de los organismos citados la respalda ni participa en ella.</li>
+      <li><b>Está pensada para trabajadores de empresas.</b> Los cálculos son los de un contrato en el Régimen General de la Seguridad Social.</li>
       <li><b>Los resultados son orientativos.</b> Son estimaciones hechas con reglas generales y con los datos que escribes. No tienen valor oficial ni sirven como prueba ante una empresa, un juzgado o una administración.</li>
       <li><b>No es asesoramiento.</b> Nada de lo que ves es consejo legal, laboral, fiscal, financiero ni de inversión, ni una oferta o recomendación para contratar nada.</li>
       <li><b>Puede haber errores.</b> Los datos vienen de fuentes públicas y se revisan, pero pueden estar incompletos, equivocados o anticuados, y las leyes cambian. No se garantiza que sean exactos ni que la página funcione siempre.</li>
@@ -1118,7 +1088,7 @@
       <li><b>Enlaces.</b> La página no controla las webs que enlaza ni responde de su contenido.</li>
       <li><b>¿Has visto un error?</b> Avisa en la <a href="https://github.com/wencescarlos/bolsillo-espana/issues">página del proyecto</a> y se revisará. No escribas ahí datos personales, porque es pública.</li>
     </ul>
-    <p class="nota">Última revisión: 28 de diciembre de 2026.</p>
+    <p class="nota">Última revisión: 30 de diciembre de 2026.</p>
   </section>
 </main>
 <nav class="sigue" aria-label="Seguir"><div class="ancho" id="sigue"></div></nav>

@@ -5,7 +5,7 @@ const icono = (d) => `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="${d}"
 
 const TEMAS = {
   "tema-sueldo": ["Sueldo", "Nómina, IRPF y pagas extra", "M4 9h24v15H4zM16 13a3.5 3.5 0 1 0 0 7a3.5 3.5 0 0 0 0-7M8 13v0M24 20v0", { nomina: "Nómina", extras: "Pagas extra", irpf: "IRPF", estado: "Impuestos", proximo: `Tu ${DESPUES}`, "tipo-irpf": "IRPF fijo", declaracion: "Declaración", seguro: "Seguro médico", aumento: "Si te lo suben", compara: "Compárate" }],
-  "tema-trabajo": ["Trabajo", "Despido, autónomos y ofertas", "M4 11h24v15H4zM12 11V6h8v5M4 18h24M16 16v4", { ofertas: "Compara trabajos", despido: "Despido", autonomos: "Autónomos", derechos: "Lo que te cubre" }],
+  "tema-trabajo": ["Trabajo", "Ofertas, despido y prestaciones", "M4 11h24v15H4zM12 11V6h8v5M4 18h24M16 16v4", { ofertas: "Compara trabajos", despido: "Despido", derechos: "Lo que te cubre" }],
   "tema-gastos": ["Gastos y ahorro", "A dónde va tu dinero", "M6 17c0-5 4.5-8 10-8s10 3 10 8c0 3-1.5 5-4 6.5V27h-4v-2h-4v2h-4v-3.5C7.5 22 6 20 6 17zM13 13.5q3-1.2 6 0M26 16h3", { reparto: "Cada euro", ahorro: "Ahorro", gastos: "Tu inflación" }],
   "tema-vivienda": ["Vivienda", "Alquiler, hipoteca y compra", "M4 15L16 5l12 10M7 13v14h18V13M13 27v-8h6v8", { "subida-alquiler": "Alquiler", hipoteca: "Hipoteca", "gastos-compra": "Gastos de compra", comprar: "Comprar o alquilar", adelantar: "Adelantar hipoteca" }],
   "tema-futuro": ["Futuro", "Pensión y simulador", "M4 25l8-8 5 4 11-13M20 8h8v8", { simulador: "Año a año", pension: "Pensión", "plan-pensiones": "Plan de pensiones" }],

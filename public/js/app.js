@@ -19,7 +19,6 @@ import { crearOfertas } from "./ofertas.js";
 import { crearComprar } from "./comprar.js";
 import { crearCompra } from "./compra.js";
 import { crearAdelantar } from "./adelantar.js";
-import { crearAutonomos } from "./autonomos.js";
 import { crearInforme } from "./informe.js";
 import { crearDespido } from "./despido.js";
 import { crearCarrera, pintarFlujo } from "./flujo.js";
@@ -529,7 +528,6 @@ const hipoteca = () => {
 const compra = crearCompra({ $, numero, hipoteca, comunidad: () => $("comunidad").value, comunidades: COMUNIDADES });
 const comprar = crearComprar({ $, numero, hipoteca, gastos: compra.parte });
 const adelanto = crearAdelantar({ $, numero, hipoteca });
-const autonomos = crearAutonomos({ $, numero, sueldo: () => N, comunidad: () => $("comunidad").value });
 
 const sociedad = crearSociedad({
   $,
@@ -614,7 +612,6 @@ function todo() {
   compra.pintar();
   comprar.pintar();
   adelanto.pintar();
-  autonomos.pintar();
   ofertas.pintar();
   sociedad.pintar();
   pintarTerritorio();

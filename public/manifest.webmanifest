@@ -1,7 +1,7 @@
 {
   "name": "Bolsillo España",
   "short_name": "Bolsillo",
-  "description": "Tu sueldo neto, tus gastos y la economía de cada provincia, con datos oficiales.",
+  "description": "Para trabajadores de empresas: tu sueldo neto, tus gastos y la economía de cada provincia, con datos oficiales.",
   "lang": "es",
   "start_url": "/",
   "scope": "/",

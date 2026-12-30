@@ -1,6 +1,6 @@
 # Bolsillo España
 
-Calcula tu sueldo neto, lo que te queda después de los gastos y cuánto te cuesta la inflación, con datos oficiales de España que se actualizan solos.
+Para quien trabaja en una empresa en España. Calcula tu sueldo neto, lo que te queda después de los gastos y cuánto te cuesta la inflación, con datos oficiales que se actualizan solos.
 
 Es una web estática, sin compilación. Lo que escribe cada persona no sale de su navegador.
 
@@ -35,7 +35,6 @@ Es una web estática, sin compilación. Lo que escribe cada persona no sale de s
 | `public/js/pagas.js` | Pagas extra, cálculo de la indemnización y el finiquito, y precio de la hora |
 | `public/js/pension.js` | Pensión de jubilación |
 | `public/js/ofertas.js` | Comparador de dos trabajos |
-| `public/js/autonomos.js` | Cuota, IRPF y lo que queda a un autónomo |
 | `public/js/compra.js` | Impuestos y gastos de comprar en cada comunidad |
 | `public/js/adelantar.js` | Adelantar hipoteca: menos años o menos cuota |
 | `public/js/comprar.js` | Comprar o alquilar una casa |
@@ -82,7 +81,7 @@ El Ministerio de Vivienda publica el valor tasado por provincia cada tres meses.
 
 El límite del 2 % en la subida de los alquileres termina el 31 de diciembre de 2027. Está en `topeAlquiler`, dentro de `public/js/sociedad.js`.
 
-La página cambia de año sola. Si faltan las reglas de un año, usa las últimas publicadas, sube las cuotas que la ley ya fija para los años siguientes (MEI y solidaridad) y avisa en la portada. Para poner las definitivas basta con añadir el año en `REGLAS`, dentro de `public/js/fiscal.js`, y en `REGLAS_AUTONOMO`, dentro de `public/js/autonomos.js`, y comprobar la escala, los mínimos y los límites con el algoritmo de retenciones de la Agencia Tributaria. El aviso desaparece solo.
+La página cambia de año sola. Si faltan las reglas de un año, usa las últimas publicadas, sube las cuotas que la ley ya fija para los años siguientes (MEI y solidaridad) y avisa en la portada. Para poner las definitivas basta con añadir el año en `REGLAS`, dentro de `public/js/fiscal.js` y comprobar la escala, los mínimos y los límites con el algoritmo de retenciones de la Agencia Tributaria. El aviso desaparece solo.
 
 También cambian cada año las escalas y los mínimos autonómicos, en `public/js/renta.js`, y los límites del paro, en `public/js/nomina.js`. Las escalas nuevas de cada año están en `TIPOS`, `LIMITES` y `NUEVAS`. Las aprobadas en diciembre de 2026 hay que comprobarlas cuando salgan en su boletín oficial, y falta la rebaja de medio punto que Madrid prevé aprobar en 2027.
 

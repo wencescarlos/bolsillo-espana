@@ -69,7 +69,7 @@ export function combinada(c, anio) {
   return cortes.map((h) => [h, tipo(ESTATAL, h) + tipo(a, h)]);
 }
 
-export function cuotas(base, perfil, c) {
+function cuotas(base, perfil, c) {
   const tabla = autonomica(c, perfil.anio);
   if (!tabla) return null;
   const general = minimoPersonal(perfil);
