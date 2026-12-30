@@ -611,3 +611,13 @@ test("ningún identificador de la página se repite", async () => {
   const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((x) => x[1]);
   assert.deepEqual(ids.filter((x, i) => ids.indexOf(x) !== i), []);
 });
+
+test("lo que te queda cuenta todos los gastos una sola vez", async () => {
+  const { loQueQueda } = await import("../public/js/portada.js");
+  const { GASTOS } = await import("../public/js/gastos.js");
+  const gastos = Object.fromEntries(GASTOS.map(([k], i) => [k, i + 1]));
+  const total = Object.values(gastos).reduce((a, b) => a + b, 0);
+  const Q = loQueQueda(gastos, 1000);
+  assert.equal(Q.gasta, total);
+  assert.equal(Q.queda, 1000 - total);
+});

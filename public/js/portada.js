@@ -1,5 +1,5 @@
 import { DESPUES } from "./anios.js";
-import { alVer, contar } from "./animar.js";
+import { alVer, contar, pon } from "./animar.js";
 import { MESES, crearMeses } from "./meses.js";
 
 const nf = (d) => new Intl.NumberFormat("es-ES", { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: "always" });
@@ -13,6 +13,19 @@ const PARTES = [
   ["ss", "Seguridad Social", "#derechos"],
   ["otros", "Otros descuentos", "#nomina"],
 ];
+
+const GASTAS = [
+  ["casa", "Casa, luz y agua", ["casa", "hogar", "luz", "gas", "butano", "agua"], "#c4d4d7"],
+  ["comida", "Comida", ["comida"], "#a6bcc2"],
+  ["coche", "Coche y transporte", ["gasolina", "gasoleo", "coche", "transporte"], "#8aa5ad"],
+  ["resto", "Todo lo demás", ["telefono", "seguros", "salud", "higiene", "estudios", "bares", "ropa", "ocio", "viajes"], "#728f97"],
+];
+
+export function loQueQueda(gastos, entra) {
+  const partes = GASTAS.map(([k, t, l, c]) => [k, t, l.reduce((a, x) => a + (gastos[x] ?? 0), 0), c]);
+  const gasta = partes.reduce((a, x) => a + x[2], 0);
+  return { partes, gasta, queda: entra - gasta };
+}
 
 export function crearPortada({ $, sueldo, recibo, simulado }) {
   let vista = "mes";
@@ -113,7 +126,25 @@ export function crearPortada({ $, sueldo, recibo, simulado }) {
     $("anio-nota").hidden = !$("anio-nota").textContent;
   }
 
+  function queda({ gastos, otros, mios }) {
+    const N = sueldo();
+    if (!(N.bruto > 0)) return;
+    const entra = N.mes + otros;
+    const Q = loQueQueda(gastos, entra);
+    const base = Math.max(entra, Q.gasta) || 1;
+    const filas = [...(Q.queda > 0.5 ? [["queda", "Te queda", Q.queda, "var(--c1)"]] : []), ...Q.partes].filter((x) => x[2] > 0.5);
+    $("queda-titulo").textContent = Q.queda >= 0 ? `Después de gastos te quedan ${e0(Q.queda)} al mes` : `Gastas ${e0(-Q.queda)} más de lo que entra al mes`;
+    const irregular = N.perfil.pagas > 12 || N.variables > 0;
+    const normal = N.paga + otros - Q.gasta;
+    $("queda-texto").textContent = `Entran ${e0(entra)} netos${irregular ? " de media, repartiendo el año entre 12" : ""}, y gastas ${e0(Q.gasta)}.${irregular ? ` En un mes normal, sin ${N.variables > 0 ? "extras ni variables" : "paga extra"}, ${normal >= 0 ? "te quedan" : "te faltan"} ${e0(Math.abs(normal))}.` : ""}`;
+    pon($("queda"), filas.map(([, , v, c]) => `<i style="flex-grow:${v / base};background:${c}"><b>${v / base >= 0.12 ? `${N0.format((v / base) * 100)}\u00a0%` : ""}</b></i>`).join(""));
+    $("queda").setAttribute("aria-label", filas.map(([, t, v]) => `${t}: ${e0(v)}`).join(", "));
+    pon($("queda-lista"), filas.map(([k, t, v, c]) => `<li${k === "queda" ? ' class="suma"' : ""}><i style="background:${c}"></i>${t}<b>${e0(v)}</b></li>`).join(""));
+    $("queda-nota").textContent = !mios ? "Los gastos son la media de un hogar como el tuyo, según el INE. Pon los tuyos para afinar." : mios < 8 ? `Has puesto ${mios === 1 ? "un gasto tuyo" : `${mios} gastos tuyos`}. El resto es la media de un hogar como el tuyo, según el INE.` : "";
+    $("queda-nota").hidden = !$("queda-nota").textContent;
+  }
+
   alVer($("corte"), () => $("vivo").classList.add("sale"));
-  for (const x of $("vivo").querySelectorAll(".pieza")) alVer(x, () => x.classList.add("sale"));
-  return { pintar, anio };
+  for (const x of document.querySelectorAll(".pieza")) alVer(x, () => x.classList.add("sale"));
+  return { pintar, anio, queda };
 }

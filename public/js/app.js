@@ -623,6 +623,7 @@ function todo() {
   declara.pintar();
   seguro.pintar();
   portada.anio();
+  portada.queda({ gastos: gastos(), otros: otros(), mios: mios.size });
   despido.pintar();
   pintarInflacion();
   pintarPrecios();

@@ -25,8 +25,6 @@ export function crearVistas({ $, alCambiar }) {
   let dentro = null;
   let pulsado = false;
 
-  const DESTACADOS = [["panel", "Tu panel", "Tu nómina, la economía y qué te conviene, en un vistazo", "M5 26V15M12.5 26V6M20 26V12M27 26V9"], ["temas", "Ver todo", "Sueldo, trabajo, vivienda, precios y mucho más", "M5 5h9v9H5zM18 5h9v9h-9zM5 18h9v9H5zM18 18h9v9h-9z"]];
-  $("seguir").innerHTML = DESTACADOS.map(([id, t, x, d], i) => `<li class="${i ? "destaca clara" : "destaca"}"><a href="#${id}">${icono(d)}<span><b>${t}</b><small>${x}</small></span></a></li>`).join("");
   $("temas-lista").innerHTML =
     Object.entries(TEMAS).map(([id, [t, x, d]]) => `<li id="${id}"><a href="#${id}">${icono(d)}<span><b>${t}</b><small>${x}</small></span></a></li>`).join("") +
     `<li><a href="#informe">${icono("M8 4h11l6 6v18H8zM19 4v6h6M12 17h9M12 22h6")}<span><b>Informe PDF</b><small>Tus resultados para guardar</small></span></a></li>`;
