@@ -372,7 +372,7 @@ export function crearProximo({ $, D, numero, sueldo, comunidad, ponSueldo, repas
         }
         s.guardado = null;
         s.margenAntes = 0;
-        for (const id of [...MESES.map((_, i) => `y-m-${i}`), "y-diciembre"]) campos[id] = "";
+        for (const id of [...MESES.map((_, i) => `y-m-${i}`), "y-diciembre", "de-retenido"]) campos[id] = "";
         campos["y-enero"] = campos["y-irpf"] ?? "";
         campos["y-irpf"] = "";
         s.mios = ["tocado", "estreno"];

@@ -37,9 +37,23 @@ export function crearDatos({ $, numero, sueldo, perfil, comunidades, formato, ir
     c.addEventListener("input", (e) => {
       e.stopPropagation();
       $(id).value = e.target.value;
-      if (id === "situacion") $("compartidos").value = e.target.value === "1" ? "no" : "si";
+      if (["pareja", "conyuge", "custodia", "hijos"].includes(id)) familia(id);
       avisa($(id));
     });
+  }
+  function familia(cambiado) {
+    const pareja = $("pareja").value;
+    if (!pareja) return;
+    const solo = pareja === "solo" && +$("hijos").value > 0;
+    $("situacion").value = pareja === "casado" && $("conyuge").value === "menos" ? "2" : solo && $("custodia").value === "mia" ? "1" : "3";
+    if (solo) $("compartidos").value = $("custodia").value === "mia" ? "no" : "si";
+    else if (cambiado === "pareja") $("compartidos").value = "si";
+  }
+  function heredar() {
+    if ($("pareja").value) return;
+    const s = $("situacion").value;
+    if (s === "2") [$("pareja").value, $("conyuge").value] = ["casado", "menos"];
+    if (s === "1") [$("pareja").value, $("custodia").value] = ["solo", "mia"];
   }
   const espejos = [...caja.querySelectorAll("[data-espejo]")];
   for (const x of espejos) {
@@ -115,7 +129,7 @@ export function crearDatos({ $, numero, sueldo, perfil, comunidades, formato, ir
     return {
       sueldo: `${eur(N.escrito)} brutos al año, en ${p.pagas} pagas${numero($("mes-normal").value) > 0 && p.unidas ? `. Un mes normal, ${eur(numero($("mes-normal").value))}` : ""}${cada() ? `. Cada extra, ${eur(cada())}` : ""}${[["En especie", p.especie], ["Al plan de tu empresa", p.plan], ["Retribución flexible", p.flexible], ["Sindicato", p.sindicato]].filter((x) => x[1]).map(([t, v]) => `. ${t}, ${eur(v)}`).join("")}`,
       lugar: `${comunidades[$("comunidad").value]}, ${p.edad} años`,
-      familia: [p.hijos ? `${p.hijos} ${p.hijos === 1 ? "hijo" : "hijos"}` : "Sin hijos", sit === "2" && "tu pareja casi no tiene ingresos", sit === "1" && p.hijos && "los crías sin pareja", p.discapacidad && "discapacidad reconocida"].filter(Boolean).join(", "),
+      familia: [p.hijos ? `${p.hijos} ${p.hijos === 1 ? "hijo" : "hijos"}` : "Sin hijos", { casado: sit === "2" ? "en matrimonio, tu cónyuge casi no tiene ingresos" : "en matrimonio", hecho: "pareja de hecho", solo: "sin pareja" }[$("pareja").value], p.discapacidad && "discapacidad reconocida"].filter(Boolean).join(", "),
       casa: `${CASAS[casa]}${casa === "familia" ? "" : `, ${$("g-casa").value} € al mes`}. ${personas === 1 ? "Vives sin nadie más" : `Sois ${personas === 5 ? "5 o más" : personas}`}`,
       trabajo: `Desde el ${$("alta-dia").value} de ${$("alta-mes").selectedOptions[0].textContent} de ${$("alta-anio").value}, ${$("contrato").value === "temporal" ? "contrato temporal" : "contrato indefinido"}, ${$("cotizados").value} años cotizados en total`,
       ahorro: eur(numero($("ahorrado").value)),
@@ -126,6 +140,7 @@ export function crearDatos({ $, numero, sueldo, perfil, comunidades, formato, ir
   const completo = () => estan(["sueldo", "lugar", "familia"]);
 
   function pintar() {
+    heredar();
     const solo = hechos.has("sueldo");
     $("tuyo").dataset.estado = completo() ? "listo" : hechos.size ? "medias" : "ejemplo";
     $("tuyo-texto").textContent = completo() ? "Tus datos:" : hechos.size ? (solo && hechos.size === 1 ? "El sueldo es tuyo. El resto es un ejemplo:" : "Te faltan algunas preguntas. Ahora cuenta con:") : "Esto es un ejemplo:";
@@ -151,8 +166,9 @@ export function crearDatos({ $, numero, sueldo, perfil, comunidades, formato, ir
       if (!vacio) for (const x of c.querySelectorAll("input")) x.checked = x.value === $(c.dataset.botones).value;
     }
     const hijos = +$("hijos").value;
-    for (const x of caja.querySelectorAll("[data-si=hijos]")) x.hidden = !hijos;
-    caja.querySelector('input[name="b-situacion"][value="1"]').parentElement.hidden = !hijos;
+    const pareja = $("pareja").value;
+    const ve = { hijos: hijos > 0, casado: pareja === "casado", "solo-hijos": pareja === "solo" && hijos > 0, "pareja-hijos": (pareja === "casado" || pareja === "hecho") && hijos > 0 };
+    for (const x of caja.querySelectorAll("[data-si]")) x.hidden = !ve[x.dataset.si];
     $("m-flexible").hidden = !(numero($("flexible").value) > 0) || modo() === "neto" || (tecleado && marcado("m-tipo") === "neto");
     $("m-extra").hidden = +document.querySelector('input[name="pagas"]:checked').value === 12;
     $("m-normal").hidden = modo() === "neto" || +document.querySelector('input[name="pagas"]:checked').value === 12;

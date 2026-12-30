@@ -114,7 +114,7 @@ const perfil = () => ({
   proporcion,
   edad: +$("edad").value || 35,
   situacion: +$("situacion").value,
-  m145: $("situacion").value === "1" ? undefined : { mas: 3, menos: 2 }[$("de-145").value],
+  m145: $("situacion").value === "1" || ["hecho", "solo"].includes($("pareja").value) ? undefined : { mas: 3, menos: 2 }[$("de-145").value],
   hijos: +$("hijos").value,
   hijosMenores3: +$("menores").value,
   compartidos: $("compartidos").value === "si",
@@ -656,7 +656,7 @@ document.addEventListener("input", (e) => {
   if (e.target.id === "clase") $("interes").value = e.target.value === "variable" ? "0,6" : "3";
   if (e.target.id === "sueldo-antes") antesMio = e.target.value.trim() !== "";
   if (e.target.id === "personas") personasMias = true;
-  if (["hijos", "situacion"].includes(e.target.id) && !personasMias) $("personas").value = Math.min(5, 1 + +$("hijos").value + ($("situacion").value === "2" ? 1 : 0));
+  if (["hijos", "situacion", "pareja"].includes(e.target.id) && !personasMias) $("personas").value = Math.min(5, 1 + +$("hijos").value + ($("situacion").value === "2" || ["casado", "hecho"].includes($("pareja").value) ? 1 : 0));
   if (e.target.name === "pagas") proporcion = 1;
   if (e.target.closest?.("#extras")) $("usar-texto").textContent = "";
   if (e.target.name === "modo" && N) {

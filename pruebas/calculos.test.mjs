@@ -561,6 +561,8 @@ test("la declaración separa lo que devuelve cada cosa y la conjunta", async () 
   assert.ok(Math.abs(r.retenido - r.limpia + r.sindicato + r.plan + r.ahorro - r.devuelve) < 0.01);
   assert.ok(!desgloseRenta(caso, c, 40000).compensa && conjunta(72000, perfil, c, 40000).pareja > 4000);
   assert.equal(desgloseRenta(caso, c, null).juntos, null);
+  const madre = desgloseRenta({ ...caso, perfil: { ...perfil, situacion: 1, compartidos: false } }, c, 0, true);
+  assert.ok(Math.abs(madre.ahorro - 2150 * 0.45) < 0.01);
   const tipo = (bruto, m145) => pasos(bruto, { ...perfil, m145 }).tipo;
   assert.equal(tipo(72000, 2), tipo(72000, 3));
   assert.ok(tipo(17500, 3) > tipo(17500, 2));

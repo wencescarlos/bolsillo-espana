@@ -147,11 +147,13 @@
         <label class="corto">Edad<input id="m-edad" data-espejo="edad" data-vacio="Por ejemplo," inputmode="numeric" maxlength="2"></label>
       </div>
       <div class="paso" data-paso="familia">
-        <h2>¿Tienes hijos en casa?</h2>
+        <h2>¿Cómo es tu familia?</h2>
+        <fieldset><legend>¿Tienes pareja?</legend><div class="opciones" data-botones="pareja" data-valores="casado=Sí, en matrimonio|hecho=Sí, pareja de hecho o vivimos juntos|solo=No"></div></fieldset>
+        <fieldset data-si="casado"><legend>¿Tu cónyuge gana más de 1.500 € al año?</legend><div class="opciones dobles" data-botones="conyuge" data-valores="mas=Sí|menos=No"></div></fieldset>
         <fieldset><legend>Hijos menores de 25 años</legend><div class="opciones cortas" data-botones="hijos" data-valores="0=Ninguno|1|2|3|4|5=5 o más"></div></fieldset>
         <fieldset data-si="hijos"><legend>De ellos, menores de 3 años</legend><div class="opciones cortas" data-botones="menores" data-valores="0=Ninguno|1|2=2 o más"></div></fieldset>
-        <fieldset><legend>¿Alguna de estas cosas es tu caso?</legend><div class="opciones" data-botones="situacion" data-valores="3=No|2=Mi cónyuge gana menos de 1.500 € al año|1=Tengo a mis hijos a mi cargo sin pareja"></div></fieldset>
-        <fieldset data-si="hijos"><legend>En la renta, los hijos cuentan</legend><div class="opciones" data-botones="compartidos" data-valores="si=A medias con el otro progenitor|no=Enteros para mí"></div></fieldset>
+        <fieldset data-si="solo-hijos"><legend>¿Con quién viven tus hijos?</legend><div class="opciones" data-botones="custodia" data-valores="mia=Solo conmigo|media=Custodia compartida"></div></fieldset>
+        <fieldset data-si="pareja-hijos"><legend>¿De quién son los hijos?</legend><div class="opciones" data-botones="compartidos" data-valores="si=De los dos|no=Solo míos"></div></fieldset>
         <fieldset><legend>¿Tienes una discapacidad reconocida?</legend><div class="opciones" data-botones="discapacidad" data-valores="0=No|33=Del 33 % al 64 %|65=65 % o más"></div></fieldset>
       </div>
       <div class="paso" data-paso="trabajo">
@@ -185,6 +187,9 @@
       <div class="campos">
           <label>Comunidad<select id="comunidad"></select></label>
           <label>Edad<input id="edad" type="number" min="16" max="99" value="35" inputmode="numeric"></label>
+          <label>Pareja<select id="pareja"><option value=""></option><option value="casado">Matrimonio</option><option value="hecho">Pareja de hecho</option><option value="solo">Sin pareja</option></select></label>
+          <label>Cónyuge<select id="conyuge"><option value="mas">Gana más de 1.500 €</option><option value="menos">Gana menos de 1.500 €</option></select></label>
+          <label>Hijos<select id="custodia"><option value="mia">Viven conmigo</option><option value="media">Custodia compartida</option></select></label>
           <label>Familia<select id="situacion"><option value="3">General</option><option value="2">Con cónyuge que gana menos de 1.500 € al año</option><option value="1">Familia monoparental con hijos a mi cargo</option></select></label>
           <label>Hijos menores de 25 en casa<select id="hijos"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
           <label>De ellos, menores de 3 años<select id="menores"><option>0</option><option>1</option><option>2</option></select></label>
@@ -713,14 +718,17 @@
     <p id="de-texto" aria-live="polite"></p>
     <div id="de-hay">
       <fieldset class="tira clara aparte" id="de-anio"><legend>Año</legend><label><input type="radio" name="de-anio" value="2026" data-anio="antes" checked><span data-anio="antes">2026</span></label><label><input type="radio" name="de-anio" value="2027" data-anio="despues"><span data-anio="despues">2027</span></label></fieldset>
+      <div class="campos junto" id="de-retenido-caja"><label>IRPF que te han retenido en todo el año, si lo sabes<span class="euro"><input id="de-retenido" inputmode="decimal" value="" maxlength="10"><i>€</i></span><small>Está en la nómina de diciembre, en los totales acumulados del año, o en el certificado de retenciones.</small></label></div>
       <h3 class="aparte">De dónde sale</h3>
       <div id="de-pasos"></div>
+      <details class="bloque"><summary><h3>La cuenta, paso a paso</h3></summary><ul class="lista partida" id="de-cuenta"></ul><p class="nota" id="de-cuenta-nota"></p></details>
       <div id="de-145-caja">
         <h3 class="aparte">Lo que consta en tu empresa</h3>
         <div class="campos junto"><label>En el modelo 145 tienes puesto que tu cónyuge<select id="de-145"><option value="igual">Lo mismo que en «Mis datos»</option><option value="mas">Gana más de 1.500 € al año</option><option value="menos">Gana menos de 1.500 € al año</option></select></label></div>
         <p class="aviso" id="de-145-texto" aria-live="polite"></p>
       </div>
       <h3 class="aparte">Solo o en conjunto</h3>
+      <p id="de-estado"></p>
       <div class="campos junto" id="de-pareja-caja"><label>Lo que gana tu cónyuge al año, en bruto<span class="euro"><input id="de-pareja" inputmode="decimal" value="" maxlength="9"><i>€</i></span></label></div>
       <p id="de-junta-texto" aria-live="polite"></p>
       <h3 class="aparte">Para que no se te escape</h3>
