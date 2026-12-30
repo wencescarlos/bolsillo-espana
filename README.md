@@ -18,6 +18,7 @@ Es una web estática, sin compilación. Lo que escribe cada persona no sale de s
 | `public/js/cifras.js` | Pone los puntos al escribir y avisa si un sueldo parece raro |
 | `public/js/datos.js` | Preguntas para poner los datos y resumen de «Mis datos» |
 | `public/js/anios.js` | Qué año toca. La simulación pasa al siguiente cada 1 de octubre |
+| `public/js/copia.js` | Guarda y carga una copia de los datos en un archivo |
 | `public/js/portada.js` | Gráficos del desglose en la portada |
 | `public/js/proximo.js` | Simulación de 2027 a partir de lo cobrado en 2026 |
 | `public/js/meses.js` | Gráfica de los 12 meses |

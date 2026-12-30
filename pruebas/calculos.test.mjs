@@ -507,3 +507,14 @@ test("los meses reales de un año suman el total y se separan en fijo, extra y v
   assert.deepEqual([con[0].media, con[1].media, con[2].bonos[0][1]], [0, 700, 3000]);
   assert.ok(con.every((m) => Math.abs(m.base + m.extra + m.media + m.bonos.reduce((a, x) => a + x[1], 0) - m.bruto) < 0.01));
 });
+
+test("la copia solo admite archivos propios y quita lo que no sea texto normal", async () => {
+  const { leerCopia } = await import("../public/js/copia.js");
+  assert.equal(leerCopia("hola"), null);
+  assert.equal(leerCopia('{"tipo":"otra","datos":{"campos":{},"radios":{}}}'), null);
+  assert.equal(leerCopia('{"tipo":"bolsillo-espana","datos":null}'), null);
+  const c = leerCopia(JSON.stringify({ tipo: "bolsillo-espana", fecha: "2026-12-30", recordar: true, datos: { campos: { cantidad: "50.000", "g-casa": "<img src=x onerror=alert(1)>" }, radios: { modo: "bruto" }, proximo: { mios: "x" } } }));
+  assert.equal(c.datos.campos.cantidad, "50.000");
+  assert.ok(!/[<>]/.test(c.datos.campos["g-casa"]));
+  assert.deepEqual([c.fecha, c.recordar, c.datos.proximo], ["2026-12-30", true, undefined]);
+});

@@ -1,5 +1,6 @@
 import { ACTUAL, ponAnios } from "./anios.js";
 import { duda, vigilarCifras } from "./cifras.js";
+import { copiaPendiente, crearCopia } from "./copia.js";
 import { crearDatos } from "./datos.js";
 import { crearPortada } from "./portada.js";
 import { crearVistas } from "./vistas.js";
@@ -520,17 +521,23 @@ const sociedad = crearSociedad({
   alquilerActual: () => numero($("renta-actual").value) || (casa === "alquiler" ? gastos().casa : 0),
 });
 
+function foto() {
+  const campos = Object.fromEntries([...document.querySelectorAll("input[id]:not([type=checkbox]):not([type=file]):not([id^=m-]),select[id]:not([id^=m-])")].map((x) => [x.id, x.value]));
+  return { campos, radios: Object.fromEntries(["modo", "pagas", "anio"].map((n) => [n, radio(n)])), casa, proporcion, antesMio, personasMias, mios: [...mios], nominaMia: pagasExtra.mia(), visto: ACTUAL, proximo: proximo.estado(), datos: datos.estado() };
+}
+
 function guardar() {
   try {
     if (!$("recordar").checked) return localStorage.removeItem(CLAVE);
-    const campos = Object.fromEntries([...document.querySelectorAll("input[id]:not([type=checkbox]):not([id^=m-]),select[id]:not([id^=m-])")].map((x) => [x.id, x.value]));
-    localStorage.setItem(CLAVE, JSON.stringify({ campos, radios: Object.fromEntries(["modo", "pagas", "anio"].map((n) => [n, radio(n)])), casa, proporcion, antesMio, personasMias, mios: [...mios], nominaMia: pagasExtra.mia(), visto: ACTUAL, proximo: proximo.estado(), datos: datos.estado() }));
+    localStorage.setItem(CLAVE, JSON.stringify(foto()));
   } catch {}
 }
 
+const copia = copiaPendiente();
+
 function recuperar() {
   try {
-    const s = JSON.parse(localStorage.getItem(CLAVE));
+    const s = copia?.datos ?? JSON.parse(localStorage.getItem(CLAVE));
     if (!s) return;
     casa = s.casa ?? casa;
     sociedad.recuperar(s.campos);
@@ -553,7 +560,7 @@ function recuperar() {
       if (x) x.checked = true;
     }
     mios = new Set(s.mios ?? GASTOS.map(([k]) => k).filter((k) => `g-${k}` in s.campos));
-    $("recordar").checked = true;
+    $("recordar").checked = copia ? copia.recordar || !!localStorage.getItem(CLAVE) : true;
     return s;
   } catch {}
 }
@@ -612,6 +619,8 @@ $("casa").value = casa;
 despido.copiar();
 const datos = crearDatos({ $, numero, sueldo: () => N, perfil, comunidades: COMUNIDADES, formato: { eur, n0, n2 }, ir: vistas.ir, guardar, improcedente: () => despido.improcedente() });
 if (guardado) datos.recuperar(guardado.datos);
+crearCopia({ $, foto, cargada: !!(copia && guardado) });
+if (copia && guardado) guardar();
 crearInforme({
   $,
   medir: (lee) => {
