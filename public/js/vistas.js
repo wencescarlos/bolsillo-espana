@@ -69,7 +69,7 @@ export function crearVistas({ $, alCambiar }) {
     pon($("hermanas"), lista.map(([id, t]) => enlace(id, t, id === actual)).join(""));
     const i = lista.findIndex(([id]) => id === actual);
     const sigue = tema && lista[i + 1];
-    pon($("sigue"), (sigue ? enlace(sigue[0], `<small>Siguiente</small>${sigue[1]}`) : "") + enlace("inicio", "<small>Volver</small>Todos los temas"));
+    pon($("sigue"), (sigue ? enlace(sigue[0], `<small>Siguiente</small>${sigue[1]}`) : "") + enlace("temas", "<small>Volver</small>Ver todo"));
     const a = $("hermanas").querySelector("[aria-current]");
     if (a) $("hermanas").scrollLeft = a.offsetLeft - $("hermanas").offsetLeft;
   }
