@@ -1,15 +1,11 @@
-import { alVer, contar, pon } from "./animar.js";
+import { alVer, contar } from "./animar.js";
+import { MESES, crearMeses } from "./meses.js";
 
 const nf = (d) => new Intl.NumberFormat("es-ES", { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: "always" });
 const N0 = nf(0);
 const N1 = nf(1);
 const N2 = nf(2);
 const e0 = (v) => `${N0.format(v)}\u00a0€`;
-const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
-const lista = (l) => {
-  const x = l.filter(Boolean);
-  return x.length > 1 ? `${x.slice(0, -1).join(", ")} y ${x.at(-1)}` : x[0];
-};
 const PARTES = [
   ["para-ti", "Para ti", "#reparto"],
   ["irpf", "IRPF", "#irpf"],
@@ -19,8 +15,7 @@ const PARTES = [
 
 export function crearPortada({ $, sueldo, recibo }) {
   let vista = "mes";
-  let elegido = null;
-  let columnas = [];
+  const pintarAnio = crearMeses($("anio-vivo"), $("anio-dato"), $("anio-detalle"));
 
   $("corte").innerHTML = PARTES.map(([k]) => `<i data-k="${k}"><b></b></i>`).join("");
   $("partes").innerHTML = PARTES.map(([k, t, a]) => `<li data-k="${k}"><a href="${a}"><i></i><span><b>${t}</b><small></small></span><span class="cuanto"><strong></strong><small></small></span></a></li>`).join("");
@@ -42,34 +37,6 @@ export function crearPortada({ $, sueldo, recibo }) {
     vista = e.target.value;
     pintar();
   });
-
-  const lugar = (e) => {
-    const c = $("anio-vivo").getBoundingClientRect();
-    return Math.max(0, Math.min(11, Math.floor(((e.clientX - c.left) / c.width) * 12)));
-  };
-  const elige = (i) => {
-    elegido = i;
-    pintarAnio();
-  };
-  $("anio-vivo").addEventListener("pointermove", (e) => elige(lugar(e)));
-  $("anio-vivo").addEventListener("pointerdown", (e) => elige(lugar(e)));
-  $("anio-vivo").addEventListener("pointerleave", () => elige(null));
-
-  function pintarAnio() {
-    const max = Math.max(...columnas.map((c) => c.base + c.extra + c.media), 1);
-    const i = elegido ?? (columnas.some((c) => c.extra) ? 5 : 0);
-    pon(
-      $("anio-vivo"),
-      columnas
-        .map((c, k) => `<span class="${k === elegido ? "elegida" : ""}" style="--d:${k * 45}ms"><i style="height:${(c.extra / max) * 100}%"${c.extra ? "" : " hidden"}></i><i class="media" style="height:${(c.media / max) * 100}%"${c.media ? "" : " hidden"}></i><i class="base" style="height:${(c.base / max) * 100}%"></i><small>${MESES[k][0]}</small></span>`)
-        .join(""),
-    );
-    const c = columnas[i];
-    $("anio-vivo").classList.toggle("mirando", elegido !== null);
-    const cuando = elegido !== null ? MESES[i] : c.extra ? "Junio y diciembre" : "Cada mes";
-    $("anio-dato").textContent = `${cuando}: ${e0(c.base + c.extra + c.media)}`;
-    $("anio-detalle").textContent = c.extra || c.media ? `(${lista([`${e0(c.base)} del mes`, c.extra && `${e0(c.extra)} de extra`, c.media && `${e0(c.media)} de variables`])})` : "";
-  }
 
   function pintar() {
     const N = sueldo();
@@ -114,8 +81,8 @@ export function crearPortada({ $, sueldo, recibo }) {
 
     const extra = N.fija || (P.unidas ? N.extra / 2 : N.extra);
     const media = N.fija ? N.variables / 12 : 0;
-    columnas = MESES.map((_, i) => ({ base: Math.max(0, m.neto), extra: i === 5 || i === 11 ? extra : 0, media }));
-    pintarAnio();
+    const columnas = MESES.map((_, i) => ({ base: Math.max(0, m.neto), extra: i === 5 || i === 11 ? extra : 0, media }));
+    pintarAnio(columnas, extra ? [5, "Junio y diciembre"] : [0, "Cada mes"]);
     $("anio-vivo").setAttribute("aria-label", `Cada mes te llegan ${e0(m.neto)}${extra ? `, y en junio y diciembre ${e0(m.neto + extra)}` : ""}${media ? `. Además, unos ${e0(media)} al mes de variables, de media` : ""}.`);
     $("anio-nota").textContent = media ? `Tus variables, ${e0(N.variables)} netos al año, salen repartidas por igual porque no sabemos en qué meses las cobras.` : P.unidas ? "Tus extras y variables se ponen a medias en junio y diciembre, como ejemplo. Pon en «Mis datos» lo que cobras en cada paga extra y las separo." : "";
     $("anio-claves").hidden = !media;

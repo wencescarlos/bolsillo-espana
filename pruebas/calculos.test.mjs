@@ -448,3 +448,22 @@ test("la paga extra propia se separa del mes normal y de las variables", async (
   assert.ok(Math.abs(nomina(b, conMesNormal(b, p, 0, 1500)).paga - 2000) < 0.1);
   assert.equal(conMesNormal(50000, p, 2800, 9000).fija, 0);
 });
+
+test("la simulación de 2027 parte de lo cobrado en 2026 y no pierde dinero por el camino", async () => {
+  const { repartir, proyectar, retencionJusta } = await import("../public/js/proximo.js");
+  const variables = { horas: 4000, formacion: 500, pluses: 0, comisiones: 0, beneficios: 3000, otros: 0 };
+  const a = repartir({ bruto: 50000, mes: 2800, extra: 1500, pagas: 14, variables });
+  assert.equal(a.suelto, 50000 - 2800 * 12 - 3000 - 7500);
+  assert.equal(a.sobra, 0);
+  const igual = proyectar(a, variables, { subida: 0, cambios: {}, nivel: 1 });
+  assert.ok(Math.abs(igual.total - 50000) < 0.01);
+  const b = proyectar(a, variables, { subida: 10, cambios: { horas: 0.5 }, nivel: 1 });
+  assert.ok(Math.abs(b.mes - 3080) < 1e-6 && Math.abs(b.extra - 1650) < 1e-6);
+  assert.ok(Math.abs(b.variables.horas - 2200) < 1e-6 && b.variables.beneficios === 3000);
+  assert.equal(repartir({ bruto: 20000, mes: 2800, extra: 1500, pagas: 14, variables }).total, 2800 * 12 + 3000 + 7500);
+  const c = repartir({ bruto: 28000, mes: 0, extra: 0, pagas: 14, variables: { horas: 0 } });
+  assert.ok(Math.abs(c.mes - 2000) < 1e-6 && Math.abs(c.extra - 2000) < 1e-6);
+  const p = { anio: 2027, pagas: 14, edad: 35, situacion: 3, hijos: 0, hijosMenores3: 0, compartidos: true, discapacidad: 0, temporal: false, ceutaMelilla: false };
+  const r = retencionJusta(50000, 36600, p, "Castilla - La Mancha");
+  assert.ok(r.corta < r.tipo && r.falta > 0 && r.justa > r.corta);
+});

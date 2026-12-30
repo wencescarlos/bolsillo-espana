@@ -65,6 +65,7 @@
           <div class="anio-vivo" id="anio-vivo" role="img"></div>
           <ul class="claves-vivo" id="anio-claves" hidden><li><i></i>Mes normal</li><li><i class="extra"></i>Paga extra</li><li><i class="media"></i>Variables, de media</li></ul>
           <p class="nota-vivo" id="anio-nota" hidden></p>
+          <a class="volver ir-2027" href="#proximo">Simula tu 2027</a>
         </div>
         <div class="pieza">
           <h2>De 1.000 € más te llegan <span id="mil"></span></h2>
@@ -611,6 +612,41 @@
       <div class="columnas" id="destinos"></div>
     </div>
   </section>
+
+  <section class="oscura" id="proximo"><div class="ancho">
+    <h2 id="proximo-titulo"></h2>
+    <p id="proximo-texto" aria-live="polite"></p>
+    <div id="y-resultado">
+      <div class="niveles" id="y-niveles" role="radiogroup" aria-label="Cómo será tu año"></div>
+      <div class="pieza">
+        <h3 class="aparte">Mes a mes</h3>
+        <p class="dato-vivo"><b id="y-dato"></b> <span id="y-detalle"></span></p>
+        <div class="anio-vivo" id="y-meses" role="img"></div>
+        <ul class="claves-vivo" id="y-claves"><li data-k="base"><i></i>Mes normal</li><li data-k="extra"><i class="extra"></i>Paga extra</li><li data-k="bono"><i class="bono"></i>Beneficios</li><li data-k="media"><i class="media"></i>Variables, de media</li></ul>
+        <p class="nota" id="y-nota"></p>
+      </div>
+    </div>
+    <h3 class="aparte">Lo que has cobrado en 2026</h3>
+    <p class="nota">Lo que ya está en «Mis datos» sale puesto. El resto está en tus nóminas, en bruto.</p>
+    <div class="campos junto">
+      <label>Todo el año, en bruto<span class="euro"><input id="y-bruto" inputmode="decimal" value="0" maxlength="12"><i>€</i></span></label>
+      <label>Un mes normal, sin variables<span class="euro"><input id="y-mes" inputmode="decimal" value="0" maxlength="10"><i>€</i></span></label>
+      <label>Cada paga extra<span class="euro"><input id="y-extra" inputmode="decimal" value="0" maxlength="10"><i>€</i></span></label>
+    </div>
+    <p id="y-pregunta" class="y-pregunta">¿Qué más cobras? Marca lo que tengas</p>
+    <div class="y-conceptos" id="y-conceptos" role="group" aria-labelledby="y-pregunta"></div>
+    <div id="y-filas"></div>
+    <p class="aviso" id="y-aviso" aria-live="polite"></p>
+    <h3 class="aparte">Tu 2027</h3>
+    <div class="campos junto y-subida"><label>Subida de tu sueldo fijo<span class="euro"><input id="y-subida" inputmode="decimal" value="2" maxlength="5"><i>%</i></span><small>Empieza con lo que han subido los precios en el último año. Cámbialo por lo que diga tu convenio.</small></label></div>
+    <button type="button" class="accion clara" id="y-usar"></button>
+    <p id="y-usado" aria-live="polite"></p>
+    <h3 class="aparte">De 2026 a 2027</h3>
+    <div class="tabla" id="y-tabla" tabindex="0" role="region" aria-label="Tu 2026 y tu 2027"></div>
+    <div id="y-queda-caja"><h3 class="aparte">Lo que te queda de cada cosa</h3><p class="nota">Lo que te llegaría de más en 2027 por cobrarlo, ya sin IRPF ni Seguridad Social.</p><div id="y-queda"></div></div>
+    <div id="y-irpf-caja"><h3 class="aparte" id="y-irpf-titulo"></h3><p id="y-irpf-texto"></p></div>
+    <p class="nota aparte">Es una simulación con las reglas de 2027. Las horas extra, la formación y los pluses suben igual que tu sueldo fijo; las comisiones, los beneficios y los otros cobros, no.</p>
+  </div></section>
 
   <section class="ancho" id="aumento">
     <h2 id="subida-titulo">Si te suben el sueldo</h2>

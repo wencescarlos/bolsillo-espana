@@ -6,6 +6,7 @@ import { REGLAS, nomina, recibo, brutoDesdePaga, conMesNormal } from "./fiscal.j
 import { declaracion, esCiudad } from "./renta.js";
 import { crearNomina } from "./nomina.js";
 import { crearPagas } from "./pagas.js";
+import { crearProximo } from "./proximo.js";
 import { crearSimulador } from "./simulador.js";
 import { crearPension } from "./pension.js";
 import { crearPrivado } from "./privado.js";
@@ -428,6 +429,23 @@ const pagasExtra = crearPagas({
   },
 });
 
+const proximo = crearProximo({
+  $,
+  D,
+  numero,
+  sueldo: () => N,
+  comunidad: () => $("comunidad").value,
+  ponSueldo: (x) => {
+    const ids = ["cantidad", "mes-normal", "cada-extra"];
+    if (!x) return { modo: radio("modo"), anio: radio("anio"), proporcion, ...Object.fromEntries(ids.map((id) => [id, $(id).value])) };
+    for (const n of ["modo", "anio"]) document.querySelector(`input[name="${n}"][value="${x[n]}"]`).checked = true;
+    for (const id of ids) $(id).value = x[id];
+    proporcion = x.proporcion;
+    todo();
+    guardar();
+  },
+});
+
 const pintarAhorro = crearAhorro({
   $,
   D,
@@ -499,7 +517,7 @@ function guardar() {
   try {
     if (!$("recordar").checked) return localStorage.removeItem(CLAVE);
     const campos = Object.fromEntries([...document.querySelectorAll("input[id]:not([type=checkbox]):not([id^=m-]),select[id]:not([id^=m-])")].map((x) => [x.id, x.value]));
-    localStorage.setItem(CLAVE, JSON.stringify({ campos, radios: Object.fromEntries(["modo", "pagas", "anio"].map((n) => [n, radio(n)])), casa, proporcion, antesMio, personasMias, mios: [...mios], nominaMia: pagasExtra.mia(), datos: datos.estado() }));
+    localStorage.setItem(CLAVE, JSON.stringify({ campos, radios: Object.fromEntries(["modo", "pagas", "anio"].map((n) => [n, radio(n)])), casa, proporcion, antesMio, personasMias, mios: [...mios], nominaMia: pagasExtra.mia(), proximo: proximo.estado(), datos: datos.estado() }));
   } catch {}
 }
 
@@ -512,6 +530,7 @@ function recuperar() {
     simulador.recuperar(s.campos);
     pension.recuperar(s.campos);
     pagasExtra.recuperar(s.nominaMia, s.campos);
+    proximo.recuperar(s.proximo);
     privado.recuperar(s.campos);
     ofertas.recuperar(s.campos);
     comprar.recuperar(s.campos);
@@ -546,6 +565,7 @@ function todo() {
   simulador.pintar();
   pintarNomina();
   pagasExtra.pintar();
+  proximo.pintar();
   despido.pintar();
   pintarInflacion();
   pintarPrecios();
