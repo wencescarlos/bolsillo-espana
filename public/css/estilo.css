@@ -327,7 +327,7 @@ main>.ancho .volver{border-color:#7f979c}
 .sigue a:first-child:not(:last-child){text-align:right}
 .sigue small{display:block;font-weight:400;font-size:15px;color:var(--gris)}
 main h2:focus,#portada:focus{outline:0}
-main>section{scroll-margin-top:100vh}
+main>section{scroll-margin-top:99999px}
 section [id]{scroll-margin-top:calc(64px + var(--sube))}
 .elige{display:grid;grid-template-columns:52px minmax(0,360px) 52px;gap:8px;margin-bottom:24px}
 .elige button{font:600 28px/1 Archivo,sans-serif;color:#fff;background:none;border:2px solid #57777f;border-radius:9px;min-height:50px;cursor:pointer;padding:0 0 4px}
