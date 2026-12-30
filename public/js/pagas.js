@@ -20,17 +20,18 @@ export const SISTEMAS = {
   fijo: ["Una cantidad fija", (c) => c.fijo],
 };
 
-export function calcular(c, { sistema, numero, prorrateo }, perfil) {
+export function calcular(c, { sistema, numero, prorrateo }, perfil, real = null) {
   const mes = SISTEMAS.todo[1](c);
   const extra = SISTEMAS[sistema][1](c);
   const anual = mes * 12 + extra * numero;
-  const { tipo, aCuenta } = retencion(anual, perfil);
-  const ss = anual ? recibo(anual, perfil).ss : 0;
+  const { tipo, aCuenta } = real ?? retencion(anual, perfil);
+  const ss = !anual ? 0 : real ? real.ss / 12 : recibo(anual, perfil).ss;
+  const flexible = real ? real.flexible - real.fuera : (perfil.flexible ?? 0);
   const t = tipo / 100;
-  const aparte = anual ? ((perfil.flexible ?? 0) * (1 - t) + aCuenta + (perfil.plan ?? 0) + (perfil.sindicato ?? 0)) / 12 : 0;
+  const aparte = anual ? (flexible * (1 - t) + aCuenta + (perfil.plan ?? 0) + (perfil.sindicato ?? 0)) / 12 : 0;
   const prorrata = (extra * numero) / 12;
   const bruto = prorrateo ? mes + prorrata : mes;
-  return { mes, extra, anual, tipo, ss, prorrata, bruto, neto: bruto * (1 - t) - ss - aparte, extraNeta: extra * (1 - t), netoAnual: anual * (1 - t) - (ss + aparte) * 12 };
+  return { mes, extra, anual, tipo, ss, prorrata, bruto, neto: bruto * (1 - t) - ss - aparte, extraNeta: extra * (1 - t), netoAnual: (real?.escrito ?? anual) * (1 - t) - (ss + aparte) * 12 };
 }
 
 export function devengo(fecha, entrada, { numero, periodo }) {
@@ -148,10 +149,12 @@ export function crearPagas({ $, numero, perfil, sueldo, aplicar }) {
   });
   const rellenar = () => {
     const N = sueldo();
+    const cada = numero($("cada-extra").value);
     const { pagas, proporcion = 1 } = N.perfil;
     PARTES.forEach((k) => ($(k).value = "0"));
     $("c-base").value = N2.format(N.bruto / (12 + 2 * (pagas > 12 ? proporcion : 1)) - (N.fuera ?? 0) / 12).replace(/,00$/, "");
-    $("sistema").value = "todo";
+    $("sistema").value = cada > 0 ? "fijo" : "todo";
+    if (cada > 0) $("c-fijo").value = N2.format(cada).replace(/,00$/, "");
     $("prorrateo").value = pagas > 12 ? "no" : "si";
   };
   $("usar").addEventListener("click", () => {
@@ -167,7 +170,8 @@ export function crearPagas({ $, numero, perfil, sueldo, aplicar }) {
     const o = { sistema: $("sistema").value, numero: +$("cuantas").value, periodo: $("devengo").value, prorrateo: $("prorrateo").value === "si" };
     const p = perfil();
     const N = sueldo();
-    const r = calcular(c, o, p);
+    const real = mia || !N.bruto ? null : N;
+    const r = calcular(c, o, p, real);
     const resto = !mia && N.perfil.unidas ? N.escrito - r.anual : 0;
     ultimo = { anual: r.anual, prorrateo: o.prorrateo, proporcion: r.mes ? r.extra / r.mes : 1 };
     $("c-fijo-fila").hidden = o.sistema !== "fijo";
@@ -176,7 +180,7 @@ export function crearPagas({ $, numero, perfil, sueldo, aplicar }) {
     $("extras-titulo").textContent = !r.mes ? "Tus pagas extra" : o.prorrateo ? `Cada mes cobras ${e0(r.prorrata)} de pagas extra` : `Cada extra son ${e0(r.extra)} brutos y ${e0(r.extraNeta)} netos`;
     $("extras-texto").textContent = !r.mes
       ? "Escribe lo que pone tu nómina."
-      : `Un mes normal suma ${e0(r.mes)} brutos. ${Math.abs(r.extra - r.mes) < 0.5 ? "Tu extra es igual que un mes completo" : r.extra < r.mes ? `Tu extra es el ${N0.format((r.extra / r.mes) * 100)} % de un mes, porque no entran todos los pluses` : "Tu extra es mayor que un mes normal"}. ${resto > 0 ? `Suponemos dos extras de un mes completo. Los otros ${e0(resto)} brutos hasta tu sueldo del año serían bonus y variables.` : `Al año son ${e0(r.anual)} brutos y ${e0(r.netoAnual)} netos.`}`;
+      : `Un mes normal suma ${e0(r.mes)} brutos. ${Math.abs(r.extra - r.mes) < 0.5 ? "Tu extra es igual que un mes completo" : r.extra < r.mes ? `Tu extra es el ${N0.format((r.extra / r.mes) * 100)} % de un mes, porque no entran todos los pluses` : "Tu extra es mayor que un mes normal"}. ${resto > 0 ? `${N.perfil.fija ? "" : "Suponemos dos extras de un mes completo. "}Los otros ${e0(resto)} brutos hasta tu sueldo del año ${N.perfil.fija ? "son" : "serían"} bonus y variables.` : `Al año son ${e0(r.anual)} brutos y ${e0(r.netoAnual)} netos.`}`;
 
     const L = Object.entries(SISTEMAS).filter(([k]) => k !== "fijo" || o.sistema === "fijo").map(([k, [t, f]]) => [t, f(c), k]);
     const max = Math.max(...L.map((x) => x[1]));
@@ -184,8 +188,8 @@ export function crearPagas({ $, numero, perfil, sueldo, aplicar }) {
     pon($("sistemas"), barras(L.map(([t, v, k]) => [t, e0(v), v, k === o.sistema]), max));
     $("sistemas-texto").textContent = r.mes && max - min < 0.5 ? "Separa tu sueldo en salario base y pluses para ver cuánto cambia la extra según el convenio." : r.mes ? `Con la misma nómina mensual, según el convenio puedes cobrar hasta ${e0((max - min) * o.numero)} brutos más o menos al año.` : "";
 
-    const doce = calcular(c, { ...o, prorrateo: true }, p);
-    const sueltas = calcular(c, { ...o, prorrateo: false }, p);
+    const doce = calcular(c, { ...o, prorrateo: true }, p, real);
+    const sueltas = calcular(c, { ...o, prorrateo: false }, p, real);
     $("tabla-pagas").innerHTML = `<table><thead><tr><th scope="col">Neto</th><th scope="col">Extras aparte</th><th scope="col">Prorrateadas</th></tr></thead><tbody>${[
       ["Un mes normal", sueltas.neto, doce.neto],
       ["Un mes con extra", sueltas.neto + sueltas.extraNeta, doce.neto],

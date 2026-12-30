@@ -432,3 +432,19 @@ test("con el bruto de un mes normal, el resto del año va aparte y el total no c
   assert.equal(conMesNormal(50000, p, 5000), p);
   assert.equal(conMesNormal(50000, p, 0), p);
 });
+
+test("la paga extra propia se separa del mes normal y de las variables", async () => {
+  const { conMesNormal, brutoDesdePaga } = await import("../public/js/fiscal.js");
+  const p = { anio: 2026, pagas: 14, proporcion: 1, edad: 35, situacion: 3, hijos: 0, hijosMenores3: 0, compartidos: true, discapacidad: 0, temporal: false, ceutaMelilla: false };
+  const q = conMesNormal(50000, p, 2800, 1500);
+  const r = (t) => recibo(50000, q, t);
+  assert.equal(r("fija").salario, 1500);
+  assert.ok(Math.abs(r("variables").salario - (50000 - 2800 * 12 - 3000)) < 0.02);
+  assert.ok(Math.abs(r().neto * 12 + r("fija").neto * 2 + r("variables").neto - nomina(50000, p).neto) < 1);
+  const solo = conMesNormal(50000, p, 0, 1500);
+  assert.equal(recibo(50000, solo, true).salario, 1500);
+  assert.ok(Math.abs(recibo(50000, solo).salario - 47000 / 12) < 0.02);
+  const b = brutoDesdePaga(2000, p, 1500);
+  assert.ok(Math.abs(nomina(b, conMesNormal(b, p, 0, 1500)).paga - 2000) < 0.1);
+  assert.equal(conMesNormal(50000, p, 2800, 9000).fija, 0);
+});

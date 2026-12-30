@@ -136,7 +136,9 @@ export function recibo(bruto, perfil, extra = false) {
   const r = REGLAS[perfil.anio];
   const parte = perfil.proporcion ?? 1;
   const mes = bruto / (12 + (perfil.pagas - 12) * parte);
-  const salario = redondear(extra ? mes * parte * (perfil.unidas ? 2 : 1) : mes);
+  const fija = perfil.fija ?? 0;
+  const aparte = mes * parte * (perfil.unidas ? 2 : 1);
+  const salario = redondear(extra === "fija" ? fija : extra === "variables" ? aparte - fija * 2 : extra ? aparte : mes);
   const { tipo, aCuenta: anual } = retencion(bruto, perfil);
   const flexible = extra ? 0 : Math.min(redondear((perfil.flexible ?? 0) / 12), salario);
   const irpf = redondear(((salario - flexible) * tipo) / 100);
@@ -177,19 +179,23 @@ export function nomina(bruto, perfil) {
   return { bruto, especie: bruto > 0 && !perfil.pension ? (perfil.especie ?? 0) : 0, ss: ss.trabajador, empresa: ss.empresa, tipo: irpf.tipo, irpf: redondear(irpf.importe + aCuenta), aCuenta, plan, flexible, sindicato, neto, mes: neto / 12, paga: recibo(bruto, perfil).neto, extra: perfil.pagas > 12 ? recibo(bruto, perfil, true).neto : 0 };
 }
 
-export function conMesNormal(bruto, perfil, mes) {
-  if (!(mes > 0) || perfil.pagas === 12 || bruto <= mes * 12) return perfil;
-  return { ...perfil, proporcion: (bruto / mes - 12) / 2, unidas: true };
+export function conMesNormal(bruto, perfil, mes, extra = 0) {
+  if (perfil.pagas === 12) return perfil;
+  if (!(mes > 0)) return extra > 0 && bruto > extra * 2 ? { ...perfil, proporcion: (extra * 12) / (bruto - extra * 2) } : perfil;
+  const resto = bruto - mes * 12;
+  if (resto <= 0) return perfil;
+  if (extra > 0 && Math.abs(resto - extra * 2) < 1) return { ...perfil, proporcion: resto / 2 / mes };
+  return { ...perfil, proporcion: resto / 2 / mes, unidas: true, fija: extra * 2 < resto ? extra : 0 };
 }
 
 export const soloSueldo = (perfil) => ({ ...perfil, especie: 0, plan: 0, flexible: 0, sindicato: 0 });
 
-export function brutoDesdePaga(paga, perfil) {
+export function brutoDesdePaga(paga, perfil, extra = 0) {
   let a = 0;
-  let b = paga * perfil.pagas * 2.5 + 1000;
+  let b = paga * perfil.pagas * 2.5 + 1000 + extra * 2;
   for (let i = 0; i < 60; i++) {
     const m = (a + b) / 2;
-    if (nomina(m, perfil).paga < paga) a = m;
+    if ((extra > 0 && m <= extra * 2) || nomina(m, conMesNormal(m, perfil, 0, extra)).paga < paga) a = m;
     else b = m;
   }
   return Math.round(b);

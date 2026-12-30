@@ -85,7 +85,12 @@ dl{margin:0}
 .anio-vivo small{position:absolute;inset:auto 0 0;text-align:center;font-size:15px;color:#c3d3d6}
 .anio-vivo i{flex:none;transform-origin:bottom;transition:height .6s cubic-bezier(.2,.8,.2,1),filter .2s;background:#ffb27a;border-radius:4px 4px 0 0;margin-bottom:2px}
 .anio-vivo i.base{background:var(--c1);border-radius:4px 4px 0 0;margin:0}
-.anio-vivo i:not([hidden])+.base{border-radius:0}
+.anio-vivo i.media,.claves-vivo .media{background:repeating-linear-gradient(135deg,#d9a783 0 3px,#6b4a35 3px 6px)}
+.anio-vivo i:not([hidden])~i{border-radius:0}
+.claves-vivo{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px}
+.claves-vivo li{display:flex;align-items:center;gap:7px}
+.claves-vivo i{width:14px;height:14px;border-radius:4px;background:var(--c1)}
+.claves-vivo .extra{background:#ffb27a}
 .anio-vivo .elegida small{color:#fff;font-weight:700}
 .anio-vivo.mirando span:not(.elegida) i{filter:brightness(.72)}
 .nota-vivo{font-size:15px;color:#c3d3d6}

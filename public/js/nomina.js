@@ -81,12 +81,14 @@ export function crearNomina({ $, D, sueldo, gastos, comunidad, nombres, numero }
   function pintarRecibo(N) {
     const P = N.perfil;
     const conExtra = P.pagas > 12;
-    if (vista === "extra" && !conExtra) vista = "mes";
-    botones("vista", [["mes", "Un mes"], ...(conExtra ? [["extra", P.unidas ? "Extras y variables" : "Paga extra"]] : []), ["anio", "Todo el año"]], vista);
+    if ((vista === "extra" && !conExtra) || (vista === "variables" && !P.fija)) vista = "mes";
+    botones("vista", [["mes", "Un mes"], ...(conExtra ? [["extra", P.unidas && !P.fija ? "Extras y variables" : "Paga extra"]] : []), ...(P.fija ? [["variables", "Variables"]] : []), ["anio", "Todo el año"]], vista);
     const m = recibo(N.bruto, P);
-    const x = conExtra ? recibo(N.bruto, P, true) : null;
+    const junta = P.unidas && !P.fija;
+    const suelta = vista === "extra" || vista === "variables";
+    const x = conExtra ? recibo(N.bruto, P, vista === "variables" ? "variables" : P.fija ? "fija" : true) : null;
     const anio = vista === "anio";
-    const r = vista === "extra" ? x : m;
+    const r = suelta ? x : m;
     const por = (v, w = 0) => (anio ? v * 12 + w * 2 : v);
     const flexible = anio ? N.flexible : r.flexible;
     const fuera = N.fuera ? flexible : 0;
@@ -108,15 +110,17 @@ export function crearNomina({ $, D, sueldo, gastos, comunidad, nombres, numero }
       }).join("");
     const neto = anio ? N.neto : r.neto;
     $("recibo").innerHTML = `<h3>Lo que ganas</h3>
-${linea("bruto", "Sueldo bruto", anio ? (P.unidas ? "mes normal, extras y variables" : `${P.pagas} pagas`) : vista === "extra" ? (P.unidas ? "todo lo que cobras aparte en el año" : "paga extra") : `${e0(N.escrito)} al año en ${P.pagas} pagas`, e2(bruto), "En tu nómina puede venir repartido en salario base, complementos, plus de transporte o antigüedad. La suma es lo que cuenta.")}
+${linea("bruto", "Sueldo bruto", anio ? (P.unidas ? "mes normal, extras y variables" : `${P.pagas} pagas`) : suelta ? (vista === "variables" ? "todo lo variable del año" : junta ? "todo lo que cobras aparte en el año" : "cada paga extra") : `${e0(N.escrito)} al año en ${P.pagas} pagas`, e2(bruto), "En tu nómina puede venir repartido en salario base, complementos, plus de transporte o antigüedad. La suma es lo que cuenta.")}
 <h3>Lo que te descuentan</h3>
 ${cot(r.trabajador, "t")}${linea("irpf", "IRPF", `${N2.format(N.tipo)}\u00a0% de ${e2(bruto - flexible + fuera)}`, `−${e2(irpf)}`, "Es un adelanto del impuesto sobre la renta. La empresa lo ingresa en Hacienda por ti y se ajusta en la declaración.")}${aparte.map(([k, t, d, v, x]) => linea(k, t, d, `−${e2(v)}`, x)).join("")}
 <div class="total"><span>${anio ? "Te llega en el año" : "Te llega al banco"}</span><b>${e2(neto)}</b></div>
 ${r.empresa.length ? `<h3>Lo que paga la empresa por ti</h3><p>No sale de tu sueldo, pero es parte de lo que cuestas.</p>${cot(r.empresa, "e")}<div class="total menor"><span>Seguridad Social de la empresa</span><b>${e2(por(r.cuotaEmpresa))}</b></div>` : ""}`;
-    $("nomina-titulo").textContent = vista === "extra" ? (P.unidas ? `Entre extras y variables te llegan ${e0(neto)}` : `En la paga extra te llegan ${e0(neto)}`) : anio ? `De ${e0(bruto)} te llegan ${e0(neto)}` : `De ${e0(bruto)} te llegan ${e0(neto)}`;
+    $("nomina-titulo").textContent = vista === "variables" ? `De tus variables del año te llegan ${e0(neto)}` : vista === "extra" ? (junta ? `Entre extras y variables te llegan ${e0(neto)}` : `En la paga extra te llegan ${e0(neto)}`) : anio ? `De ${e0(bruto)} te llegan ${e0(neto)}` : `De ${e0(bruto)} te llegan ${e0(neto)}`;
     const pctTotal = bruto ? ((irpf + ss) / bruto) * 100 : 0;
     $("nomina-texto").textContent =
-      vista === "extra"
+      vista === "variables"
+        ? "Son tus horas extra, pluses, beneficios y bonus del año, juntos. Aquí solo ves el IRPF, porque la Seguridad Social ya está repartida en los 12 meses."
+        : vista === "extra"
         ? "Las pagas extra solo llevan IRPF. La Seguridad Social ya se descuenta repartida en los 12 meses, por eso se descuenta menos que en un mes normal."
         : `Te descuentan ${e0(irpf + ss)}${anio ? " al año" : " al mes"}, el ${pc(pctTotal)} del bruto: ${e0(irpf)} de IRPF y ${e0(ss)} de Seguridad Social.${aparte.length ? ` Aparte van ${e0(aparte.reduce((a, q) => a + q[3], 0))} de otros descuentos que has puesto tú.` : ""}${fuera > 0 ? ` Además recibes ${e0(fuera)} en retribución flexible, que no está en este bruto.` : ""} Toca cada línea para ver para qué sirve.`;
     $("base-texto").textContent = `Tu base de cotización es de ${e2(m.base)} al mes${conExtra ? ", porque incluye la parte proporcional de las extras" : ""}. ${m.exceso > 0 ? `Tu sueldo pasa de la base máxima de ${P.anio}, ${e2(REGLAS[P.anio].baseMaxima)}: por lo que sobra solo se paga la cuota de solidaridad.` : `La máxima de ${P.anio} es ${e2(REGLAS[P.anio].baseMaxima)}.`} Falta la cotización por accidentes de trabajo, que paga la empresa y depende del oficio.`;
@@ -130,9 +134,12 @@ ${r.empresa.length ? `<h3>Lo que paga la empresa por ti</h3><p>No sale de tu sue
     const m = recibo(N.bruto, N.perfil);
     const x = N.perfil.pagas > 12 ? recibo(N.bruto, N.perfil, true) : null;
     const parte = N.perfil.unidas ? 2 : 1;
+    const f = N.perfil.fija ? recibo(N.bruto, N.perfil, "fija") : null;
+    const v = f ? recibo(N.bruto, N.perfil, "variables") : null;
+    const suma = (k, e) => (f ? v[k] / 12 + (e ? f[k] : 0) : e ? x[k] / parte : 0);
     const lista = [..."EFMAMJJASOND"].map((l, i) => {
       const e = x && (i === 5 || i === 11);
-      return { l, neto: m.neto + (e ? x.neto / parte : 0), irpf: m.irpf + m.aCuenta + (e ? x.irpf / parte : 0), ss: m.ss };
+      return { l, neto: m.neto + suma("neto", e), irpf: m.irpf + m.aCuenta + suma("irpf", e), ss: m.ss };
     });
     const max = Math.max(...lista.map((q) => q.neto + q.irpf + q.ss));
     const paso = W / 12;
@@ -151,8 +158,8 @@ ${r.empresa.length ? `<h3>Lo que paga la empresa por ti</h3><p>No sale de tu sue
         );
       })
       .join(""));
-    svg.setAttribute("aria-label", `Cada mes: ${e0(m.neto)} netos, ${e0(m.irpf)} de IRPF y ${e0(m.ss)} de Seguridad Social.${x ? ` En junio y diciembre se suman ${e0(x.neto / parte)} netos.` : ""}`);
-    $("meses-texto").textContent = x && parte === 2 ? `En un mes normal cobras ${e0(m.neto)}. Los otros ${e0(x.neto)} del año, entre extras y variables, salen repartidos en junio y diciembre como ejemplo.` : x ? `En un mes normal cobras ${e0(m.neto)}. En junio y diciembre, con la extra, ${e0(m.neto + x.neto)}. Las fechas pueden cambiar según tu convenio.` : `Cobras ${e0(m.neto)} todos los meses, con las extras ya repartidas.`;
+    svg.setAttribute("aria-label", `Cada mes: ${e0(m.neto)} netos, ${e0(m.irpf)} de IRPF y ${e0(m.ss)} de Seguridad Social.${x ? ` En junio y diciembre se suman ${e0(f ? f.neto : x.neto / parte)} netos.` : ""}`);
+    $("meses-texto").textContent = f ? `En un mes normal cobras ${e0(m.neto)}, y en cada paga extra ${e0(f.neto)} más. Tus variables, ${e0(v.neto)} al año, salen repartidas por igual en los 12 meses, porque no sabemos cuándo las cobras.` : x && parte === 2 ? `En un mes normal cobras ${e0(m.neto)}. Los otros ${e0(x.neto)} del año, entre extras y variables, salen repartidos en junio y diciembre como ejemplo.` : x ? `En un mes normal cobras ${e0(m.neto)}. En junio y diciembre, con la extra, ${e0(m.neto + x.neto)}. Las fechas pueden cambiar según tu convenio.` : `Cobras ${e0(m.neto)} todos los meses, con las extras ya repartidas.`;
   }
 
   const ivaDe = () => {

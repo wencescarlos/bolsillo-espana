@@ -63,6 +63,7 @@
           <h2>Tu año, mes a mes</h2>
           <p class="dato-vivo"><b id="anio-dato"></b> <span id="anio-detalle"></span></p>
           <div class="anio-vivo" id="anio-vivo" role="img"></div>
+          <ul class="claves-vivo" id="anio-claves" hidden><li><i></i>Mes normal</li><li><i class="extra"></i>Paga extra</li><li><i class="media"></i>Variables, de media</li></ul>
           <p class="nota-vivo" id="anio-nota" hidden></p>
         </div>
         <div class="pieza">
@@ -117,6 +118,7 @@
         <details class="bloque" id="m-aparte"><summary><h3>Ajústalo a tu nómina: mes normal, flexible, sindicato…</h3></summary>
           <p>Es opcional. Rellena solo lo que tengas y el resultado se acercará más a lo que te llega.</p>
           <label id="m-normal">Bruto de un mes normal, sin extras<span class="euro"><input id="mes-normal" inputmode="decimal" value="0" maxlength="10"><i>€</i></span><small>Para sueldos con bonus, variables o pagas distintas. En la nómina suele ser el total de devengos en dinero. Déjalo en 0 si tus pagas son iguales.</small></label>
+          <label id="m-extra">Cada paga extra, en bruto<span class="euro"><input id="cada-extra" inputmode="decimal" value="0" maxlength="10"><i>€</i></span><small>Muchos convenios pagan solo el salario base o la retribución básica, sin pluses. Míralo en tu nómina de junio o de diciembre. Déjalo en 0 si cobras lo mismo que un mes normal.</small></label>
           <label>Retribución flexible, al mes<span class="euro"><input id="flexible" inputmode="decimal" value="0" maxlength="9"><i>€</i></span><small>Seguro médico, comida, transporte o guardería que pagas con tu sueldo. Pon la media de un mes y solo la parte que no paga IRPF.</small></label>
           <fieldset id="m-flexible"><legend>¿De dónde has sacado el sueldo bruto?</legend><div class="opciones" data-botones="flexible-base" data-valores="no=De la nómina: es la base del IRPF, ya sin la flexible|si=De mi contrato: la flexible está dentro"></div></fieldset>
           <label>Cuota del sindicato, al mes<span class="euro"><input id="sindicato" inputmode="decimal" value="0" maxlength="7"><i>€</i></span></label>
