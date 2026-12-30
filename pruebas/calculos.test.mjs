@@ -546,3 +546,22 @@ test("el IRPF de la empresa sube con las variables y el fijo justo deja la decla
   assert.ok(Math.max(...curva({ sujetos, fijos, perfil, enero: j.fijo })) <= j.fijo + 0.02);
   assert.ok(Math.abs((total(sujetos) * j.justo) / 100 - declaracion(total(sujetos), perfil, "Castilla - La Mancha").total) < 0.01);
 });
+
+test("la declaración separa lo que devuelve cada cosa y la conjunta", async () => {
+  const { desgloseRenta } = await import("../public/js/declara.js");
+  const { conjunta } = await import("../public/js/renta.js");
+  const { pasos } = await import("../public/js/fiscal.js");
+  const c = "Castilla - La Mancha";
+  const perfil = { anio: 2026, pagas: 14, edad: 35, situacion: 2, hijos: 1, hijosMenores3: 0, compartidos: true, discapacidad: 0, temporal: false, ceutaMelilla: false, sindicato: 200, plan: 600 };
+  const sujetos = Array(12).fill(6000);
+  const caso = { total: 72000, perfil, sujetos, tipos: Array(12).fill(28) };
+  const r = desgloseRenta(caso, c, 0);
+  assert.ok(Math.abs(r.sindicato - 200 * 0.45) < 0.01 && Math.abs(r.plan - 600 * 0.45) < 0.01);
+  assert.ok(Math.abs(r.ahorro - (3400 * 0.45 + 1200 * 0.19)) < 0.01);
+  assert.ok(Math.abs(r.retenido - r.limpia + r.sindicato + r.plan + r.ahorro - r.devuelve) < 0.01);
+  assert.ok(!desgloseRenta(caso, c, 40000).compensa && conjunta(72000, perfil, c, 40000).pareja > 4000);
+  assert.equal(desgloseRenta(caso, c, null).juntos, null);
+  const tipo = (bruto, m145) => pasos(bruto, { ...perfil, m145 }).tipo;
+  assert.equal(tipo(72000, 2), tipo(72000, 3));
+  assert.ok(tipo(17500, 3) > tipo(17500, 2));
+});

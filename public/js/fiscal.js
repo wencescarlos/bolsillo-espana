@@ -110,7 +110,7 @@ export function pasos(dinero, perfil) {
   const especie = pension || !(dinero > 0) ? 0 : (perfil.especie ?? 0);
   const flexible = pension ? 0 : Math.min(perfil.flexible ?? 0, Math.max(0, dinero));
   const bruto = dinero - flexible + especie;
-  const limite = EXENTO[situacion][Math.min(hijos, 2)] + (pension ? 600 : 0);
+  const limite = EXENTO[perfil.m145 ?? situacion][Math.min(hijos, 2)] + (pension ? 600 : 0);
   const ss = cotizacion(dinero, perfil).trabajador;
   const rnt = Math.max(0, bruto - ss);
   const gastos = 2000 + (discapacidad >= 65 ? 7750 : discapacidad >= 33 ? 3500 : 0);

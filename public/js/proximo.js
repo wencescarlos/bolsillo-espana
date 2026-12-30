@@ -298,7 +298,7 @@ export function crearProximo({ $, D, numero, sueldo, comunidad, ponSueldo, repas
       const x = haz(q, conTodo);
       return caso(x.lista, enNomina(x), x.total, p27);
     };
-    casos = { varia: varia || antes.suelto > 1, antes: caso(lista, A, antes.total, p26, { calculados, enero, diciembre, puestos }), despues: { fijo: enCaso("fijo"), previsto: enCaso("previsto"), todo: enCaso("todo", true) } };
+    casos = { nivel, varia: varia || antes.suelto > 1, antes: caso(lista, A, antes.total, p26, { calculados, enero, diciembre, puestos }), despues: { fijo: enCaso("fijo"), previsto: enCaso("previsto"), todo: enCaso("todo", true) } };
     if (varia || exacto) vistas = guardado ? { ...VB, total: plan.total } : { ...VA, total: puestos === 12 ? cobrado : antes.total, exacto: puestos === 12 };
     $("y-ver").hidden = !exacto;
     if (!exacto) ver = `${DESPUES}`;

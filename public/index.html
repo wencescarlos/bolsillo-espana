@@ -708,6 +708,32 @@
     </div>
   </section>
 
+  <section class="ancho" id="declaracion">
+    <h2 id="de-titulo"></h2>
+    <p id="de-texto" aria-live="polite"></p>
+    <div id="de-hay">
+      <fieldset class="tira clara aparte" id="de-anio"><legend>Año</legend><label><input type="radio" name="de-anio" value="2026" data-anio="antes" checked><span data-anio="antes">2026</span></label><label><input type="radio" name="de-anio" value="2027" data-anio="despues"><span data-anio="despues">2027</span></label></fieldset>
+      <h3 class="aparte">De dónde sale</h3>
+      <div id="de-pasos"></div>
+      <div id="de-145-caja">
+        <h3 class="aparte">Lo que consta en tu empresa</h3>
+        <div class="campos junto"><label>En el modelo 145 tienes puesto que tu cónyuge<select id="de-145"><option value="igual">Lo mismo que en «Mis datos»</option><option value="mas">Gana más de 1.500 € al año</option><option value="menos">Gana menos de 1.500 € al año</option></select></label></div>
+        <p class="aviso" id="de-145-texto" aria-live="polite"></p>
+      </div>
+      <h3 class="aparte">Solo o en conjunto</h3>
+      <div class="campos junto" id="de-pareja-caja"><label>Lo que gana tu cónyuge al año, en bruto<span class="euro"><input id="de-pareja" inputmode="decimal" value="" maxlength="9"><i>€</i></span></label></div>
+      <p id="de-junta-texto" aria-live="polite"></p>
+      <h3 class="aparte">Para que no se te escape</h3>
+      <ul class="reglas">
+        <li><b>La cuota del sindicato no siempre viene en el borrador.</b> Mira que esté en los gastos de tu trabajo. Si no, añádela con el certificado del sindicato o tu última nómina.</li>
+        <li><b>Mira las dos formas.</b> Al hacer la declaración, el programa de Hacienda te enseña el resultado por separado y en conjunto. Elige la mejor.</li>
+        <li><b>El modelo 145 no decide lo que pagas.</b> Solo sirve para calcular lo que te retienen. Lo que cuenta en la declaración es tu situación real.</li>
+        <li><b>Se cambia cuando quieras,</b> entregando uno nuevo en la empresa. Si tu situación hace que te tengan que retener más, hay que avisar en diez días.</li>
+      </ul>
+      <p class="nota">Es una estimación, no un borrador. No cuenta otras rentas ni deducciones por alquiler, hijos, donativos o un plan de pensiones privado.</p>
+    </div>
+  </section>
+
   <section class="ancho" id="aumento">
     <h2 id="subida-titulo">Si te suben el sueldo</h2>
     <label class="mando" for="subida"><span>Subida bruta al año: <b id="subida-valor"></b></span><input id="subida" type="range" min="250" max="15000" step="250" value="2000"></label>

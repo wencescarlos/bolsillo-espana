@@ -26,6 +26,7 @@ const CAPITULOS = {
   alquiler: ["Alquiler", (q) => [q.cabeza("tope")]],
   proximo: [`Tu ${DESPUES}`, (q) => [q.cabeza("proximo"), q.tabla("y-tabla"), visible(document.getElementById("y-queda-caja")) && q.sub("Lo que te queda de cada cosa"), q.barras("y-queda"), q.cabeza("y-irpf", 1)], "proximo"],
   tipos: ["IRPF fijo o cambiante", (q) => [q.cabeza("ti"), q.svg("ti-grafica"), q.leyenda("ti"), q.tabla("ti-tabla")], "proximo"],
+  declara: ["Tu declaración", (q) => [q.cabeza("de"), q.barras("de-pasos"), q.nota("de-145-texto"), q.nota("de-junta-texto")], "proximo"],
   extras: ["Pagas extra", (q) => [q.cabeza("extras"), q.barras("sistemas"), q.tabla("tabla-pagas"), q.cabeza("devengo", 1), q.barras("devengos"), q.cabeza("hora", 1), q.lista("extra-hora")], "extras"],
   despido: ["Despido y finiquito", (q) => [q.cabeza("despido"), q.svg("crece"), q.leyenda("crece"), q.sub("El cálculo, paso a paso"), q.lista("calculo"), q.nota("calculo-nota"), q.cabeza("cobro", 1), q.lista("finiquito"), q.sub("Según el motivo"), q.barras("motivos")], "despido"],
   hipoteca: ["Hipoteca", (q) => [q.cabeza("hipoteca"), q.datos("hipoteca-datos"), q.nota("revision")], "hipoteca"],

@@ -92,3 +92,12 @@ export function declaracion(bruto, perfil, c, menos = 0) {
   const deduccion = perfil.pension || p.bruto >= d.fin ? 0 : Math.min(q.total, p.bruto <= d.hasta ? d.importe : d.importe - d.pendiente * (p.bruto - d.hasta));
   return { ...q, plan, sindicato, deduccion, total: q.total - deduccion };
 }
+
+export function conjunta(bruto, perfil, c, pareja = 0) {
+  const d = declaracion(bruto, perfil, c);
+  if (!d) return null;
+  const base = Math.max(0, d.base - 3400 + Math.max(0, pareja) * 0.9352);
+  const q = cuotas(base, { ...perfil, compartidos: false }, c);
+  const suya = pareja > 0 ? declaracion(pareja, { ...perfil, especie: 0, plan: 0, flexible: 0, sindicato: 0, margen: 0, discapacidad: 0 }, c) : null;
+  return { ...q, total: q.total - Math.min(q.total, d.deduccion), pareja: Math.max(0, suya?.total ?? 0) };
+}
