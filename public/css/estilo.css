@@ -56,6 +56,10 @@ summary span{font-weight:400}
 #ver-anio[hidden]{display:none}
 .cifra{margin:0;container-type:inline-size}
 .cifra b{display:block;white-space:nowrap;--letra:clamp(58px,17vw,118px);font-size:min(var(--letra),100cqw/(var(--n,10)*.56));line-height:.92;font-weight:780;font-stretch:108%;letter-spacing:-.045em;color:var(--butano)}
+#tuyo p{min-height:3.1em}
+.cifra b{min-height:.92em}
+#paga-texto{min-height:3.1em}
+@media(min-width:900px){#paga-texto{min-height:1.55em}}
 #duda{margin-top:18px;font-weight:600}
 .cifra span{display:block;margin-top:10px}
 dl{margin:0}

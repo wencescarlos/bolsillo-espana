@@ -621,3 +621,16 @@ test("lo que te queda cuenta todos los gastos una sola vez", async () => {
   assert.equal(Q.gasta, total);
   assert.equal(Q.queda, 1000 - total);
 });
+
+test("la página precarga todos los módulos", async () => {
+  const { readFile, readdir } = await import("node:fs/promises");
+  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  const hay = (await readdir(new URL("../public/js/", import.meta.url))).filter((x) => x.endsWith(".js") && x !== "vigia.js").sort();
+  assert.deepEqual([...html.matchAll(/modulepreload" href="js\/([^"]+)"/g)].map((x) => x[1]).sort(), hay);
+});
+
+test("la retención coincide con las tablas publicadas", () => {
+  const P = (anio) => ({ anio, pagas: 14, edad: 35, situacion: 3, hijos: 0, compartidos: true });
+  assert.deepEqual([15000, 16000, 17000, 18004].map((b) => nomina(b, P(2026)).tipo), [0, 0.33, 2.84, 5.08]);
+  assert.deepEqual([15000, 16000, 17000, 18004].map((b) => nomina(b, P(2027)).tipo), [0, 0, 0, 0]);
+});

@@ -14,7 +14,7 @@ const e2 = (v) => `${N2.format(v)}\u00a0€`;
 const pc = (v) => `${N1.format(v)}\u00a0%`;
 const N02 = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 2 });
 const tp = (v) => `${N02.format(v)}\u00a0%`;
-const mas = (v, f) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${f(Math.abs(v))}`;
+const mas = (v, f) => `${v > 0.005 ? "+" : v < -0.005 ? "−" : ""}${f(Math.abs(v))}`;
 
 const C = { neto: "#f47b20", irpf: "#2f6f9f", ss: "#17765a", empresa: "#7fae9c", iva: "#e0a93b" };
 const LINEAS = {
@@ -113,13 +113,13 @@ export function crearNomina({ $, D, sueldo, gastos, comunidad, nombres, numero }
     const cot = (l, lado) =>
       l.map((q) => {
         const base = q.k === "solidaridad" ? por(m.exceso) : por(m.base);
-        return linea(lado + q.k, LINEAS[q.k][0], q.tipo ? `${tp(q.tipo)} de ${e2(base)}` : `sobre ${e2(base)}`, `${lado === "t" ? "−" : ""}${e2(por(q.importe))}`, LINEAS[q.k][1]);
+        return linea(lado + q.k, LINEAS[q.k][0], q.tipo ? `${tp(q.tipo)} de ${e2(base)}` : `sobre ${e2(base)}`, `${lado === "t" && por(q.importe) > 0.005 ? "−" : ""}${e2(por(q.importe))}`, LINEAS[q.k][1]);
       }).join("");
     const neto = anio ? N.neto : r.neto;
     $("recibo").innerHTML = `<h3>Lo que ganas</h3>
 ${linea("bruto", "Sueldo bruto", anio ? (P.unidas ? "mes normal, extras y variables" : `${P.pagas} pagas`) : suelta ? (vista === "variables" ? "todo lo variable del año" : junta ? "todo lo que cobras aparte en el año" : "cada paga extra") : `${e0(N.escrito)} al año en ${P.pagas} pagas`, e2(bruto), "En tu nómina puede venir repartido en salario base, complementos, plus de transporte o antigüedad. La suma es lo que cuenta.")}
 <h3>Lo que te descuentan</h3>
-${cot(r.trabajador, "t")}${linea("irpf", "IRPF", `${N2.format(N.tipo)}\u00a0% de ${e2(bruto - flexible + fuera)}`, `−${e2(irpf)}`, "Es un adelanto del impuesto sobre la renta. La empresa lo ingresa en Hacienda por ti y se ajusta en la declaración.")}${aparte.map(([k, t, d, v, x]) => linea(k, t, d, `−${e2(v)}`, x)).join("")}
+${cot(r.trabajador, "t")}${linea("irpf", "IRPF", `${N2.format(N.tipo)}\u00a0% de ${e2(bruto - flexible + fuera)}`, `${irpf > 0.005 ? "−" : ""}${e2(irpf)}`, "Es un adelanto del impuesto sobre la renta. La empresa lo ingresa en Hacienda por ti y se ajusta en la declaración.")}${aparte.map(([k, t, d, v, x]) => linea(k, t, d, `−${e2(v)}`, x)).join("")}
 <div class="total"><span>${anio ? "Te llega en el año" : "Te llega al banco"}</span><b>${e2(neto)}</b></div>
 ${r.empresa.length ? `<h3>Lo que paga la empresa por ti</h3><p>No sale de tu sueldo, pero es parte de lo que cuestas.</p>${cot(r.empresa, "e")}<div class="total menor"><span>Seguridad Social de la empresa</span><b>${e2(por(r.cuotaEmpresa))}</b></div>` : ""}`;
     $("nomina-titulo").textContent = vista === "variables" ? `De tus variables del año te llegan ${e0(neto)}` : vista === "extra" ? (junta ? `Entre extras y variables te llegan ${e0(neto)}` : `En la paga extra te llegan ${e0(neto)}`) : anio ? `De ${e0(bruto)} te llegan ${e0(neto)}` : `De ${e0(bruto)} te llegan ${e0(neto)}`;

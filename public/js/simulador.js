@@ -122,6 +122,7 @@ export function crearSimulador({ $, numero, sueldo, gastos, otros, tipoCasa, man
   });
   $("sim-boton").addEventListener("click", () => {
     if (reloj) return para();
+    if (!ultimo) return;
     if (sel >= ultimo.hasta) sel = 1;
     tarjeta();
     $("sim-boton").textContent = "Pausar";
@@ -136,6 +137,7 @@ export function crearSimulador({ $, numero, sueldo, gastos, otros, tipoCasa, man
   alVer($("simulador"), () => {}, () => reloj && para());
 
   function tarjeta() {
+    if (!ultimo) return;
     const { mio, hasta, edad, marca, este } = ultimo;
     sel = Math.max(1, Math.min(hasta, sel ?? hasta));
     const q = mio.lista[sel];

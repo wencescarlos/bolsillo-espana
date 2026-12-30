@@ -109,12 +109,13 @@ let proporcion = 1;
 let antesMio = false;
 let personasMias = false;
 
+const entre = (id, max) => Math.max(0, Math.min(max, numero($(id).value)));
 const radio = (n) => document.querySelector(`input[name="${n}"]:checked`).value;
 const perfil = () => ({
   anio: +radio("anio"),
   pagas: +radio("pagas"),
   proporcion,
-  edad: +$("edad").value || 35,
+  edad: Math.max(16, Math.min(99, +$("edad").value || 35)),
   situacion: +$("situacion").value,
   m145: $("situacion").value === "1" || ["hecho", "solo"].includes($("pareja").value) ? undefined : { mas: 3, menos: 2 }[$("de-145").value],
   hijos: +$("hijos").value,
@@ -341,10 +342,10 @@ function pintarHipoteca() {
   const falta = variable && !E;
   $("hipoteca-datos").hidden = falta;
   $("interes-rotulo").textContent = variable ? "Diferencial" : "Interés";
-  const propio = numero($("interes").value);
+  const propio = entre("interes", 25);
   const tipo = variable ? eu + propio : propio;
-  const precio = numero($("precio").value);
-  const entrada = numero($("aporte").value);
+  const precio = entre("precio", 2e7);
+  const entrada = entre("aporte", 2e7);
   const capital = Math.max(0, precio - entrada);
   const anios = Math.max(1, Math.min(40, +$("plazo").value || 30));
   const r = resumen(capital, tipo, anios);
@@ -388,7 +389,7 @@ function pintarFuentes() {
     ["ipc", "Precios (IPC)", "INE", "https://www.ine.es/dyngs/INEbase/es/operacion.htm?c=Estadistica_C&cid=1254736176802&menu=ultiDatos&idp=1254735976607", D.ipc && mesLargo(D.ipc.mes)],
     ["vivienda", "Precio de la vivienda (IPV)", "INE", "https://www.ine.es/dyngs/INEbase/es/operacion.htm?c=Estadistica_C&cid=1254736152838&menu=ultiDatos&idp=1254735976607", D.vivienda && `${D.vivienda.trimestre.replace("-T", ", trimestre ")}`],
     ["provincias", "Paro, PIB, población, sueldos, hipotecas y turismo", "INE", "https://www.ine.es/dyngs/INEbase/listaoperaciones.htm", D.provincias && `paro, ${D.provincias.paro.cuando.replace(" T", ", trimestre ")}`],
-    ["provincias", "Precio de la vivienda y del alquiler por provincia", "Ministerio de Vivienda y Agenda Urbana", "https://www.mivau.gob.es/vivienda", D.provincias && `${D.provincias.vivienda.cuando.replace("-T", ", trimestre ")} y alquiler de ${D.provincias.alquiler.cuando}`],
+    ["provincias", "Precio de la vivienda y del alquiler por provincia", "Ministerio de Vivienda y Agenda Urbana", "https://www.mivau.gob.es/el-ministerio/observatorios-y-estadisticas", D.provincias && `${D.provincias.vivienda.cuando.replace("-T", ", trimestre ")} y alquiler de ${D.provincias.alquiler.cuando}`],
     ["europa", "Comparación con la Unión Europea", "Eurostat", "https://ec.europa.eu/eurostat/data/database", D.europa && mesLargo(D.europa.precios.es.at(-1)[0])],
     ["hogares", "Gasto de los hogares", "INE", "https://www.ine.es/dyngs/Prensa/EPF2025.htm", D.hogares && `año ${D.hogares.anio}`],
     ["salarios", "Sueldos por edad, oficio, estudios y sector", "INE", "https://www.ine.es/dyngs/INEbase/es/operacion.htm?c=Estadistica_C&cid=1254736177025&menu=ultiDatos&idp=1254735976596", D.salarios && `año ${D.salarios.anio}`],
@@ -415,7 +416,7 @@ const pintarTerritorio = crearTerritorio({
   credito: () => {
     const v = $("clase").value === "variable";
     const eu = D.euribor?.mensual.at(-1)[1];
-    return { tipo: numero($("interes").value) + (v ? (eu ?? 2.5) : 0), anios: Math.max(5, Math.min(40, +$("plazo").value || 30)) };
+    return { tipo: entre("interes", 25) + (v ? (eu ?? 2.5) : 0), anios: Math.max(5, Math.min(40, +$("plazo").value || 30)) };
   },
 });
 const pintarPais = crearPais({ $, D });
@@ -524,8 +525,8 @@ const ofertas = crearOfertas({
 });
 const hipoteca = () => {
   const E = D.euribor?.mensual;
-  const propio = numero($("interes").value);
-  return { precio: numero($("precio").value), entrada: numero($("aporte").value), anios: Math.max(1, Math.min(40, +$("plazo").value || 30)), tipo: $("clase").value === "fija" ? propio : E ? E.at(-1)[1] + propio : null };
+  const propio = entre("interes", 25);
+  return { precio: entre("precio", 2e7), entrada: entre("aporte", 2e7), anios: Math.max(1, Math.min(40, +$("plazo").value || 30)), tipo: $("clase").value === "fija" ? propio : E ? E.at(-1)[1] + propio : null };
 };
 const compra = crearCompra({ $, numero, hipoteca, comunidad: () => $("comunidad").value, comunidades: COMUNIDADES });
 const comprar = crearComprar({ $, numero, hipoteca, gastos: compra.parte });
