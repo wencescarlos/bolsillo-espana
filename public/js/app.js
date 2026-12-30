@@ -470,7 +470,7 @@ const seguro = crearSeguro({
     $("flexible").value = x.flexible;
     todo();
     guardar();
-    location.hash = "paso-sueldo";
+    vistas.ir("paso-sueldo");
   },
 });
 const tipos = crearTipos({ $, casos: () => proximo.casos(), comunidad: () => $("comunidad").value });

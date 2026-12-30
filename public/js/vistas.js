@@ -12,7 +12,7 @@ const TEMAS = {
   "tema-precios": ["Precios", "Luz, gasolina y compra", "M17 4L7 18h8l-1 10 11-15h-8z", { energia: "Luz y gasolina", precios: "Precios", poder: "Antes y ahora" }],
   "tema-espana": ["España", "Mapa, municipios y datos", "M16 28s9-8.5 9-15.5a9 9 0 0 0-18 0C7 19.5 16 28 16 28zM16 9.5a3 3 0 1 0 0 6a3 3 0 0 0 0-6", { territorio: "Mapa", municipio: "Tu municipio", vida: "Cómo se vive", poblacion: "Población", pais: "En cifras" }],
 };
-const SUELTAS = { panel: "Tu panel", "mis-datos": "Mis datos", informe: "Informe PDF", fuentes: "Fuentes", "aviso-legal": "Aviso legal" };
+const SUELTAS = { panel: "Tu panel", temas: "Ver todo", "mis-datos": "Mis datos", informe: "Informe PDF", fuentes: "Fuentes", "aviso-legal": "Aviso legal" };
 const TITULO = document.title;
 
 const temaDe = (id) => Object.keys(TEMAS).find((t) => id in TEMAS[t][3]);
@@ -25,8 +25,9 @@ export function crearVistas({ $, alCambiar }) {
   let dentro = null;
   let pulsado = false;
 
-  $("temas").innerHTML =
-    `<li class="destaca"><a href="#panel">${icono("M5 26V15M12.5 26V6M20 26V12M27 26V9")}<span><b>Tu panel</b><small>Tu nómina, la economía y qué te conviene, en un vistazo</small></span></a></li>` +
+  const DESTACADOS = [["panel", "Tu panel", "Tu nómina, la economía y qué te conviene, en un vistazo", "M5 26V15M12.5 26V6M20 26V12M27 26V9"], ["temas", "Ver todo", "Sueldo, trabajo, vivienda, precios y mucho más", "M5 5h9v9H5zM18 5h9v9h-9zM5 18h9v9H5zM18 18h9v9h-9z"]];
+  $("seguir").innerHTML = DESTACADOS.map(([id, t, x, d], i) => `<li class="${i ? "destaca clara" : "destaca"}"><a href="#${id}">${icono(d)}<span><b>${t}</b><small>${x}</small></span></a></li>`).join("");
+  $("temas-lista").innerHTML =
     Object.entries(TEMAS).map(([id, [t, x, d]]) => `<li id="${id}"><a href="#${id}">${icono(d)}<span><b>${t}</b><small>${x}</small></span></a></li>`).join("") +
     `<li><a href="#informe">${icono("M8 4h11l6 6v18H8zM19 4v6h6M12 17h9M12 22h6")}<span><b>Informe PDF</b><small>Tus resultados para guardar</small></span></a></li>`;
 
@@ -36,7 +37,6 @@ export function crearVistas({ $, alCambiar }) {
     if (id.startsWith("paso-")) return ["mis-datos", null];
     const el = id ? document.getElementById(id) : null;
     const seccion = el?.closest("main>section");
-    if (id === "temas") return ["inicio", el];
     if (!seccion || seccion.id === "inicio" || seccion.id === "tema") return ["inicio", null];
     return [seccion.id, el === seccion ? null : el];
   }
@@ -56,7 +56,7 @@ export function crearVistas({ $, alCambiar }) {
   }
 
   function pintarMenu() {
-    const donde = vista === "inicio" ? (location.hash === "#temas" ? "temas" : "inicio") : vista === "panel" || vista === "mis-datos" ? vista : vista === "tema" || temaDe(vista) ? "temas" : null;
+    const donde = ["inicio", "panel", "temas", "mis-datos"].includes(vista) ? vista : vista === "tema" || temaDe(vista) ? "temas" : null;
     for (const a of $("fija").querySelectorAll("a")) a.toggleAttribute("aria-current", a.hash === `#${donde}`);
   }
 
@@ -65,11 +65,11 @@ export function crearVistas({ $, alCambiar }) {
     const tema = vista === "tema" ? null : temaDe(vista);
     const lista = tema ? Object.entries(TEMAS[tema][3]).filter(([id]) => !$(id).hidden) : vista in SUELTAS ? [] : Object.entries(TEMAS).map(([id, [t]]) => [id, t]);
     const actual = vista === "tema" ? dentro : vista;
-    pon($("atras"), tema ? enlace(tema, TEMAS[tema][0]) : enlace("inicio", "Inicio"));
+    pon($("atras"), tema ? enlace(tema, TEMAS[tema][0]) : enlace("temas", "Ver todo"));
     pon($("hermanas"), lista.map(([id, t]) => enlace(id, t, id === actual)).join(""));
     const i = lista.findIndex(([id]) => id === actual);
     const sigue = tema && lista[i + 1];
-    pon($("sigue"), (sigue ? enlace(sigue[0], `<small>Siguiente</small>${sigue[1]}`) : "") + enlace("temas", "<small>Volver</small>Ver todo"));
+    pon($("sigue"), (sigue ? enlace(sigue[0], `<small>Siguiente</small>${sigue[1]}`) : "") + enlace("temas", "<small>Volver a</small>Ver todo"));
     const a = $("hermanas").querySelector("[aria-current]");
     if (a) $("hermanas").scrollLeft = a.offsetLeft - $("hermanas").offsetLeft;
   }
@@ -87,8 +87,7 @@ export function crearVistas({ $, alCambiar }) {
     document.title = titulo ? `${titulo} · Bolsillo España` : TITULO;
     alCambiar();
     if (vista !== "tema" && detalle) detalle.closest("details")?.setAttribute("open", "");
-    if (detalle?.id === "temas") $("inicio").scrollIntoView({ behavior: "instant" });
-    else if (vista !== "tema" && detalle) detalle.scrollIntoView({ behavior: "instant" });
+    if (vista !== "tema" && detalle) detalle.scrollIntoView({ behavior: "instant" });
     else if (!inicial || vista !== "inicio") scrollTo({ top: pulsado ? 0 : (alturas.get(`${vista} ${dentro ?? ""}`) ?? 0), behavior: "instant" });
     if (!inicial && pulsado) {
       const h = vista === "inicio" ? $("portada") : [...$(vista).querySelectorAll("h2")].find((x) => x.getClientRects().length);
@@ -102,20 +101,23 @@ export function crearVistas({ $, alCambiar }) {
   let altura = 0;
   addEventListener("scroll", () => (altura = scrollY), { passive: true });
   history.scrollRestoration = "manual";
+  function abre(hash) {
+    pulsado = true;
+    if (hash === location.hash) return cambiar();
+    const antes = location.href;
+    history.pushState(null, "", hash);
+    dispatchEvent(new HashChangeEvent("hashchange", { oldURL: antes, newURL: location.href }));
+  }
   document.addEventListener("click", (e) => {
     const a = e.target.closest?.('a[href^="#"]');
-    if (!a) return;
-    pulsado = true;
-    if (a.getAttribute("href") === location.hash) cambiar();
+    if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+    e.preventDefault();
+    abre(a.hash);
   });
   addEventListener("hashchange", () => cambiar());
   return {
     empezar: () => cambiar(true),
-    ir: (id) => {
-      pulsado = true;
-      if (location.hash === `#${id}`) cambiar();
-      else location.hash = id;
-    },
+    ir: (id) => abre(`#${id}`),
     pintar: () => {
       pintarTema();
       pintarBarra();
