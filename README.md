@@ -21,6 +21,8 @@ Es una web estática, sin compilación. Lo que escribe cada persona no sale de s
 | `public/js/copia.js` | Guarda y carga una copia de los datos en un archivo |
 | `public/js/portada.js` | Gráficos del desglose en la portada |
 | `public/js/proximo.js` | Simulación de 2027 a partir de lo cobrado en 2026 |
+| `public/js/falta.js` | Qué datos necesita cada apartado. Si falta alguno, lo pide en lugar de calcular |
+| `public/js/migrar.js` | Quita los valores de ejemplo de los datos guardados con versiones antiguas |
 | `public/js/panel.js` | Panel: resumen, nómina, economía de España y decisiones |
 | `public/js/buscar.js` | Buscador de preguntas |
 | `public/js/seguro.js` | Parte del seguro médico de empresa que tributa y lo que ahorra |

@@ -130,10 +130,8 @@ export function simularPlan({ faltan, cobro, aporta, empresa = 0, saldo = 0, ren
 }
 
 export function crearPrivado({ $, numero, sueldo, comunidad, supuestos, pension }) {
-  let mio = false;
   const n = (id, max) => Math.max(0, Math.min(max, numero($(id).value)));
   $("pp-cobro").innerHTML = COBROS.map((v) => `<option value="${v}"${v === 15 ? " selected" : ""}>${v === 1 ? "Todo de golpe" : `Poco a poco, en ${v} años`}</option>`).join("");
-  $("pp-aporta").addEventListener("input", () => (mio = $("pp-aporta").value.trim() !== ""));
 
   function pintar() {
     const N = sueldo();
@@ -153,7 +151,7 @@ export function crearPrivado({ $, numero, sueldo, comunidad, supuestos, pension 
     const zona = foral ? GENERAL : c;
     const empresa = n("pp-empresa", TOPES.empresa);
     const M = maximo(N.bruto, N.perfil, empresa);
-    if (!mio && document.activeElement !== $("pp-aporta")) $("pp-aporta").value = N0.format(M.total);
+    $("pp-aporta").placeholder = `hasta ${N0.format(M.total)}`;
     const quiere = n("pp-aporta", 1e6);
     const aporta = Math.min(quiere, M.total);
     const cobro = +$("pp-cobro").value;
@@ -279,5 +277,5 @@ export function crearPrivado({ $, numero, sueldo, comunidad, supuestos, pension 
     svg.setAttribute("aria-label", `Lo que habría en el plan cada año. En ${este + fin}, ${e0(R.final)}.`);
   }
 
-  return { pintar, recuperar: (c) => (mio = !!c["pp-aporta"] && c["pp-aporta"] !== "") };
+  return { pintar };
 }

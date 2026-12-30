@@ -5,7 +5,7 @@ const nf = (d) => new Intl.NumberFormat("es-ES", { minimumFractionDigits: d, max
 const N0 = nf(0);
 const N2 = nf(2);
 const e0 = (v) => `${N0.format(v)}\u00a0€`;
-const e2 = (v) => `${v < 0 ? "−" : ""}${N2.format(Math.abs(v))}\u00a0€`;
+const e2 = (v) => `${v < -0.005 ? "−" : ""}${N2.format(Math.abs(v))}\u00a0€`;
 const DIA = 864e5;
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 const utc = (a, m, d) => Date.UTC(a, m, d);
@@ -107,7 +107,7 @@ export function finiquito(r, pagas, { fecha, entrada, disfrutadas, motivo, prorr
   const salario = (r.bruto / 30) * trabajados;
   const inicio = Math.max(utc(a, 0, 1), entrada);
   const generadas = (dias(inicio, fecha) / dias(utc(a, 0, 1), utc(a, 11, 31))) * 30;
-  const vacaciones = (generadas - disfrutadas) * (r.bruto / 30);
+  const vacaciones = (disfrutadas == null ? 0 : generadas - disfrutadas) * (r.bruto / 30);
   const extras = prorrateo ? 0 : pagas.reduce((s, p) => s + p.parte * r.extra, 0);
   const detalle = indemnizacion(r.anual, entrada, fecha, motivo);
   const aviso = MOTIVOS[motivo].preaviso ? sinAviso * detalle.diario : 0;
@@ -209,12 +209,12 @@ export function crearPagas({ $, numero, perfil, sueldo, aplicar }) {
     $("devengos").innerHTML = o.prorrateo ? "" : barras(D.map((x) => [`${x.nombre}<small>Del ${dia(x.ini)} al ${dia(x.fin)}. ${x.final < 0.999 ? `La cobrarás por ${e0(x.final * r.extra)}, porque entraste a mitad del periodo` : `Completa: ${e0(r.extra)}`}</small>`, e0(x.parte * r.extra), x.parte]), 1);
 
     const h = hora(resto > 0 ? { ...r, anual: N.bruto, netoAnual: N.neto, tipo: N.tipo } : r, { semana: Math.min(60, n("semana")), recargo: +$("recargo").value, horas: n("horas") });
-    $("hora-titulo").textContent = h.bruta ? `Tu hora vale ${e2(h.bruta)} brutos y ${e2(h.neta)} netos` : "Lo que vale tu hora";
-    $("hora-texto").textContent = h.bruta ? `Repartiendo todo lo que ganas al año, extras incluidas, entre unas ${N0.format(h.anuales)} horas de trabajo.` : "";
-    $("extra-hora").innerHTML = filas([
+    const conHoras = n("semana") > 0;
+    $("hora-titulo").textContent = !conHoras ? "Escribe tus horas por semana y te digo lo que vale tu hora" : h.bruta ? `Tu hora vale ${e2(h.bruta)} brutos y ${e2(h.neta)} netos` : "Lo que vale tu hora";
+    $("hora-texto").textContent = conHoras && h.bruta ? `Repartiendo todo lo que ganas al año, extras incluidas, entre unas ${N0.format(h.anuales)} horas de trabajo.` : "";
+    $("extra-hora").innerHTML = !conHoras ? "" : filas([
       ["Precio de cada hora extra", "bruto", e2(h.extra)],
-      [`${N0.format(n("horas"))} horas extra al mes`, "bruto", e2(h.extraBruta)],
-      ["Te llegan", "tras cotización e IRPF", e2(h.extraNeta), 1],
+      ...(n("horas") > 0 ? [[`${N0.format(n("horas"))} horas extra al mes`, "bruto", e2(h.extraBruta)], ["Te llegan", "tras cotización e IRPF", e2(h.extraNeta), 1]] : []),
     ]);
   }
 

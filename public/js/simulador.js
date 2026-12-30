@@ -186,6 +186,7 @@ export function crearSimulador({ $, numero, sueldo, gastos, otros, tipoCasa, man
       recorte: { euros: n("sim-recorte", 1e5) },
     };
     if (!(planes.casa?.precio > 0)) delete planes.casa;
+    if ($("sim-jornada-parte").value.trim() === "") delete planes.jornada;
     const conPlanes = PLANES.some((k) => planes[k]) || planes.recorte.euros > 0;
     const mio = simular(base, s, planes, hasta);
     const igual = simular(base, s, {}, hasta);

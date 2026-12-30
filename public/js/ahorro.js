@@ -38,7 +38,7 @@ export const duracion = (n) => {
   return [a && `${a} ${a === 1 ? "año" : "años"}`, m && `${m} ${m === 1 ? "mes" : "meses"}`].filter(Boolean).join(" y ");
 };
 
-export function crearAhorro({ $, D, numero, sueldo, gastos, medias, otros, entrada }) {
+export function crearAhorro({ $, D, numero, sueldo, gastos, medias, sinPoner, otros, entrada }) {
   const n = (id) => Math.max(0, Math.min(1e8, numero($(id).value)));
 
   function pintarFuturo(mes) {
@@ -51,7 +51,7 @@ export function crearAhorro({ $, D, numero, sueldo, gastos, medias, otros, entra
     const f = L.at(-1);
     $("anios-valor").textContent = `${anios} ${anios === 1 ? "año" : "años"}`;
     $("futuro-titulo").textContent = `En ${anios} ${anios === 1 ? "año" : "años"} tendrías ${e0(f.saldo)}`;
-    $("futuro-texto").textContent = `Guardando ${e0(aporta)} al mes, y contando lo que ya tienes, habrías puesto ${e0(f.puesto)}${f.saldo - f.puesto > 1 ? ` y ganado ${e0(f.saldo - f.puesto)} de intereses` : ""}. Con una inflación del ${pc(inflacion)}, podrías comprar lo que hoy compras con ${e0(f.real)}. Es una cuenta sencilla, sin impuestos y guardando siempre lo mismo. En Futuro, «Año a año», tienes otra más completa, y por eso no coinciden.`;
+    $("futuro-texto").textContent = `Guardando ${e0(aporta)} al mes, ${$("ahorrado").value.trim() ? "y contando lo que ya tienes" : "empezando de cero"}, habrías puesto ${e0(f.puesto)}${f.saldo - f.puesto > 1 ? ` y ganado ${e0(f.saldo - f.puesto)} de intereses` : ""}. Con una inflación del ${pc(inflacion)}, podrías comprar lo que hoy compras con ${e0(f.real)}. Es una cuenta sencilla, sin impuestos y guardando siempre lo mismo. En Futuro, «Año a año», tienes otra más completa, y por eso no coinciden.`;
     const svg = $("futuro");
     const W = svg.clientWidth;
     const H = svg.clientHeight;
@@ -80,22 +80,26 @@ export function crearAhorro({ $, D, numero, sueldo, gastos, medias, otros, entra
     const conExtras = N.perfil.pagas > 12;
     const normal = N.paga + extra - total;
 
-    $("ahorro-titulo").textContent = !N.bruto ? "Cuánto puedes ahorrar" : mes >= 0 ? `Podrías ahorrar ${e0(mes)} al mes` : `Te faltan ${e0(-mes)} para cuadrar el mes`;
+    const faltan = sinPoner().length;
+    const sabe = $("ahorrado").value.trim() !== "";
+    $("ahorro-titulo").textContent = !N.bruto ? "Cuánto puedes ahorrar" : !total ? "Pon tus gastos y verás cuánto puedes ahorrar" : mes >= 0 ? `Podrías ahorrar ${e0(mes)} al mes` : `Te faltan ${e0(-mes)} para cuadrar el mes`;
     $("ahorro-texto").textContent = !N.bruto
       ? "Pon tu sueldo en «Mis datos»."
+      : !total
+      ? `Entran ${e0(entra)} netos al mes${conExtras ? ", con las extras repartidas" : ""}. Falta saber lo que gastas.`
       : `Entran ${e0(entra)} netos al mes${conExtras ? ", con las extras repartidas," : ""} y gastas ${e0(total)}. ${
           mes >= 0
             ? `Ahorras el ${pc((mes / entra) * 100)} de lo que entra${nacional ? `; la media de los hogares españoles es el ${pc(nacional)}` : ""}. Son ${e0(mes * 12)} al año.`
             : "Abajo tienes dónde es más fácil ajustar."
-        }${conExtras ? ` En un mes normal ${normal >= 0 ? `te sobran ${e0(normal)}` : `te faltan ${e0(-normal)}`} y cada extra suma ${e0(N.extra)}.` : ""}`;
+        }${conExtras ? ` En un mes normal ${normal >= 0 ? `te sobran ${e0(normal)}` : `te faltan ${e0(-normal)}`} y cada extra suma ${e0(N.extra)}.` : ""}${faltan ? ` ${faltan === 1 ? "Falta 1 gasto" : `Faltan ${faltan} gastos`} por poner, así que en realidad será menos.` : ""}`;
 
     const pct = (v) => (entra ? (v / entra) * 100 : 0);
     const fila = (t, v, regla, color) => `<div class="regla"><div>${t}</div><b>${e0(v)}</b><span><i style="width:${Math.max(0, Math.min(100, pct(v)))}%;background:${color}"></i><em style="left:${regla}%"></em></span><small>${pc(pct(v))}. La regla dice ${regla} %, unos ${e0((entra * regla) / 100)}</small></div>`;
-    $("reglas").innerHTML = N.bruto ? fila("Lo necesario", necesidad, 50, "#2f6f9f") + fila("Lo que te gusta", gusto, 30, "#b84f4f") + fila("Ahorro", Math.max(0, mes), 20, "#17765a") : "";
+    $("reglas").innerHTML = !total ? "<p class=\"nota\">Pon tus gastos para verla con tus números.</p>" : N.bruto ? fila("Lo necesario", necesidad, 50, "#2f6f9f") + fila("Lo que te gusta", gusto, 30, "#b84f4f") + fila("Ahorro", Math.max(0, mes), 20, "#17765a") : "";
 
     const guardado = n("ahorrado");
     const cubre = total ? guardado / total : 0;
-    $("colchon-titulo").textContent = !total ? "Tu colchón" : cubre >= 0.1 ? `Tus ahorros cubren ${N1.format(cubre)} ${Math.abs(cubre - 1) < 0.05 ? "mes" : "meses"} de gastos` : "Empieza por un colchón";
+    $("colchon-titulo").textContent = !total ? "Tu colchón" : !sabe ? "Escribe lo que tienes ahorrado y te digo cuánto cubre" : cubre >= 0.1 ? `Tus ahorros cubren ${N1.format(cubre)} ${Math.abs(cubre - 1) < 0.05 ? "mes" : "meses"} de gastos` : "Empieza por un colchón";
     const interes = Math.min(15, n("interes-ahorro"));
     const llegar = (v) => {
       if (guardado >= v) return "Ya lo tienes";
@@ -112,7 +116,8 @@ export function crearAhorro({ $, D, numero, sueldo, gastos, medias, otros, entra
       ["Entrada y gastos de una casa", entrada()],
       ["Tu meta", n("meta")],
     ].filter(([, v]) => v > 0);
-    $("metas").innerHTML = metas.map(([t, v]) => `<div class="mas"><div>${t}<small>${llegar(v)}</small></div><b>${e0(v)}</b><span><i style="width:${Math.min(100, (guardado / v) * 100)}%"></i></span></div>`).join("");
+    for (const id of ["recorte-titulo", "futuro-titulo"]) $(id).closest("details").hidden = !total;
+    $("metas").innerHTML = !sabe || !total ? "" : metas.map(([t, v]) => `<div class="mas"><div>${t}<small>${llegar(v)}</small></div><b>${e0(v)}</b><span><i style="width:${Math.min(100, (guardado / v) * 100)}%"></i></span></div>`).join("");
 
     const exceso = GASTOS.map(([k, t]) => [k === "casa" ? "Vivienda" : t, g[k] - (M[k] ?? g[k]), g[k]]).filter((x) => x[1] >= 10).sort((a, b) => b[1] - a[1]).slice(0, 5);
     const flexibles = ["comida", "bares", "telefono", "seguros", "ropa", "ocio", "viajes", "luz", "gasolina", "gasoleo"].map((k) => [GASTOS.find((x) => x[0] === k)[1], g[k] * 0.15]).filter((x) => x[1] >= 1).sort((a, b) => b[1] - a[1]).slice(0, 6);

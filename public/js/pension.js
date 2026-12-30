@@ -82,21 +82,13 @@ const CUANDO = [[-24, "2 años antes"], [-12, "1 año antes"], [0, "A la edad no
 
 export function crearPension({ $, numero, sueldo, gastos, supuestos }) {
   $("pension-limites").innerHTML = `<b>Hay un máximo y un mínimo.</b> En ${CUANTIAS.anio} son ${e0(CUANTIAS.maxima)} y ${e0(CUANTIAS.minima)} al mes, o ${N2.format(CUANTIAS.minimaConyuge)}\u00a0€ de mínimo con cónyuge a cargo.`;
-  let mios = false;
   let antesMio = false;
   $("pension-cuando").innerHTML = CUANDO.map(([v, t]) => `<option value="${v}"${v ? "" : " selected"}>${t}</option>`).join("");
-  const deEntrada = (edad) => {
-    const desde = new Date($("entrada").value);
-    const lleva = Number.isNaN(+desde) ? 0 : Math.floor((Date.now() - desde) / 31557600000);
-    return Math.max(0, edad - 24, Math.min(lleva, edad - 16));
-  };
-  $("cotizados").addEventListener("input", () => (mios = $("cotizados").value.trim() !== ""));
   $("antes-ganabas").addEventListener("input", () => (antesMio = $("antes-ganabas").value.trim() !== ""));
 
   function datos() {
     const N = sueldo();
     const edad = N.perfil.edad;
-    if (!mios && document.activeElement !== $("cotizados")) $("cotizados").value = deEntrada(edad);
     if (!antesMio && document.activeElement !== $("antes-ganabas")) $("antes-ganabas").value = N0.format(N.bruto);
     return {
       edad,
@@ -155,8 +147,9 @@ export function crearPension({ $, numero, sueldo, gastos, supuestos }) {
     const im = i ** (1 / 12) - 1;
     const bolsa = Math.max(0, falta) * 240;
     const ahorra = meses > 0 ? (Math.abs(im) < 1e-9 ? bolsa / meses : (bolsa * im) / ((1 + im) ** meses - 1)) : 0;
-    $("hueco-titulo").textContent = falta > 1 ? `Para vivir como ahora te faltarían ${e0(falta)} al mes` : "Tu pensión cubriría tus gastos de hoy";
-    $("hueco-texto").textContent = falta > 1
+    $("hueco").hidden = $("hueco-leyenda").hidden = !g;
+    $("hueco-titulo").textContent = !g ? "Pon tus gastos y te digo si la pensión los cubre" : falta > 1 ? `Para vivir como ahora te faltarían ${e0(falta)} al mes` : "Tu pensión cubriría tus gastos de hoy";
+    $("hueco-texto").textContent = !g ? "" : falta > 1
       ? `Hoy gastas ${e0(g)} al mes y la pensión neta sería de ${e0(neto)}. ${meses > 11 ? `Guardando ${e0(ahorra)} al mes hasta entonces cubrirías la diferencia durante 20 años. ` : ""}Si para entonces tienes la casa pagada, necesitarás menos.`
       : `Hoy gastas ${e0(g)} al mes y la pensión neta sería de ${e0(neto)}: te sobrarían ${e0(-falta)}.`;
     pon($("hueco"), [[Math.min(neto, g), "#17765a", "#fff"], [Math.max(0, falta), "#e0a93b", "#13262d"], [Math.max(0, -falta), "#f47b20", "#13262d"]].filter((x) => x[0] > 0.5).map(([v, c, l]) => `<i style="flex:${(v / Math.max(neto, g)) * 100} 1 0;background:${c};color:${l}">${v / Math.max(neto, g) > 0.12 ? e0(v) : ""}</i>`).join(""));
@@ -205,7 +198,6 @@ export function crearPension({ $, numero, sueldo, gastos, supuestos }) {
     datos,
     previsto,
     recuperar: (c) => {
-      mios = !!c.cotizados && ![Math.max(0, c.edad - 24), deEntrada(+c.edad)].includes(+c.cotizados);
       antesMio = !!c["antes-ganabas"] && c["antes-ganabas"] !== c.cantidad;
     },
   };

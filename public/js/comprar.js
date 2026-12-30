@@ -41,23 +41,20 @@ export function comparar({ precio, entrada, interes, plazo, alquiler, compra = 1
 }
 
 export function crearComprar({ $, numero, hipoteca, gastos }) {
-  let mio = false;
-  $("co-alquiler").addEventListener("input", (e) => (mio = e.target.value.trim() !== ""));
   const n = (id, max) => Math.max(0, Math.min(max, numero($(id).value)));
 
   function pintar() {
     const H = hipoteca();
     const t = +$("co-anios").value;
     $("co-anios-valor").textContent = anios(t);
-    const listo = H.precio > 0 && H.tipo != null;
+    const alquiler = n("co-alquiler", 1e5);
+    const listo = H.precio > 0 && H.tipo != null && alquiler > 0;
     $("co-datos").hidden = !listo;
     if (!listo) {
       $("comprar-titulo").textContent = "¿Comprar o alquilar?";
-      $("comprar-texto").textContent = H.precio > 0 ? "El euríbor no está disponible ahora. Prueba con una hipoteca fija." : "Escribe el precio de la casa en el apartado de la hipoteca.";
+      $("comprar-texto").textContent = H.precio > 0 && H.tipo != null ? "Escribe lo que pagarías de alquiler por una casa parecida." : H.precio > 0 ? "El euríbor no está disponible ahora. Prueba con una hipoteca fija." : "Escribe el precio de la casa en el apartado de la hipoteca.";
       return;
     }
-    if (!mio && document.activeElement !== $("co-alquiler")) $("co-alquiler").value = N0.format(Math.round((H.precio * 0.05) / 120) * 10);
-    const alquiler = n("co-alquiler", 1e5);
     const R = comparar({ precio: H.precio, entrada: H.entrada, interes: H.tipo, plazo: H.anios, alquiler, compra: gastos(), mantener: n("co-mantener", 10), casaSube: n("co-casa", 15), alquilerSube: n("co-sube", 15), gana: n("co-gana", 15) });
     const q = R.lista[t];
     const d = q.compra - q.alquila;
@@ -82,5 +79,5 @@ export function crearComprar({ $, numero, hipoteca, gastos }) {
     $("co-grafica").setAttribute("aria-label", `Lo que tendrías comprando o alquilando. A los ${anios(t)}, ${e0(q.compra)} comprando y ${e0(q.alquila)} alquilando.`);
   }
 
-  return { pintar, recuperar: (c) => (mio = !!c["co-alquiler"]) };
+  return { pintar };
 }

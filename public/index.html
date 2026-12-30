@@ -38,6 +38,7 @@
 <link rel="modulepreload" href="js/datos.js">
 <link rel="modulepreload" href="js/declara.js">
 <link rel="modulepreload" href="js/despido.js">
+<link rel="modulepreload" href="js/falta.js">
 <link rel="modulepreload" href="js/fiscal.js">
 <link rel="modulepreload" href="js/flujo.js">
 <link rel="modulepreload" href="js/gastos.js">
@@ -46,6 +47,7 @@
 <link rel="modulepreload" href="js/informe.js">
 <link rel="modulepreload" href="js/mapa.js">
 <link rel="modulepreload" href="js/meses.js">
+<link rel="modulepreload" href="js/migrar.js">
 <link rel="modulepreload" href="js/nomina.js">
 <link rel="modulepreload" href="js/ofertas.js">
 <link rel="modulepreload" href="js/pagas.js">
@@ -84,7 +86,7 @@
     <form id="sueldo" autocomplete="off">
       <div class="linea">
         <label class="grande" for="cantidad"><span id="rotulo">Sueldo bruto al año</span>
-          <span class="euro"><input id="cantidad" inputmode="decimal" value="26.000" maxlength="12" aria-describedby="duda"><i>€</i></span></label>
+          <span class="euro"><input id="cantidad" inputmode="decimal" placeholder="0" value="" maxlength="12" aria-describedby="duda"><i>€</i></span></label>
         <fieldset class="tira"><legend>Tu sueldo es</legend>
           <label><input type="radio" name="modo" value="bruto" checked><span>Bruto al año</span></label>
           <label><input type="radio" name="modo" value="neto"><span>Neto al mes</span></label>
@@ -94,7 +96,7 @@
     </form>
     <div class="tuyo" id="tuyo"><p><b id="tuyo-texto"></b> <span id="situacion-texto"></span></p><a class="accion clara" id="tuyo-boton" href="#paso-sueldo">Poner mis datos</a></div>
     <p class="oculto" id="paga-aviso" aria-live="polite"></p>
-    <div class="resultado">
+    <div class="resultado" id="resultado">
       <fieldset class="tira" id="ver-anio" aria-label="Qué año quieres ver" hidden><label><input type="radio" name="ver-anio" value="2026" data-anio="antes" checked><span>Tu <i data-anio="antes">2026</i></span></label><label><input type="radio" name="ver-anio" value="2027" data-anio="despues"><span>Tu <i data-anio="despues">2027</i></span></label></fieldset>
       <p class="cifra"><b id="paga"></b><span id="paga-texto"></span></p>
     </div>
@@ -113,7 +115,7 @@
           <div class="queda" id="queda" role="img"></div>
           <ul class="leyenda" id="queda-lista"></ul>
           <p class="nota-vivo" id="queda-nota"></p>
-          <a class="volver ir-2027" href="#lista-gastos">Cambiar mis gastos</a>
+          <a class="volver ir-2027" id="queda-boton" href="#lista-gastos">Poner mis gastos</a>
         </div>
         <div class="pieza pieza-anio">
           <h2>Tu año, mes a mes</h2>
@@ -148,7 +150,7 @@
   <section class="ancho" id="panel">
     <h2 id="panel-titulo">Tu panel</h2>
     <p id="panel-texto" aria-live="polite"></p>
-    <p class="aviso" id="pa-ejemplo">Faltan datos tuyos, así que parte es un ejemplo. <a href="#mis-datos">Completar mis datos</a></p>
+    <p class="aviso" id="pa-aviso"></p>
     <div id="pa-todo">
       <fieldset class="tira clara pa-vistas" id="pa-vistas" aria-label="Qué parte del panel quieres ver"><label><input type="radio" name="pa-vista" value="resumen" checked><span>Resumen</span></label><label><input type="radio" name="pa-vista" value="nomina"><span>Nómina</span></label><label><input type="radio" name="pa-vista" value="espana"><span>España</span></label><label><input type="radio" name="pa-vista" value="decidir"><span>Decidir</span></label></fieldset>
       <div data-panel="resumen">
@@ -271,18 +273,18 @@
         <fieldset><legend>Fecha de entrada</legend><div class="par"><select id="m-dia" data-espejo="alta-dia" data-vacio="Día" aria-label="Día de entrada"></select><select id="m-mes" data-espejo="alta-mes" data-vacio="Mes" aria-label="Mes de entrada"></select><select id="m-anio" data-espejo="alta-anio" data-vacio="Año" aria-label="Año de entrada"></select></div></fieldset>
         <p id="m-antiguedad" aria-live="polite"></p>
         <fieldset><legend>Tu contrato es</legend><div class="opciones" data-botones="contrato" data-valores="fijo=Indefinido|temporal=Temporal de menos de un año"></div></fieldset>
-        <label class="corto">¿Cuántos años has cotizado en total?<input id="m-cotizados" data-espejo="cotizados" inputmode="decimal" maxlength="4"><small>Es un cálculo según tu edad y tu fecha de entrada. Cuenta también otros trabajos: cámbialo si sabes el tuyo.</small></label>
+        <label class="corto">¿Cuántos años has cotizado en total?<input id="m-cotizados" data-espejo="cotizados" inputmode="decimal" maxlength="4"><small>Cuenta todos tus trabajos. Se usa para la pensión. Si no lo sabes, míralo en tu informe de vida laboral, que da gratis la Seguridad Social.</small></label>
       </div>
       <div class="paso" data-paso="casa">
         <h2>¿Cómo es tu casa?</h2>
         <fieldset><legend>La casa donde vives</legend><div class="opciones dobles" data-botones="casa" data-vacio data-valores="alquiler=De alquiler|hipoteca=Con hipoteca|pagada=Ya pagada|familia=No pago por ella"></div></fieldset>
-        <label id="m-casa-caja" class="corto"><span id="m-casa-rotulo"></span><span class="euro"><input id="m-casa" data-espejo="g-casa" data-vacio="De media," inputmode="decimal" maxlength="7"><i>€</i></span><small>Si lo dejas vacío, se usa la media.</small></label>
+        <label id="m-casa-caja" class="corto"><span id="m-casa-rotulo"></span><span class="euro"><input id="m-casa" data-espejo="g-casa" data-vacio="De media," inputmode="decimal" maxlength="7"><i>€</i></span><small>Si lo dejas vacío, no se contará.</small></label>
         <fieldset><legend>¿Cuántas personas vivís?</legend><div class="opciones cortas" data-botones="personas" data-valores="1|2|3|4|5=5 o más"></div></fieldset>
         <label id="m-otros-caja" class="corto">Lo que ganan los demás en casa, neto al mes<span class="euro"><input id="m-otros" data-espejo="otros" inputmode="decimal" maxlength="9"><i>€</i></span></label>
       </div>
       <div class="paso" data-paso="ahorro">
         <h2>¿Cuánto tienes ahorrado?</h2>
-        <label class="corto">Lo que tienes guardado hoy<span class="euro"><input id="m-ahorrado" data-espejo="ahorrado" data-vacio="Por ejemplo," inputmode="decimal" maxlength="11"><i>€</i></span></label>
+        <label class="corto">Lo que tienes guardado hoy<span class="euro"><input id="m-ahorrado" data-espejo="ahorrado" inputmode="decimal" maxlength="11"><i>€</i></span></label>
       </div>
       <div class="paso" data-paso="recordar">
         <h2>¿Quieres que este dispositivo recuerde tus datos?</h2>
@@ -329,9 +331,9 @@
           <label>Coche<select id="auto"><option value="gasolina">Gasolina</option><option value="gasoleo">Diésel</option><option value="no">No tengo</option></select></label>
           <label>Calefacción y agua caliente<select id="calor"><option value="gas">Gas natural</option><option value="butano">Butano</option><option value="luz">Electricidad</option></select></label>
         </div>
-        <p class="nota" id="ejemplo">Son un ejemplo: cámbialos por los tuyos.</p>
+        <p class="nota" id="ejemplo"></p>
         <div class="gastos" id="lista-gastos"></div>
-        <button type="button" class="accion" id="restaurar" hidden>Volver a los gastos medios</button>
+        <div class="botones"><button type="button" class="volver" id="usar-media">Usar la media en los que faltan</button><button type="button" class="volver" id="restaurar" hidden>Vaciar mis gastos</button></div>
         <p class="nota">¿Quieres que no se borren al salir? Elígelo en <a href="#mis-datos">Mis datos</a>.</p>
         <p class="nota">El alquiler medio es el de los contratos ya firmados: uno nuevo suele costar más. No se cuenta la compra de un coche, el tabaco ni el servicio doméstico.</p>
       </div>
@@ -342,8 +344,8 @@
         <h3 class="aparte" id="colchon-titulo"></h3>
         <p>El Banco de España y la CNMV aconsejan tener guardados de tres a seis meses de gastos.</p>
         <div class="campos junto">
-          <label>Ya tienes ahorrados<span class="euro"><input id="ahorrado" inputmode="decimal" value="3.000" maxlength="11"><i>€</i></span></label>
-          <label>Tu meta, si tienes una<span class="euro"><input id="meta" inputmode="decimal" value="10.000" maxlength="11"><i>€</i></span></label>
+          <label>Ya tienes ahorrados<span class="euro"><input id="ahorrado" inputmode="decimal" value="" maxlength="11"><i>€</i></span></label>
+          <label>Tu meta, si tienes una<span class="euro"><input id="meta" inputmode="decimal" value="" maxlength="11"><i>€</i></span></label>
         </div>
         <div id="metas"></div>
         <details class="bloque"><summary><h3 id="recorte-titulo"></h3></summary>
@@ -384,7 +386,7 @@
         <p class="nota">Todos los importes, en euros de hoy.</p>
         <div class="plan">
           <label>Me suben el sueldo<select id="plan-ascenso"></select></label>
-          <div class="campos" id="plan-ascenso-datos" hidden><label>Subida bruta al año<span class="euro"><input id="sim-ascenso-euros" inputmode="decimal" value="3.000" maxlength="9"><i>€</i></span></label></div>
+          <div class="campos" id="plan-ascenso-datos" hidden><label>Subida bruta al año<span class="euro"><input id="sim-ascenso-euros" inputmode="decimal" value="" maxlength="9"><i>€</i></span></label></div>
         </div>
         <div class="plan">
           <label>Tengo un hijo<select id="plan-hijo"></select></label>
@@ -392,15 +394,15 @@
         </div>
         <div class="plan">
           <label>Compro una casa<select id="plan-casa"></select></label>
-          <div class="campos" id="plan-casa-datos" hidden><label>Precio<span class="euro"><input id="sim-casa-precio" inputmode="decimal" value="190.000" maxlength="9"><i>€</i></span></label><label>Interés de la hipoteca<span class="euro"><input id="sim-casa-interes" inputmode="decimal" value="3" maxlength="5"><i>%</i></span></label><label>Años de hipoteca<input id="sim-casa-plazo" inputmode="numeric" value="30" maxlength="2"></label></div>
+          <div class="campos" id="plan-casa-datos" hidden><label>Precio<span class="euro"><input id="sim-casa-precio" inputmode="decimal" value="" maxlength="9"><i>€</i></span></label><label>Interés de la hipoteca<span class="euro"><input id="sim-casa-interes" inputmode="decimal" value="3" maxlength="5"><i>%</i></span></label><label>Años de hipoteca<input id="sim-casa-plazo" inputmode="numeric" value="30" maxlength="2"></label></div>
         </div>
         <div class="plan">
           <label>Cambio de coche<select id="plan-coche"></select></label>
-          <div class="campos" id="plan-coche-datos" hidden><label>Lo que cuesta<span class="euro"><input id="sim-coche-euros" inputmode="decimal" value="20.000" maxlength="9"><i>€</i></span></label></div>
+          <div class="campos" id="plan-coche-datos" hidden><label>Lo que cuesta<span class="euro"><input id="sim-coche-euros" inputmode="decimal" value="" maxlength="9"><i>€</i></span></label></div>
         </div>
         <div class="plan">
           <label>Cambio mi jornada<select id="plan-jornada"></select></label>
-          <div class="campos" id="plan-jornada-datos" hidden><label>Cobraría, de mi sueldo<span class="euro"><input id="sim-jornada-parte" inputmode="decimal" value="75" maxlength="3"><i>%</i></span></label><label>Durante cuántos años<input id="sim-jornada-dura" inputmode="numeric" value="3" maxlength="2"></label></div>
+          <div class="campos" id="plan-jornada-datos" hidden><label>Cobraría, de mi sueldo<span class="euro"><input id="sim-jornada-parte" inputmode="decimal" value="" maxlength="3"><i>%</i></span></label><label>Durante cuántos años<input id="sim-jornada-dura" inputmode="numeric" value="3" maxlength="2"></label></div>
         </div>
         <div class="plan"><label>Gastar menos cada mes desde ya<span class="euro"><input id="sim-recorte" inputmode="decimal" value="0" maxlength="7"><i>€</i></span></label></div>
       </div>
@@ -427,7 +429,7 @@
       <label>De aquí a jubilarte cotizarás<select id="pension-ritmo"><option value="100">Todo el tiempo</option><option value="90">9 de cada 10 meses</option><option value="75">3 de cada 4 meses</option><option value="50">La mitad del tiempo</option></select></label>
       <label>Cuándo te jubilas<select id="pension-cuando"></select></label>
     </div>
-    <p class="nota">Los años cotizados son un ejemplo según tu edad. Los tuyos están en tu informe de vida laboral, que da gratis la Seguridad Social.</p>
+    <p class="nota">Tus años cotizados están en tu informe de vida laboral, que da gratis la Seguridad Social.</p>
     <div id="pension-datos">
       <p class="aviso" id="pension-aviso" hidden></p>
       <div class="dos aparte">
@@ -560,7 +562,7 @@
         </div>
         <div class="campos junto">
           <label>En la extra entra<select id="sistema"></select></label>
-          <div class="gasto" id="c-fijo-fila" hidden><label for="c-fijo">Importe de cada extra</label><span class="euro"><input id="c-fijo" inputmode="decimal" value="1.200" maxlength="9"><i>€</i></span></div>
+          <div class="gasto" id="c-fijo-fila" hidden><label for="c-fijo">Importe de cada extra</label><span class="euro"><input id="c-fijo" inputmode="decimal" value="" maxlength="9"><i>€</i></span></div>
           <label>Extras al año<select id="cuantas"><option>2</option><option>3</option><option>4</option></select></label>
           <label>Cómo las cobras<select id="prorrateo"><option value="no">Aparte, en su mes</option><option value="si">Prorrateadas en 12 meses</option></select></label>
         </div>
@@ -599,8 +601,8 @@
       <p id="hora-texto"></p>
       <div class="dos junto">
         <div class="campos">
-          <label>Horas por semana<input id="semana" inputmode="decimal" value="40" maxlength="4"></label>
-          <label>Horas extra al mes<input id="horas" inputmode="decimal" value="5" maxlength="4"></label>
+          <label>Horas por semana<input id="semana" inputmode="decimal" value="" maxlength="4"></label>
+          <label>Horas extra al mes<input id="horas" inputmode="decimal" value="" maxlength="4"></label>
           <label>Se pagan<select id="recargo"><option value="0">Como una hora normal</option><option value="25">Un 25 % más</option><option value="50">Un 50 % más</option><option value="75">Un 75 % más</option></select></label>
         </div>
         <div><ul class="lista partida" id="extra-hora"></ul><p class="nota">Las horas extra no pueden pagarse por debajo de la hora normal, y el máximo es de 80 al año. También pueden compensarse con descanso.</p></div>
@@ -619,7 +621,7 @@
       </div></fieldset>
       <label>Tu último día<input type="date" id="salida"></label>
       <label>Motivo<select id="motivo"></select></label>
-      <label>Días de vacaciones ya cogidos este año<input id="disfrutadas" inputmode="numeric" value="15" maxlength="3"></label>
+      <label>Días de vacaciones ya cogidos este año<input id="disfrutadas" inputmode="numeric" value="" maxlength="3"></label>
       <label id="aviso-falta" hidden>Días de aviso que no te dieron<input id="sin-aviso" inputmode="numeric" value="0" maxlength="2"></label>
     </div>
     <div id="despido-datos">
@@ -709,7 +711,7 @@
       <p id="inversion-texto"></p>
       <div class="dos junto">
         <div>
-          <label class="suelto">Ganancias de tus ahorros en el año<span class="euro"><input id="rendimiento" inputmode="decimal" value="2.000" maxlength="11"><i>€</i></span></label>
+          <label class="suelto">Ganancias de tus ahorros en el año<span class="euro"><input id="rendimiento" inputmode="decimal" value="" maxlength="11"><i>€</i></span></label>
           <div class="barra baja" id="inversion" role="img"></div>
           <ul class="leyenda ancha" id="inversion-leyenda"></ul>
         </div>
@@ -911,7 +913,7 @@
           <div class="campos">
             <label>Bruto al año<span class="euro"><input id="of-a-bruto" inputmode="decimal" value="" maxlength="9"><i>€</i></span></label>
             <label>Comunidad<select id="of-a-comunidad"></select></label>
-            <label>Horas a la semana<input id="of-a-horas" inputmode="decimal" value="40" maxlength="5"></label>
+            <label>Horas a la semana<input id="of-a-horas" inputmode="decimal" value="" maxlength="5"></label>
             <label>Gastas en ir, al mes<span class="euro"><input id="of-a-ir" inputmode="decimal" value="0" maxlength="9"><i>€</i></span></label>
             <label>Extras al mes, como la comida<span class="euro"><input id="of-a-extras" inputmode="decimal" value="0" maxlength="9"><i>€</i></span></label>
           </div>
@@ -920,7 +922,7 @@
           <div class="campos">
             <label>Bruto al año<span class="euro"><input id="of-b-bruto" inputmode="decimal" value="" maxlength="9"><i>€</i></span></label>
             <label>Comunidad<select id="of-b-comunidad"></select></label>
-            <label>Horas a la semana<input id="of-b-horas" inputmode="decimal" value="40" maxlength="5"></label>
+            <label>Horas a la semana<input id="of-b-horas" inputmode="decimal" value="" maxlength="5"></label>
             <label>Gastas en ir, al mes<span class="euro"><input id="of-b-ir" inputmode="decimal" value="0" maxlength="9"><i>€</i></span></label>
             <label>Extras al mes, como la comida<span class="euro"><input id="of-b-extras" inputmode="decimal" value="0" maxlength="9"><i>€</i></span></label>
           </div>
@@ -1075,8 +1077,8 @@
     <h2 id="hipoteca-titulo">La hipoteca</h2>
     <div class="dos">
       <form class="campos" id="datos-hipoteca" autocomplete="off">
-        <label>Precio de la casa<span class="euro"><input id="precio" inputmode="decimal" value="190.000"><i>€</i></span></label>
-        <label>Ahorros para la entrada<span class="euro"><input id="aporte" inputmode="decimal" value="57.000"><i>€</i></span></label>
+        <label>Precio de la casa<span class="euro"><input id="precio" inputmode="decimal" value=""><i>€</i></span></label>
+        <label>Ahorros para la entrada<span class="euro"><input id="aporte" inputmode="decimal" value=""><i>€</i></span></label>
         <label>Años<input id="plazo" type="number" min="5" max="40" value="30" inputmode="numeric"></label>
         <label>Tipo<select id="clase"><option value="variable">Variable: euríbor más diferencial</option><option value="fija">Fija</option></select></label>
         <label><span id="interes-rotulo"></span><span class="euro"><input id="interes" inputmode="decimal" value="0,6"><i>%</i></span></label>
@@ -1128,7 +1130,7 @@
         <div><h3>Si compras</h3><ul class="lista partida" id="co-compra"></ul></div>
         <div><h3>Si alquilas</h3><ul class="lista partida" id="co-alquila"></ul></div>
       </div>
-      <p class="nota" id="co-nota">El precio, la entrada, los años y el interés son los de <a href="#hipoteca">Hipoteca</a>. El alquiler es un ejemplo, un 5&nbsp;% del precio al año: pon el de tu zona, porque cambia mucho el resultado. Los gastos de comprar son los de <a href="#gastos-compra">Gastos de compra</a>, y los gastos de cada año son un porcentaje del precio de la casa. Si vendes para comprar otra vivienda habitual, o tienes 65 años o más, no pagarías IRPF por la ganancia. Si la hipoteca es variable, supone que el euríbor no cambia. Los importes son los de cada año, sin descontar la subida de los precios. Es una cuenta con supuestos, no una recomendación.</p>
+      <p class="nota" id="co-nota">El precio, la entrada, los años y el interés son los de <a href="#hipoteca">Hipoteca</a>. El alquiler es el que pongas tú. Los gastos de comprar son los de <a href="#gastos-compra">Gastos de compra</a>, y los gastos de cada año son un porcentaje del precio de la casa. Si vendes para comprar otra vivienda habitual, o tienes 65 años o más, no pagarías IRPF por la ganancia. Si la hipoteca es variable, supone que el euríbor no cambia. Los importes son los de cada año, sin descontar la subida de los precios. Es una cuenta con supuestos, no una recomendación.</p>
     </div>
   </section>
 
@@ -1139,7 +1141,7 @@
       <label>Te queda por pagar<span class="euro"><input id="ad-debe" inputmode="decimal" value="" maxlength="11"><i>€</i></span></label>
       <label>Años que te quedan<input id="ad-anios" inputmode="decimal" value="" maxlength="4"></label>
       <label>Interés<span class="euro"><input id="ad-interes" inputmode="decimal" value="" maxlength="5"><i>%</i></span></label>
-      <label>Quieres adelantar<span class="euro"><input id="ad-extra" inputmode="decimal" value="10.000" maxlength="11"><i>€</i></span></label>
+      <label>Quieres adelantar<span class="euro"><input id="ad-extra" inputmode="decimal" value="" maxlength="11"><i>€</i></span></label>
       <label>Comisión del banco<span class="euro"><input id="ad-comision" inputmode="decimal" value="0" maxlength="5"><i>%</i></span></label>
     </div>
     <div id="ad-datos">
@@ -1161,7 +1163,7 @@
     </fieldset>
     <fieldset id="informe-elige" hidden><legend>Qué incluye</legend>
       <div class="partes" id="informe-partes"></div>
-      <p class="nota">Muchos apartados, como la pensión, el despido o la hipoteca, empiezan con datos de ejemplo. Pon los tuyos en su apartado y se añaden solos. Tu municipio sale si lo has buscado.</p>
+      <p class="nota">Los apartados a los que les falten datos tuyos no salen en el informe. Tu municipio sale si lo has buscado.</p>
     </fieldset>
     <button type="button" class="accion clara" id="informe-crear">Crear PDF</button>
     <p id="informe-estado" aria-live="polite"></p>

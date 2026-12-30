@@ -126,10 +126,17 @@ export function crearPortada({ $, sueldo, recibo, simulado }) {
     $("anio-nota").hidden = !$("anio-nota").textContent;
   }
 
-  function queda({ gastos, otros, mios }) {
+  function queda({ gastos, otros, mios, faltan }) {
     const N = sueldo();
     if (!(N.bruto > 0)) return;
     const entra = N.mes + otros;
+    for (const id of ["queda", "queda-lista", "queda-nota"]) $(id).hidden = !mios;
+    $("queda-boton").textContent = mios ? "Cambiar mis gastos" : "Poner mis gastos";
+    if (!mios) {
+      $("queda-titulo").textContent = "¿Y cuánto te queda después de gastos?";
+      $("queda-texto").textContent = `Entran ${e0(entra)} netos al mes${N.perfil.pagas > 12 || N.variables > 0 ? ", repartiendo el año entre 12" : ""}. Pon lo que gastas y te digo lo que te queda. Solo cuenta lo que escribas tú.`;
+      return;
+    }
     const Q = loQueQueda(gastos, entra);
     const base = Math.max(entra, Q.gasta) || 1;
     const filas = [...(Q.queda > 0.5 ? [["queda", "Te queda", Q.queda, "var(--c1)"]] : []), ...Q.partes].filter((x) => x[2] > 0.5);
@@ -140,7 +147,7 @@ export function crearPortada({ $, sueldo, recibo, simulado }) {
     pon($("queda"), filas.map(([, , v, c]) => `<i style="flex-grow:${v / base};background:${c}"><b>${v / base >= 0.12 ? `${N0.format((v / base) * 100)}\u00a0%` : ""}</b></i>`).join(""));
     $("queda").setAttribute("aria-label", filas.map(([, t, v]) => `${t}: ${e0(v)}`).join(", "));
     pon($("queda-lista"), filas.map(([k, t, v, c]) => `<li${k === "queda" ? ' class="suma"' : ""}><i style="background:${c}"></i>${t}<b>${e0(v)}</b></li>`).join(""));
-    $("queda-nota").textContent = !mios ? "Los gastos son la media de un hogar como el tuyo, según el INE. Pon los tuyos para afinar." : mios < 8 ? `Has puesto ${mios === 1 ? "un gasto tuyo" : `${mios} gastos tuyos`}. El resto es la media de un hogar como el tuyo, según el INE.` : "";
+    $("queda-nota").textContent = faltan ? `Cuenta ${mios === 1 ? "el gasto que has puesto" : `los ${mios} gastos que has puesto`}. ${faltan === 1 ? "Falta 1" : `Faltan ${faltan}`}, así que en realidad te quedará menos.` : "";
     $("queda-nota").hidden = !$("queda-nota").textContent;
   }
 

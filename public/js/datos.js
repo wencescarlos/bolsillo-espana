@@ -17,11 +17,14 @@ export function brutoDesdeNeto(neto, perfil) {
   return Math.round(b);
 }
 
+const enLista = (l) => (l.length > 1 ? `${l.slice(0, -1).join(", ")} y ${l.at(-1)}` : l[0]);
+
 export function crearDatos({ $, numero, sueldo, perfil, comunidades, formato, ir, guardar, improcedente }) {
   const { eur, n0, n2 } = formato;
   const caja = $("preguntas");
   const hechos = new Set();
   let guiado = false;
+  let vuelve = null;
   let paso = null;
   let tecleado = false;
   const marcado = (n) => caja.querySelector(`input[name="${n}"]:checked`)?.value;
@@ -58,7 +61,7 @@ export function crearDatos({ $, numero, sueldo, perfil, comunidades, formato, ir
   const espejos = [...caja.querySelectorAll("[data-espejo]")];
   for (const x of espejos) {
     const real = $(x.dataset.espejo);
-    if (x.tagName === "SELECT") x.innerHTML = (x.dataset.vacio == null ? "" : `<option value="">${x.dataset.vacio}</option>`) + real.innerHTML.replace(/ selected=""/g, "");
+    if (x.tagName === "SELECT") x.innerHTML = (x.dataset.vacio == null ? "" : `<option value="">${x.dataset.vacio}</option>`) + real.innerHTML.replace(/ selected=""/g, "").replace(/<option value=""><\/option>/, "");
     x.addEventListener("input", (e) => {
       e.stopPropagation();
       if (!x.value.trim() || (x.id === "m-edad" && !edadBuena())) return;
@@ -130,8 +133,8 @@ export function crearDatos({ $, numero, sueldo, perfil, comunidades, formato, ir
       sueldo: `${eur(N.escrito)} brutos al año, en ${p.pagas} pagas${numero($("mes-normal").value) > 0 && p.unidas ? `. Un mes normal, ${eur(numero($("mes-normal").value))}` : ""}${cada() ? `. Cada extra, ${eur(cada())}` : ""}${[["En especie", p.especie], ["Al plan de tu empresa", p.plan], ["Retribución flexible", p.flexible], ["Sindicato", p.sindicato]].filter((x) => x[1]).map(([t, v]) => `. ${t}, ${eur(v)}`).join("")}`,
       lugar: `${comunidades[$("comunidad").value]}, ${p.edad} años`,
       familia: [p.hijos ? `${p.hijos} ${p.hijos === 1 ? "hijo" : "hijos"}` : "Sin hijos", { casado: sit === "2" ? "en matrimonio, tu cónyuge casi no tiene ingresos" : "en matrimonio", hecho: "pareja de hecho", solo: "sin pareja" }[$("pareja").value], p.discapacidad && "discapacidad reconocida"].filter(Boolean).join(", "),
-      casa: `${CASAS[casa]}${casa === "familia" ? "" : `, ${$("g-casa").value} € al mes`}. ${personas === 1 ? "Vives sin nadie más" : `Sois ${personas === 5 ? "5 o más" : personas}`}`,
-      trabajo: `Desde el ${$("alta-dia").value} de ${$("alta-mes").selectedOptions[0].textContent} de ${$("alta-anio").value}, ${$("contrato").value === "temporal" ? "contrato temporal" : "contrato indefinido"}, ${$("cotizados").value} años cotizados en total`,
+      casa: `${CASAS[casa]}${casa === "familia" ? "" : $("g-casa").value ? `, ${$("g-casa").value} € al mes` : ", sin importe"}. ${personas === 1 ? "Vives sin nadie más" : `Sois ${personas === 5 ? "5 o más" : personas}`}`,
+      trabajo: `Desde el ${$("alta-dia").value} de ${$("alta-mes").selectedOptions[0].textContent} de ${$("alta-anio").value}, ${$("contrato").value === "temporal" ? "contrato temporal" : "contrato indefinido"}, ${$("cotizados").value ? `${$("cotizados").value} años cotizados en total` : "sin años cotizados"}`,
       ahorro: eur(numero($("ahorrado").value)),
     };
   }
@@ -143,14 +146,14 @@ export function crearDatos({ $, numero, sueldo, perfil, comunidades, formato, ir
     heredar();
     const solo = hechos.has("sueldo");
     $("tuyo").dataset.estado = completo() ? "listo" : hechos.size ? "medias" : "ejemplo";
-    $("tuyo-texto").textContent = completo() ? "Tus datos:" : hechos.size ? (solo && hechos.size === 1 ? "El sueldo es tuyo. El resto es un ejemplo:" : "Te faltan algunas preguntas. Ahora cuenta con:") : "Esto es un ejemplo:";
+    $("tuyo-texto").textContent = completo() ? "Tus datos:" : `Falta ${enLista([!solo && "tu sueldo", !hechos.has("lugar") && "tu comunidad", !hechos.has("lugar") && "tu edad", !hechos.has("familia") && "tu familia"].filter(Boolean))}.`;
     $("tuyo-boton").textContent = completo() ? "Cambiar" : hechos.size ? "Completar" : "Poner mis datos";
     $("tuyo-boton").href = completo() ? "#mis-datos" : `#paso-${PASOS.find((k) => !hechos.has(k))}`;
     $("breve-boton").textContent = hechos.size ? "Mis datos" : "Poner mis datos";
     $("breve-boton").href = hechos.size ? "#mis-datos" : "#paso-sueldo";
-    $("breve-ejemplo").textContent = hechos.has("sueldo") ? "" : "Ejemplo. ";
+    if (!completo()) $("situacion-texto").textContent = solo ? "Mientras tanto, el neto es el de alguien menor de 65 años, sin hijos y sin discapacidad." : "Con eso ya salen tus cuentas.";
     const t = textos();
-    pon($("mis-respuestas"), Object.entries(NOMBRES).map(([k, n]) => `<li><a href="#paso-${k}"><span><b>${n}</b><small>${t[k]}</small></span>${hechos.has(k) ? "" : "<em>Ejemplo</em>"}</a></li>`).join(""));
+    pon($("mis-respuestas"), Object.entries(NOMBRES).map(([k, n]) => `<li><a href="#paso-${k}"><span><b>${n}</b><small>${hechos.has(k) ? t[k] : "Sin contestar"}</small></span>${hechos.has(k) ? "" : "<em>Falta</em>"}</a></li>`).join(""));
     $("datos-empezar").hidden = hechos.size > 0;
     $("datos-borrar").hidden = !hechos.size && !$("recordar").checked;
 
@@ -158,7 +161,7 @@ export function crearDatos({ $, numero, sueldo, perfil, comunidades, formato, ir
       if (document.activeElement === x) continue;
       const real = $(x.dataset.espejo);
       const vacio = x.dataset.vacio != null && !hechos.has(x.closest(".paso").dataset.paso) && !x.value;
-      if (vacio) x.placeholder = x.tagName === "INPUT" && x.dataset.vacio ? `${x.dataset.vacio} ${real.value}` : "";
+      if (vacio) x.placeholder = x.tagName === "INPUT" && x.dataset.vacio ? `${x.dataset.vacio} ${real.value || real.placeholder.replace("media ", "")}` : "";
       else x.value = real.value;
     }
     for (const c of caja.querySelectorAll("[data-botones]")) {
@@ -222,7 +225,7 @@ export function crearDatos({ $, numero, sueldo, perfil, comunidades, formato, ir
     if (paso === "ahorro" && !$("m-ahorrado").value.trim()) return ["m-ahorrado", "Escribe tus ahorros, aunque sea un 0, o pulsa Saltar."];
     return null;
   }
-  const seguir = () => ir(guiado ? `paso-${PASOS[PASOS.indexOf(paso) + 1]}` : "mis-datos");
+  const seguir = () => ir(guiado ? `paso-${PASOS[PASOS.indexOf(paso) + 1]}` : (vuelve ?? "mis-datos"));
 
   caja.addEventListener("input", () => ($("m-fallo").textContent = ""), true);
   caja.addEventListener("submit", () => {
@@ -246,19 +249,28 @@ export function crearDatos({ $, numero, sueldo, perfil, comunidades, formato, ir
   $("recordar-no").addEventListener("click", () => acabar(false));
   document.addEventListener("click", (e) => {
     const a = e.target.closest?.('a[href^="#paso-"]');
-    if (a) guiado = !a.closest("#mis-respuestas");
+    if (!a) return;
+    const suelta = a.closest(".falta");
+    guiado = !suelta && !a.closest("#mis-respuestas");
+    vuelve = suelta ? location.hash.slice(1) : null;
   }, true);
   document.addEventListener("input", (e) => {
-    if (["cantidad", "y-bruto"].includes(e.target.id)) hechos.add("sueldo");
+    if (e.target.id === "y-bruto") hechos.add("sueldo");
+    if (e.target.id === "cantidad") hechos[numero(e.target.value) > 0 ? "add" : "delete"]("sueldo");
+    if (e.target.id === "ahorrado") hechos[e.target.value.trim() ? "add" : "delete"]("ahorro");
+    if (e.target.id === "entrada" && e.target.value) hechos.add("trabajo");
   }, true);
   $("datos-borrar").addEventListener("click", () => {
-    if (!confirm("¿Borrar todos tus datos y volver al ejemplo?")) return;
+    if (!confirm("¿Borrar todos tus datos?")) return;
     for (const x of document.querySelectorAll("input,select")) {
       if (x.type === "checkbox" || x.type === "radio") x.checked = x.defaultChecked;
       else if (x.tagName === "SELECT") x.selectedIndex = Math.max(0, [...x.options].findIndex((o) => o.defaultSelected));
       else x.value = x.defaultValue;
     }
     $("recordar").checked = false;
+    try {
+      localStorage.removeItem("bolsillo-antes");
+    } catch {}
     guardar();
     history.replaceState(null, "", location.pathname);
     location.reload();
@@ -267,12 +279,12 @@ export function crearDatos({ $, numero, sueldo, perfil, comunidades, formato, ir
   return {
     pintar,
     mostrar,
+    hecho: (k) => hechos.has(k),
     estado: () => ({ hechos: [...hechos], tipo: marcado("m-tipo"), cada: marcado("m-cada") }),
     recuperar: (s) => {
       if (!s) return PASOS.slice(0, -1).forEach((k) => hechos.add(k));
       s.hechos.forEach((k) => hechos.add(k));
-      if (s.hechos.includes("trabajo")) hechos.add("ahorro");
-      for (const [n, v] of [["m-tipo", s.tipo], ["m-cada", s.cada]]) caja.querySelector(`input[name="${n}"][value="${v}"]`).checked = true;
+      for (const [n, v] of [["m-tipo", s.tipo], ["m-cada", s.cada]]) if (v) caja.querySelector(`input[name="${n}"][value="${v}"]`).checked = true;
     },
   };
 }

@@ -65,7 +65,7 @@ const CASOS = {
   "Gasto un 10\u00a0% menos": [0, -10, 0],
 };
 
-export function crearPanel({ $, D, sueldo, gastos, otros, comunidad, nombres, tipoCasa, ahorrado, credito, renta, paro, simulado, recibo }) {
+export function crearPanel({ $, D, sueldo, gastos, otros, comunidad, nombres, tipoCasa, ahorrado, tiene, sinPoner, credito, renta, paro, simulado, recibo }) {
   let vista = "resumen";
   const dibujar = crearMeses($("pa-meses"), $("pa-mes"), $("pa-mes-detalle"));
   const mandos = Object.fromEntries([...$("pa-mandos").querySelectorAll("input")].map((x) => [x.dataset.mando, x]));
@@ -107,7 +107,7 @@ export function crearPanel({ $, D, sueldo, gastos, otros, comunidad, nombres, ti
       const q = S?.zonas[z]?.[sexo] ?? S?.zonas[z]?.todos;
       return q ? { cortes: q.cortes.map((v) => v * S.factor), puesto: Math.floor(posicion(N.bruto, q.cortes.map((v) => v * S.factor))) } : null;
     };
-    return { N, g, gasta, entra, queda: entra - gasta, espana: lugar("Total Nacional"), aqui: lugar(comunidad()), meses: gasta ? ahorrado() / gasta : 0, renta: renta() };
+    return { N, g, gasta, entra, queda: entra - gasta, espana: lugar("Total Nacional"), aqui: tiene("lugar") ? lugar(comunidad()) : null, sabeGastos: tiene("gastos"), meses: gasta && ahorrado() != null ? ahorrado() / gasta : null, renta: tiene("lugar") && tiene("familia") ? renta() : null };
   }
 
   function decisiones(C) {
@@ -121,7 +121,7 @@ export function crearPanel({ $, D, sueldo, gastos, otros, comunidad, nombres, ti
     suma("¿Desde qué sueldo me compensa cambiar?", `${e0(Math.round((N.escrito + cien) / 100) * 100)} brutos`, `Con ese sueldo te llegarían 100 € más al mes, repartiendo el año entre 12. Cuenta también el transporte, el horario y la antigüedad que dejas.`, "ofertas", "Compara dos trabajos");
     const r = C.renta;
     if (r && Math.abs(r.devuelve) >= 20) suma("¿Qué me espera en la declaración?", r.devuelve > 0 ? `Te devolverían ${e0(r.devuelve)}` : `Pagarías ${e0(-r.devuelve)}`, r.devuelve > 0 ? `Es la de ${r.anio}. ${r.compensa ? "Sale mejor en conjunto." : "Es dinero que ya has adelantado en la nómina."}` : `Es la de ${r.anio}. Puedes apartarlo ya, o pedir a tu empresa que te retenga algo más.`, "declaracion", "Mira la cuenta", r.devuelve > 0 ? "" : "mira");
-    if (gasta > 0) {
+    if (C.meses != null) {
       const falta = gasta * 3 - ahorrado();
       suma("¿Tengo colchón para un imprevisto?", `${N1.format(C.meses)} ${Math.abs(C.meses - 1) < 0.05 ? "mes" : "meses"} de gastos`, falta <= 0 ? "Pasas de los 3 meses que se suelen recomendar como mínimo." : `Para llegar a 3 meses te faltan ${e0(falta)}${queda > 1 ? `, unos ${N0.format(Math.ceil(falta / queda))} ${Math.ceil(falta / queda) === 1 ? "mes" : "meses"} guardando lo que te queda` : ""}.`, "ahorro", "Organiza tu ahorro", falta <= 0 ? "bien" : "mira");
     }
@@ -133,9 +133,9 @@ export function crearPanel({ $, D, sueldo, gastos, otros, comunidad, nombres, ti
     if (H.tipo != null && N.mes > 0) suma("¿Qué hipoteca podría pagar?", `Hasta ${e0(Math.floor(capitalMaximo(N.mes * 0.35, H.tipo, H.anios) / 1000) * 1000)}`, `Serían ${e0(N.mes * 0.35)} al mes, el 35 % de tu neto, a ${H.anios} años y al ${N2.format(H.tipo)} %. Además hace falta la entrada y los gastos.`, "hipoteca", "Calcula una casa");
     const con = (plan) => declaracion(N.bruto, { ...P, plan }, comunidad())?.total;
     const ya = P.plan ?? 0;
-    const baja = ya < 9000 && con(ya) != null ? (con(ya) - con(ya + 1000)) / 10 : 0;
+    const baja = tiene("lugar") && tiene("familia") && ya < 9000 && con(ya) != null ? (con(ya) - con(ya + 1000)) / 10 : 0;
     if (baja > 1) suma("¿Cuánto bajaría mi IRPF con un plan de pensiones?", `${e0(baja)} por cada 100 €`, "Es lo que ahorras este año. Al cobrarlo pagarás IRPF, y el dinero queda guardado años. El límite es de 1.500 € al año si es tuyo, y más si es de empresa.", "plan-pensiones", "Mira si te encaja");
-    if (N.bruto > 0) suma("¿Cuánto cobraría de paro?", `${e0(paro(N))} al mes`, `Es bruto y para los primeros 6 meses. Tus gastos son de ${e0(gasta)} al mes.`, "derechos", "Todo lo que te cubre");
+    if (N.bruto > 0 && tiene("familia")) suma("¿Cuánto cobraría de paro?", `${e0(paro(N))} al mes`, `Es bruto y para los primeros 6 meses.${gasta > 0 ? ` Tus gastos son de ${e0(gasta)} al mes.` : ""}`, "derechos", "Todo lo que te cubre");
     return L;
   }
 
@@ -147,10 +147,10 @@ export function crearPanel({ $, D, sueldo, gastos, otros, comunidad, nombres, ti
     const r = C.renta;
     const F = [
       ["Un mes normal", e0(N.paga), N.perfil.pagas > 12 || N.variables ? `De media en 12 meses, ${e0(N.mes)}` : "Netos", "nomina"],
-      ["Te queda al mes", e0(queda), entra > 0 && queda >= 0 ? `El ${pc((queda / entra) * 100)}, tras gastar ${e0(C.gasta)}` : `Gastas ${e0(C.gasta)}`, "ahorro"],
+      !C.sabeGastos ? ["Te queda al mes", "Falta", "Pon tus gastos para saberlo", "lista-gastos"] : ["Te queda al mes", e0(queda), entra > 0 && queda >= 0 ? `El ${pc((queda / entra) * 100)}, tras gastar ${e0(C.gasta)}` : `Gastas ${e0(C.gasta)}`, "ahorro"],
       ["IRPF y Seguridad Social", pc((quitan / N.escrito) * 100), `${e0(quitan)} al año`, "estado"],
       C.espana && ["Tu sueldo en España", `${C.espana.puesto} de 100`, "Personas que ganan menos que tú", "compara"],
-      ["Tus ahorros cubren", `${N1.format(C.meses)} ${Math.abs(C.meses - 1) < 0.05 ? "mes" : "meses"}`, "De tus gastos de ahora", "ahorro"],
+      C.meses == null ? ["Tus ahorros cubren", "Falta", `Pon ${C.sabeGastos ? "lo que tienes ahorrado" : "tus gastos y tus ahorros"}`, C.sabeGastos ? "paso-ahorro" : "lista-gastos"] : ["Tus ahorros cubren", `${N1.format(C.meses)} ${Math.abs(C.meses - 1) < 0.05 ? "mes" : "meses"}`, "De tus gastos de ahora", "ahorro"],
       r && Math.abs(r.devuelve) < 20 ? ["Tu declaración", "Casi a cero", `La de ${r.anio}`, "declaracion"] : r ? [r.devuelve >= 0 ? "Hacienda te devolvería" : "En la renta pagarías", e0(Math.abs(r.devuelve)), `Declaración de ${r.anio}`, "declaracion"] : ["De 1.000 € más te llegan", e0(N.sube), "Tras impuestos", "aumento"],
     ].filter(Boolean);
     pon($("pa-cifras"), F.map(([t, v, s, a]) => `<li><a href="#${a}"><span>${t}</span><b>${v}</b><small>${s}</small></a></li>`).join(""));
@@ -197,13 +197,13 @@ export function crearPanel({ $, D, sueldo, gastos, otros, comunidad, nombres, ti
       L.push({ t, v, d, serie: serie.slice(-40), texto, a, ue: ue?.at(-1)[1], buena });
     };
     const gen = D.ipc?.partidas.general.anual;
-    if (gen) fila("Subida de los precios", gen, 12, `Comprar lo mismo que hace un año te cuesta unos ${e0(gasta - gasta / (1 + gen.at(-1)[1] / 100))} más al mes.`, "gastos", E?.precios.ue, -1);
+    if (gen) fila("Subida de los precios", gen, 12, gasta > 0 ? `Comprar lo mismo que hace un año te cuesta unos ${e0(gasta - gasta / (1 + gen.at(-1)[1] / 100))} más al mes.` : "Pon tus gastos y te digo cuánto te cuesta a ti.", "gastos", E?.precios.ue, -1);
     if (pagado && gen) {
       const v = pagado.at(-1)[1];
       const g = v - gen.at(-1)[1];
       fila("Subida de los sueldos", pagado, 4, `Si el tuyo sube menos, te quedas por detrás de la media. ${Math.abs(g) < 0.1 ? "Van a la par que los precios." : g > 0 ? "Van por delante de los precios." : "Van por detrás de los precios."}`, "aumento", null, 1);
     }
-    if (E) fila("Paro", E.paro.es, 12, D.vida?.zonas[comunidad()] ? `En ${nombres[comunidad()]} es del ${pc(D.vida.zonas[comunidad()].paro.total ?? 0)}. Con menos paro es más fácil negociar o cambiar de empresa.` : "Con menos paro es más fácil negociar o cambiar de empresa.", "vida", E.paro.ue, -1);
+    if (E) fila("Paro", E.paro.es, 12, tiene("lugar") && D.vida?.zonas[comunidad()] ? `En ${nombres[comunidad()]} es del ${pc(D.vida.zonas[comunidad()].paro.total ?? 0)}. Con menos paro es más fácil negociar o cambiar de empresa.` : "Con menos paro es más fácil negociar o cambiar de empresa.", "vida", E.paro.ue, -1);
     const eu = D.euribor?.mensual;
     if (eu) {
       const c = (i) => cuota(150000, i + 0.6, 300);
@@ -212,7 +212,7 @@ export function crearPanel({ $, D, sueldo, gastos, otros, comunidad, nombres, ti
     }
     if (D.vivienda) {
       const m = H.tipo != null ? capitalMaximo(N.mes * 0.35, H.tipo, H.anios) : 0;
-      const aqui = D.vivienda.comunidades[comunidad()];
+      const aqui = tiene("lugar") ? D.vivienda.comunidades[comunidad()] : null;
       fila("Subida de la vivienda", D.vivienda.nacional, 4, `${aqui != null ? `En ${nombres[comunidad()]}, un ${pc(aqui)}. ` : ""}${m ? `Una casa de 200.000\u00a0€ costaría ${e0(2000 * D.vivienda.nacional.at(-1)[1])} más en un año si sigue así.` : ""}`, "comprar", E?.vivienda.ue, -1);
     }
     if (E) fila("Crecimiento de la economía", E.pib.es, 4, "Si crece, las empresas suelen contratar más.", "pais", E.pib.ue, 1);
@@ -246,7 +246,7 @@ export function crearPanel({ $, D, sueldo, gastos, otros, comunidad, nombres, ti
       x.setAttribute("aria-valuetext", v[k] ? mas(v[k], pc) : "Igual");
     }
     for (const b of $("pa-casos").children) {
-      b.hidden = !D.ipc && CASOS[b.textContent].includes("ipc");
+      b.hidden = (!D.ipc && CASOS[b.textContent].includes("ipc")) || (!(total() > 0) && CASOS[b.textContent][1] !== 0);
       const c = CASOS[b.textContent].map((x) => (x === "ipc" ? ipc() : x));
       b.setAttribute("aria-pressed", ["sueldo", "gasto", "precios"].every((k, i) => Math.abs(v[k] - c[i]) < 0.05));
     }
@@ -254,9 +254,11 @@ export function crearPanel({ $, D, sueldo, gastos, otros, comunidad, nombres, ti
     const A = probar(base);
     const B = probar({ ...base, ...v });
     const fila = (t, a, b, f = e0) => `<li><span>${t}<small>Ahora, ${f(a)}</small></span><b>${f(b)}<small>${Math.abs(b - a) < 0.5 ? "Igual" : mas(b - a, f)}</small></b></li>`;
-    pon($("pa-efecto"), fila("Te llega al mes, de media", A.llega, B.llega) + fila("Gastas al mes", A.gastas, B.gastas) + fila("Te queda al mes", A.queda, B.queda));
+    const con = base.gastos > 0;
+    mandos.gasto.closest("label").hidden = !con;
+    pon($("pa-efecto"), fila("Te llega al mes, de media", A.llega, B.llega) + (con ? fila("Gastas al mes", A.gastas, B.gastas) + fila("Te queda al mes", A.queda, B.queda) : ""));
     const d = (B.queda - A.queda) * 12;
-    $("pa-conclusion").textContent = Math.abs(d) < 6 && Math.abs(B.compra) < 0.05 ? "Mueve los mandos o toca un caso para ver qué cambia." : `Al año te quedarían ${e0(Math.abs(d))} ${d >= 0 ? "más" : "menos"}. Con tu sueldo podrías comprar ${Math.abs(B.compra) < 0.05 ? "lo mismo que ahora" : `un ${pc(Math.abs(B.compra))} ${B.compra > 0 ? "más" : "menos"} que ahora`}.`;
+    $("pa-conclusion").textContent = Math.abs(d) < 6 && Math.abs(B.compra) < 0.05 ? "Mueve los mandos o toca un caso para ver qué cambia." : `Al año te ${con ? "quedarían" : "llegarían"} ${e0(Math.abs(d))} ${d >= 0 ? "más" : "menos"}. Con tu sueldo podrías comprar ${Math.abs(B.compra) < 0.05 ? "lo mismo que ahora" : `un ${pc(Math.abs(B.compra))} ${B.compra > 0 ? "más" : "menos"} que ahora`}.`;
   }
 
   function pintar() {
@@ -265,9 +267,15 @@ export function crearPanel({ $, D, sueldo, gastos, otros, comunidad, nombres, ti
     const C = cuentas();
     const hay = C.N.bruto > 0;
     $("pa-todo").hidden = !hay;
-    $("panel-titulo").textContent = !hay ? "Tu panel" : C.queda >= 0 ? `Te llegan ${e0(C.entra)} al mes y te quedan ${e0(C.queda)}` : `Entran ${e0(C.entra)} al mes y gastas ${e0(C.gasta)}`;
+    $("panel-titulo").textContent = !hay ? "Tu panel" : !C.sabeGastos ? `Te llegan ${e0(C.entra)} al mes` : C.queda >= 0 ? `Te llegan ${e0(C.entra)} al mes y te quedan ${e0(C.queda)}` : `Entran ${e0(C.entra)} al mes y gastas ${e0(C.gasta)}`;
     $("panel-texto").textContent = hay ? `Es la media de los 12 meses, con las pagas extra${otros() ? " y lo demás que entra en casa" : ""} dentro.` : "Pon tu sueldo en «Mis datos» para verlo.";
-    $("pa-ejemplo").hidden = $("tuyo").dataset.estado === "listo";
+    const n = sinPoner().length;
+    const faltan = [["lugar", "tu comunidad y tu edad", "paso-lugar"], ["familia", "tu familia", "paso-familia"]].filter(([k]) => !tiene(k)).map(([, t, a]) => `<a href="#${a}">${t}</a>`);
+    if (!C.sabeGastos) faltan.push('<a href="#lista-gastos">tus gastos</a>');
+    else if (n) faltan.push(`<a href="#lista-gastos">${n === 1 ? "1 gasto" : `${n} gastos`}</a>`);
+    if (ahorrado() == null) faltan.push('<a href="#paso-ahorro">tus ahorros</a>');
+    $("pa-aviso").hidden = !faltan.length || !hay;
+    pon($("pa-aviso"), `Solo cuenta lo que has puesto tú. Falta: ${faltan.join(", ")}.`);
     if (!hay) return;
     const L = decisiones(C);
     if (vista === "resumen") pintarResumen(C, L);

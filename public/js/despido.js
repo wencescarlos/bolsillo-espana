@@ -18,9 +18,9 @@ const dos = (n) => String(n).padStart(2, "0");
 
 export function crearDespido({ $, numero, sueldo }) {
   const esteAnio = new Date().getFullYear();
-  $("alta-dia").innerHTML = Array.from({ length: 31 }, (_, i) => `<option>${i + 1}</option>`).join("");
-  $("alta-mes").innerHTML = MESES.map((m, i) => `<option value="${i + 1}">${m}</option>`).join("");
-  $("alta-anio").innerHTML = Array.from({ length: esteAnio - 1969 }, (_, i) => `<option>${esteAnio - i}</option>`).join("");
+  $("alta-dia").innerHTML = `<option value=""></option>` + Array.from({ length: 31 }, (_, i) => `<option>${i + 1}</option>`).join("");
+  $("alta-mes").innerHTML = `<option value=""></option>` + MESES.map((m, i) => `<option value="${i + 1}">${m}</option>`).join("");
+  $("alta-anio").innerHTML = `<option value=""></option>` + Array.from({ length: esteAnio - 1969 }, (_, i) => `<option>${esteAnio - i}</option>`).join("");
   $("motivo").innerHTML = Object.entries(MOTIVOS).map(([k, m]) => `<option value="${k}"${k === "improcedente" ? " selected" : ""}>${m.nombre}</option>`).join("");
 
   const copiar = () => {
@@ -39,6 +39,7 @@ export function crearDespido({ $, numero, sueldo }) {
         const a = +$("alta-anio").value;
         const m = +$("alta-mes").value;
         const d = Math.min(+$("alta-dia").value, new Date(a, m, 0).getDate());
+        if (!a || !m || !d) return;
         $("entrada").value = `${a}-${dos(m)}-${dos(d)}`;
         copiar();
       } else if (id === "salida") $("fecha").value = $("salida").value;
@@ -107,7 +108,8 @@ export function crearDespido({ $, numero, sueldo }) {
     const r = { bruto: mes.salario, anual: N.bruto, extra, tipo: N.tipo, ss: mes.ss };
     const D = devengo(fecha, entrada, { numero: 2, periodo: $("devengo").value });
     const cogidas = Math.max(0, Math.min(365, numero($("disfrutadas").value)));
-    const f = finiquito(r, D, { fecha, entrada, disfrutadas: cogidas, motivo, prorrateo: doce, sinAviso: Math.min(15, Math.max(0, numero($("sin-aviso").value))) });
+    const sinDias = $("disfrutadas").value.trim() === "";
+    const f = finiquito(r, D, { fecha, entrada, disfrutadas: sinDias ? null : cogidas, motivo, prorrateo: doce, sinAviso: Math.min(15, Math.max(0, numero($("sin-aviso").value))) });
     const I = f.detalle;
 
     $("despido-titulo").textContent = I.importe ? `Tu indemnización sería de ${e0(I.importe)}` : "En este caso no suele haber indemnización";
@@ -151,7 +153,7 @@ export function crearDespido({ $, numero, sueldo }) {
     $("cobro-titulo").textContent = `En total, ${e0(f.total)} brutos`;
     $("finiquito").innerHTML = [
       ["Días trabajados este mes", `${f.trabajados} días`, f.salario],
-      [f.vacaciones < 0 ? "Vacaciones cogidas de más" : "Vacaciones sin disfrutar", `${N1.format(Math.abs(f.generadas - cogidas))} días`, f.vacaciones],
+      sinDias ? ["Vacaciones sin disfrutar", "Escribe los días que ya has cogido para contarlas", 0] : [f.vacaciones < 0 ? "Vacaciones cogidas de más" : "Vacaciones sin disfrutar", `${N1.format(Math.abs(f.generadas - cogidas))} días`, f.vacaciones],
       ["Parte de las pagas extra", doce ? "ya cobradas cada mes" : "lo acumulado hasta ese día", f.extras],
       ...(M.preaviso ? [["Días de aviso que faltaron", "la empresa debe avisar 15 días antes", f.aviso]] : []),
       ["Indemnización", I.importe ? (motivo === "temporal" ? "paga IRPF" : f.sujeta ? `paga IRPF lo que pasa de ${e0(180000)}` : "libre de IRPF") : "no corresponde", f.indemnizacion],

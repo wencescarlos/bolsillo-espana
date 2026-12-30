@@ -634,3 +634,21 @@ test("la retención coincide con las tablas publicadas", () => {
   assert.deepEqual([15000, 16000, 17000, 18004].map((b) => nomina(b, P(2026)).tipo), [0, 0.33, 2.84, 5.08]);
   assert.deepEqual([15000, 16000, 17000, 18004].map((b) => nomina(b, P(2027)).tipo), [0, 0, 0, 0]);
 });
+
+test("los datos guardados pierden los ejemplos y conservan lo propio", async () => {
+  const { sinEjemplos } = await import("../public/js/migrar.js");
+  const base = { campos: { cantidad: "40.000", edad: "45", entrada: "2010-06-14", cotizados: "21", ahorrado: "3.000", precio: "190.000", aporte: "57.000", "co-alquiler": "790", "of-b-bruto": "44.000", "pp-aporta": "1.500", meta: "25.000", "g-casa": "700", "g-comida": "240" }, mios: ["casa"], datos: { hechos: ["sueldo", "lugar", "familia", "trabajo"], tipo: "bruto", cada: "anio" } };
+  const s = sinEjemplos(base, new Date("2026-12-30"));
+  assert.deepEqual([s.campos["g-casa"], s.campos["g-comida"], s.campos.ahorrado, s.campos.precio, s.campos["co-alquiler"], s.campos["of-b-bruto"], s.campos.cotizados], ["700", "", "", "", "", "", ""]);
+  assert.deepEqual([s.campos.cantidad, s.campos.meta, s.campos.entrada, s.datos.tipo], ["40.000", "25.000", "2010-06-14", "bruto"]);
+  assert.equal(sinEjemplos({ ...base, campos: { ...base.campos, cotizados: "18" } }).campos.cotizados, "18");
+  assert.equal(sinEjemplos({ ...base, datos: { hechos: ["ahorro"] } }).campos.ahorrado, "3.000");
+  assert.equal(sinEjemplos(s), s);
+});
+
+test("cada apartado dice qué le falta", async () => {
+  const { queFalta, PIDE } = await import("../public/js/falta.js");
+  assert.deepEqual(queFalta("simulador", (k) => k === "sueldo" || k === "lugar"), ["familia", "cotizados", "gastos", "ahorro"]);
+  assert.deepEqual(queFalta("energia", () => false), []);
+  assert.ok(Object.keys(PIDE).every((k) => !queFalta(k, () => true).length));
+});

@@ -10,7 +10,7 @@ const NARANJA = "#f47b20";
 const PETROLEO = "#12313a";
 
 const limpio = (t) => (t ?? "").replace(/[ \t\r\n]+/g, " ").trim();
-const visible = (el) => el && !el.closest("[hidden]");
+const visible = (el) => el && !el.closest("[hidden],[data-falta]");
 
 const CAPITULOS = {
   nomina: ["Nómina y derechos", (q) => [q.cabeza("nomina"), q.recibo(), q.svg("meses"), q.nota("meses-texto"), q.nota("base-texto"), q.sub("Lo que te cubre"), q.fichas("cubre")]],
@@ -89,7 +89,7 @@ function lector($) {
       const l = filas("reglas", ".regla").map((m) => ({ t: limpio(m.firstElementChild.textContent), x: limpio(m.querySelector("small").textContent), v: limpio(m.querySelector("b").textContent), p: Math.min(100, parseFloat(m.querySelector("i").style.width) || 0) }));
       return l.length && { tipo: "barras", l, columnas: 1 };
     },
-    gastos: () => ({ tipo: "lista", columnas: 2, l: filas("lista-gastos", ".gasto").filter(visible).map((g) => ({ t: limpio(g.querySelector("select")?.selectedOptions[0].textContent ?? g.querySelector("label").textContent), v: `${g.querySelector("input").value || 0} €` })) }),
+    gastos: () => ({ tipo: "lista", columnas: 2, l: filas("lista-gastos", ".gasto").filter((g) => visible(g) && g.querySelector("input").value).map((g) => ({ t: limpio(g.querySelector("select")?.selectedOptions[0].textContent ?? g.querySelector("label").textContent), v: `${g.querySelector("input").value || 0} €` })) }),
     fichas: (id) => ({ tipo: "lista", l: filas(id, ".precio").map((c) => ({ t: limpio(c.querySelector("h3").textContent), x: limpio(c.querySelector("p").textContent), v: limpio(c.querySelector("b").textContent) })) }),
     datos: (id) => ({ tipo: "lista", l: filas(id, "div").map((d) => ({ t: limpio(d.querySelector("dt").textContent), v: limpio(d.querySelector("dd").textContent) })) }),
     recibo: () => ({
@@ -342,10 +342,10 @@ export async function hacerInforme({ $, medir, completo, elegidos }) {
       claves: [...$("desglose").children].map((d) => [limpio(d.firstElementChild.textContent), limpio(d.lastElementChild.textContent)]),
       flujo: q.svg("flujo"),
       leyenda: q.leyenda("flujo") && { tipo: "leyenda", l: q.leyenda("reparto")?.l ?? [] },
-      reparto: limpio($("reparto-texto").textContent),
+      reparto: visible($("reparto-texto")) ? limpio($("reparto-texto").textContent) : "",
       importante: [["Ahorro", "ahorro"], ["Tu sueldo y los demás", "compara"], ["IRPF", "irpf"], ["Declaración", "renta"], ["Impuestos", "estado"], ["Tu año", "calendario"], ["Precios", "gastos"], ["Alquiler", "tope"]].map(([t, id]) => [t, frase(id)]).filter((x) => x[1]),
       aviso: visible($("foral")) && q.nota("foral"),
-      capitulos: completo ? elegidos.filter((k) => CAPITULOS[k]).map((k) => [CAPITULOS[k][0], CAPITULOS[k][1](q)]) : [],
+      capitulos: completo ? elegidos.filter((k) => CAPITULOS[k]).map((k) => [CAPITULOS[k][0], CAPITULOS[k][1](q)]).filter(([, l]) => l.some((x) => x && x.tipo !== "sub" && (!x.l || x.l.length))) : [],
       fuentes: [...$("lista-fuentes").children].map((li) => ({ t: limpio(li.firstElementChild.textContent), v: limpio(li.lastElementChild.textContent).replace(/^Dato: /, "") })).filter((f) => !f.v.startsWith("Sin datos")),
     };
   });
@@ -370,7 +370,7 @@ export async function hacerInforme({ $, medir, completo, elegidos }) {
     pdf.texto(v, x, y + 16, { tam: 14, fuerte: true, c: "#ffffff" });
   });
   hoja.bajar(244);
-  hoja.bloques([{ tipo: "sub", t: "A dónde va cada euro", x: datos.reparto }, datos.flujo, datos.leyenda, { tipo: "sub", t: "Lo más importante", x: "" }, { tipo: "tabla", l: [["Apartado", "En tu caso"], ...datos.importante].map((c) => ({ c })) }, datos.aviso]);
+  hoja.bloques([datos.flujo && { tipo: "sub", t: "A dónde va cada euro", x: datos.reparto }, datos.flujo, datos.leyenda, { tipo: "sub", t: "Lo más importante", x: "" }, { tipo: "tabla", l: [["Apartado", "En tu caso"], ...datos.importante].map((c) => ({ c })) }, datos.aviso]);
   for (const [t, l] of datos.capitulos) hoja.capitulo(t, l);
   if (completo) hoja.capitulo("Fuentes y límites", [{ tipo: "lista", l: datos.fuentes }, { tipo: "nota", t: "Este informe se ha creado en tu dispositivo con los datos que has escrito y no se ha enviado a ningún sitio. Los cálculos son una estimación sin valor oficial y pueden contener errores: tu convenio, tu contrato y tus deducciones pueden cambiarlos. No es asesoramiento legal, laboral, fiscal ni financiero, y no sustituye a la nómina, a la declaración ni al consejo de un profesional. Hasta donde permita la ley, el autor no responde de las decisiones tomadas con este documento. El aviso legal completo está en la página web." }]);
   hoja.pies();

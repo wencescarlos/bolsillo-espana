@@ -41,17 +41,17 @@ export function crearAdelantar({ $, numero, hipoteca }) {
   function pintar() {
     const H = hipoteca();
     const propone = { "ad-debe": N0.format(Math.max(0, H.precio - H.entrada)), "ad-anios": String(H.anios), "ad-interes": H.tipo == null ? "3" : N2.format(H.tipo) };
-    for (const [id, v] of Object.entries(propone)) if (!mios.has(id) && document.activeElement !== $(id)) $(id).value = v;
+    for (const [id, v] of Object.entries(propone)) if (H.precio > 0 && !mios.has(id) && document.activeElement !== $(id)) $(id).value = v;
     const debe = n("ad-debe", 1e8);
     const meses = Math.round(Math.max(1, n("ad-anios", 40)) * 12);
     const interes = n("ad-interes", 20);
     const extra = n("ad-extra", 1e8);
     const comision = n("ad-comision", 2);
-    const listo = debe > 0 && extra > 0;
+    const listo = debe > 0 && extra > 0 && n("ad-anios", 40) > 0 && $("ad-interes").value.trim() !== "";
     $("ad-datos").hidden = !listo;
     if (!listo) {
       $("adelantar-titulo").textContent = "Adelantar hipoteca";
-      $("adelantar-texto").textContent = "Escribe cuánto debes y cuánto quieres adelantar.";
+      $("adelantar-texto").textContent = "Escribe cuánto debes, los años que te quedan, el interés y cuánto quieres adelantar.";
       return;
     }
     const R = adelantar({ debe, interes, meses, extra, comision });

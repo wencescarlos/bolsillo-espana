@@ -196,7 +196,7 @@ ${r.empresa.length ? `<h3>Lo que paga la empresa por ti</h3><p>No sale de tu sue
     }
     $("iva-texto").textContent = iva == null
       ? "No incluye los impuestos al consumo de tu territorio, que son distintos del IVA."
-      : "El IVA es una estimación a partir de los gastos de tu casa, en el apartado de ahorro, con los tipos habituales. No incluye los impuestos especiales de la gasolina, la luz, el alcohol o el tabaco.";
+      : !iva ? "El IVA no está contado, porque no has puesto tus gastos en el apartado de ahorro." : "El IVA es una estimación a partir de los gastos de tu casa, en el apartado de ahorro, con los tipos habituales. No incluye los impuestos especiales de la gasolina, la luz, el alcohol o el tabaco.";
     const G = D.gasto;
     $("destino").hidden = !G || !N.bruto;
     if (!G || !N.bruto) return;

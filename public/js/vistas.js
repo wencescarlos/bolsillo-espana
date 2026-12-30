@@ -18,6 +18,8 @@ const TITULO = document.title;
 const temaDe = (id) => Object.keys(TEMAS).find((t) => id in TEMAS[t][3]);
 const enlace = (id, texto, aqui) => `<a href="#${id}"${aqui ? ' aria-current="page"' : ""}>${texto}</a>`;
 
+export const nombreDe = (id) => TEMAS[temaDe(id)]?.[3][id] ?? SUELTAS[id];
+
 export function crearVistas({ $, alCambiar }) {
   const raiz = document.documentElement;
   const alturas = new Map();
@@ -48,7 +50,7 @@ export function crearVistas({ $, alCambiar }) {
       $("tema-lista"),
       Object.entries(partes)
         .filter(([id]) => !$(id).hidden)
-        .map(([id, nombre]) => `<li><a href="#${id}"><span><b>${nombre}</b><small>${$(id).querySelector("h2").textContent}</small></span></a></li>`)
+        .map(([id, nombre]) => `<li><a href="#${id}"><span><b>${nombre}</b><small>${$(id).dataset.falta ? `Falta ${$(id).dataset.falta}` : [...$(id).querySelectorAll("h2")].find((x) => !x.closest(".falta")).textContent}</small></span></a></li>`)
         .join(""),
     );
   }

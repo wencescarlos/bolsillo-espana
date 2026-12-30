@@ -173,7 +173,7 @@ dd{margin:2px 0 0;font-size:22px;font-weight:680}
 .dos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:36px 56px;margin-top:30px;align-items:start}
 .nota{font-size:15px;color:var(--gris);margin-top:6px}
 .gastos{margin-top:14px}
-.gasto{display:grid;grid-template-columns:1fr 128px;gap:12px;align-items:center;padding:7px 0}
+.gasto{display:grid;grid-template-columns:1fr 150px;gap:12px;align-items:center;padding:7px 0}
 .gasto select{min-height:44px;padding:0 8px}
 .gasto input{text-align:right;min-height:44px}
 .mas{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 14px;padding:10px 0;border-bottom:1px solid var(--linea)}
@@ -443,6 +443,9 @@ tbody th{font-weight:450}
 footer{background:var(--petroleo);color:#fff;padding:26px 0 34px}
 footer p{margin:0}
 [hidden]{display:none!important}
+[data-falta]:not(:has(>.ancho))>:not(.falta),[data-falta]>.ancho>:not(.falta){display:none!important}
+.falta:empty{display:none}
+.gasto input::placeholder{color:#5f7379;font-weight:400}
 .mas span i,.regla span i{transition:width .5s cubic-bezier(.2,.7,.2,1)}
 .barra i{transition:flex-grow .5s cubic-bezier(.2,.7,.2,1)}
 .grafica rect{transition:x .45s,y .45s,width .45s,height .45s}

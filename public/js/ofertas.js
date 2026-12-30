@@ -38,7 +38,7 @@ export function crearOfertas({ $, numero, sueldo, comunidad, comunidades, gastos
 
   function pintar() {
     const N = sueldo();
-    const propone = { "of-a-bruto": N0.format(N.bruto), "of-b-bruto": N0.format(Math.round((N.bruto * 1.1) / 100) * 100), "of-a-comunidad": comunidad(), "of-b-comunidad": comunidad() };
+    const propone = { "of-a-bruto": N0.format(N.bruto), "of-a-comunidad": comunidad(), "of-b-comunidad": comunidad() };
     for (const [id, v] of Object.entries(propone)) if (!mios.has(id) && document.activeElement !== $(id)) $(id).value = v;
     const n = (id, max) => Math.max(0, Math.min(max, numero($(id).value)));
     const [A, B] = ["a", "b"].map((l) => {
@@ -49,7 +49,7 @@ export function crearOfertas({ $, numero, sueldo, comunidad, comunidades, gastos
     $("of-resultado").hidden = !listo;
     if (!listo) {
       $("ofertas-titulo").textContent = "Compara dos trabajos";
-      $("ofertas-texto").textContent = "Escribe el sueldo de los dos.";
+      $("ofertas-texto").textContent = A.bruto > 0 ? "Escribe el sueldo que te ofrecen en el trabajo B." : "Escribe el sueldo de los dos.";
       return;
     }
     const a = valorar(A, N.perfil);
@@ -67,7 +67,7 @@ export function crearOfertas({ $, numero, sueldo, comunidad, comunidades, gastos
       ["Lo que ajusta la renta", a.renta, b.renta],
       ["Extras", a.extras, b.extras],
       ["Ir a trabajar", -a.ir, -b.ir],
-      ["Gastos de tu casa", -a.gastos, -b.gastos],
+      [a.gastos > 0 ? "Gastos de tu casa" : "Lo que cambia el coste de la vida, según el INE", -a.gastos, -b.gastos],
     ].filter((f) => Math.abs(f[1]) >= 0.5 || Math.abs(f[2]) >= 0.5);
     const fila = ([t, x, y], c = "") => `<tr${c}><th scope="row">${t}</th><td>${e0(x)}</td><td>${e0(y)}</td><td>${y - x > 0.5 ? "+" : ""}${e0(y - x)}</td></tr>`;
     $("of-tabla").innerHTML = `<table><thead><tr><th scope="col">Al mes</th><th scope="col">A</th><th scope="col">B</th><th scope="col">Cambio</th></tr></thead><tbody>${filas.map((f) => fila(f)).join("")}${fila(["Te queda", a.queda, b.queda], ' class="tuya"')}</tbody></table>`;

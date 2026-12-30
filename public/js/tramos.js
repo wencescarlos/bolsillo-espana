@@ -45,6 +45,7 @@ export function crearTramos({ $, nombres, numero }) {
   const barra = (id, trozos) => {
     const t = trozos.filter((x) => x[1] > 0.5);
     const s = t.reduce((a, x) => a + x[1], 0) || 1;
+    $(id).hidden = !t.length;
     pon($(id), t.map(([, v, c, l]) => `<i style="flex:${(v / s) * 100} 1 0;background:${c};color:${l}">${v / s > 0.1 ? `${N0.format((v / s) * 100)} %` : ""}</i>`).join(""));
     $(id).setAttribute("aria-label", t.map(([n, v]) => `${n}: ${e0(v)}`).join(", "));
     pon($(`${id}-leyenda`), t.map(([n, v, c]) => `<li><i style="background:${c}"></i>${n}<b>${e0(v)}</b></li>`).join(""));

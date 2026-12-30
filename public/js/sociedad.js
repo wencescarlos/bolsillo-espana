@@ -50,7 +50,7 @@ const TRABAJO = [
   ["parcial", "Jornada parcial", "De cada 100 personas ocupadas."],
 ];
 
-export function crearSociedad({ $, D, sueldo, otros, comunidad, nombres, alquilerActual }) {
+export function crearSociedad({ $, D, sueldo, otros, comunidad, nombres, alquilerActual, sabeLugar }) {
   let zona = null;
   let lugares = [];
   let indice = null;
@@ -213,7 +213,7 @@ export function crearSociedad({ $, D, sueldo, otros, comunidad, nombres, alquile
     const V = D.vida;
     $("vida").hidden = !V;
     if (!V) return;
-    const c = zona ?? comunidad();
+    const c = zona ?? (sabeLugar() ? comunidad() : "Total Nacional");
     const Z = V.zonas[c];
     const E = V.zonas["Total Nacional"];
     if (!$("zona").options.length) $("zona").innerHTML = `<option value="Total Nacional">Toda España</option>${Object.keys(V.zonas).filter((k) => k !== "Total Nacional").map((k) => `<option value="${k}">${nombres[k]}</option>`).join("")}`;
