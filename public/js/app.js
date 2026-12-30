@@ -6,10 +6,12 @@ import { crearPortada } from "./portada.js";
 import { crearVistas } from "./vistas.js";
 import { REGLAS, ULTIMAS_REGLAS, nomina, recibo, brutoDesdePaga, conMesNormal } from "./fiscal.js";
 import { declaracion, esCiudad } from "./renta.js";
-import { crearNomina } from "./nomina.js";
+import { crearNomina, paroAlMes } from "./nomina.js";
 import { crearPagas } from "./pagas.js";
 import { crearProximo } from "./proximo.js";
 import { crearDeclara } from "./declara.js";
+import { crearPanel } from "./panel.js";
+import { crearBuscar } from "./buscar.js";
 import { crearSeguro } from "./seguro.js";
 import { crearTipos } from "./tipos.js";
 import { crearSimulador } from "./simulador.js";
@@ -539,6 +541,24 @@ const sociedad = crearSociedad({
   alquilerActual: () => numero($("renta-actual").value) || (casa === "alquiler" ? gastos().casa : 0),
 });
 
+const panel = crearPanel({
+  $,
+  D,
+  sueldo: () => N,
+  gastos,
+  otros,
+  comunidad: () => $("comunidad").value,
+  nombres: COMUNIDADES,
+  tipoCasa: () => casa,
+  ahorrado: () => Math.max(0, numero($("ahorrado").value)),
+  credito: hipoteca,
+  renta: () => declara.resultado(),
+  paro: paroAlMes,
+  simulado: () => proximo.meses(),
+  recibo,
+});
+crearBuscar({ $ });
+
 function foto() {
   const campos = Object.fromEntries([...document.querySelectorAll("input[id]:not([type=checkbox]):not([type=file]):not([id^=m-]),select[id]:not([id^=m-])")].map((x) => [x.id, x.value]));
   return { campos, radios: Object.fromEntries(["modo", "pagas", "anio"].map((n) => [n, radio(n)])), casa, proporcion, antesMio, personasMias, mios: [...mios], nominaMia: pagasExtra.mia(), visto: ACTUAL, proximo: proximo.estado(), datos: datos.estado() };
@@ -618,6 +638,7 @@ function todo() {
   pintarPais();
   pintarFuentes();
   datos.pintar();
+  panel.pintar();
   vistas.pintar();
 }
 

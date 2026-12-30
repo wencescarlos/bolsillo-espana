@@ -32,6 +32,13 @@
 <header class="cabeza">
   <div class="ancho">
     <p class="marca"><a href="#inicio"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 7V4h10v3M8 12q0-5 8-5t8 5v14q0 3-3 3H11q-3 0-3-3z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><path d="M8 17h16" stroke="currentColor" stroke-width="2.6"/></svg>Bolsillo España</a><span class="pais"><svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#aa151b" d="M0 0h30v20H0z"/><path fill="#f1bf00" d="M0 5h30v10H0z"/></svg>Solo para España</span></p>
+    <nav class="fija" id="fija" aria-label="Menú">
+      <a href="#inicio"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 15L16 5l11 10M8 13v13h16V13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Inicio</a>
+      <a href="#panel"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 26V15M12.5 26V6M20 26V12M27 26V9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Panel</a>
+      <a href="#temas"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 5h9v9H5zM18 5h9v9h-9zM5 18h9v9H5zM18 18h9v9h-9z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Temas</a>
+      <button type="button" id="abrir-buscar"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M14 5a9 9 0 1 0 0 18a9 9 0 0 0 0-18M21 21l6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Buscar</button>
+      <a href="#mis-datos"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5a5.5 5.5 0 1 0 0 11a5.5 5.5 0 0 0 0-11M6 27c0-6 4-8 10-8s10 2 10 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Mis datos</a>
+    </nav>
     <h1 id="portada">¿Cuánto te queda de verdad?</h1>
     <div class="breve"><p id="breve"></p><a id="breve-boton" href="#paso-sueldo">Mis datos</a></div>
     <form id="sueldo" autocomplete="off">
@@ -93,6 +100,58 @@
     <h2 id="tema-titulo"></h2>
     <p id="tema-texto"></p>
     <ul class="apartados" id="tema-lista"></ul>
+  </section>
+
+  <section class="ancho" id="panel">
+    <h2 id="panel-titulo">Tu panel</h2>
+    <p id="panel-texto" aria-live="polite"></p>
+    <p class="aviso" id="pa-ejemplo">Faltan datos tuyos, así que parte es un ejemplo. <a href="#mis-datos">Completar mis datos</a></p>
+    <div id="pa-todo">
+      <fieldset class="tira clara pa-vistas" id="pa-vistas" aria-label="Qué parte del panel quieres ver"><label><input type="radio" name="pa-vista" value="resumen" checked><span>Resumen</span></label><label><input type="radio" name="pa-vista" value="nomina"><span>Nómina</span></label><label><input type="radio" name="pa-vista" value="espana"><span>España</span></label><label><input type="radio" name="pa-vista" value="decidir"><span>Decidir</span></label></fieldset>
+      <div data-panel="resumen">
+        <ul class="pa-cifras" id="pa-cifras"></ul>
+        <h3 class="aparte">Lo más útil para ti ahora</h3>
+        <ul class="pa-tarjetas" id="pa-claves"></ul>
+        <button type="button" class="accion" data-ir="decidir">Ver todas las decisiones</button>
+      </div>
+      <div data-panel="nomina" hidden>
+        <h3 class="aparte">De cada 100&nbsp;€ de tu sueldo</h3>
+        <div class="pa-cien" id="pa-cien" role="img"></div>
+        <div class="tabla pa-tabla" id="pa-tabla" tabindex="0" role="region" aria-label="Tu nómina, por conceptos"></div>
+        <a class="volver pa-boton" href="#nomina">Ver la nómina entera</a>
+        <h3 class="aparte">Tu año, mes a mes</h3>
+        <p class="dato-vivo"><b id="pa-mes"></b> <span id="pa-mes-detalle"></span></p>
+        <div class="anio-vivo" id="pa-meses" role="img"></div>
+        <div id="pa-puesto">
+          <h3 class="aparte">Tu sueldo frente a los demás</h3>
+          <ul class="leyenda corta pa-clave"><li><i class="tu"></i>Tú</li><li><i class="mitad"></i>La mitad de la gente</li><li><i class="medio"></i>El sueldo del medio</li></ul>
+          <div id="pa-puestos"></div>
+          <a class="volver pa-boton" href="#compara">Compara por edad y oficio</a>
+        </div>
+      </div>
+      <div data-panel="espana" hidden>
+        <ul class="pa-tarjetas pa-economia" id="pa-indicadores"></ul>
+        <div id="pa-carrera-caja">
+          <h3 class="aparte" id="pa-carrera-titulo"></h3>
+          <p id="pa-carrera-texto"></p>
+          <svg class="grafica" id="pa-carrera" role="img"></svg>
+          <ul class="leyenda corta"><li><i style="background:#c65a0c"></i>Sueldo medio</li><li><i style="background:#50646b"></i>Precios, línea discontinua</li></ul>
+          <p class="nota">Cada punto es la media de cuatro trimestres. Datos del INE.</p>
+        </div>
+      </div>
+      <div data-panel="decidir" hidden>
+        <h3 class="aparte">Prueba antes de decidir</h3>
+        <div class="fichas" id="pa-casos"></div>
+        <div class="dos pa-prueba">
+          <div id="pa-mandos"><label class="mando"><span>Tu sueldo bruto: <b></b></span><input type="range" data-mando="sueldo" min="-20" max="40" step="0.1" value="0"></label><label class="mando"><span>Lo que compras: <b></b></span><input type="range" data-mando="gasto" min="-30" max="30" step="0.1" value="0"></label><label class="mando"><span>Los precios: <b></b></span><input type="range" data-mando="precios" min="-2" max="10" step="0.1" value="0"></label></div>
+          <div><ul class="lista partida" id="pa-efecto"></ul><p id="pa-conclusion" aria-live="polite"></p></div>
+        </div>
+        <h3 class="aparte">Tus decisiones, con tus números</h3>
+        <p class="nota">Toca una para ver el porqué.</p>
+        <div class="pa-decisiones" id="pa-decisiones"></div>
+        <p class="nota">Son cálculos orientativos para comparar, no una recomendación.</p>
+      </div>
+    </div>
   </section>
 
   <section class="ancho" id="mis-datos">
@@ -1091,6 +1150,13 @@
     <p class="nota">Última revisión: 30 de diciembre de 2026.</p>
   </section>
 </main>
+<dialog id="buscar" aria-labelledby="buscar-titulo">
+  <div class="buscar-cabeza"><h2 id="buscar-titulo">¿Qué necesitas?</h2><button type="button" class="volver" id="buscar-cerrar">Cerrar</button></div>
+  <label class="oculto" for="m-buscar">Escribe tu duda</label>
+  <input id="m-buscar" type="search" enterkeyhint="go" autocomplete="off" placeholder="Por ejemplo: subida, renta, paro">
+  <p id="buscar-rotulo" aria-live="polite"></p>
+  <ul class="apartados" id="buscar-lista"></ul>
+</dialog>
 <nav class="sigue" aria-label="Seguir"><div class="ancho" id="sigue"></div></nav>
 <footer><div class="ancho"><p>Bolsillo España, por <a href="https://github.com/wencescarlos">wencescarlos</a>. <a href="https://github.com/wencescarlos/bolsillo-espana">Código abierto</a> con licencia MIT. <a href="#fuentes">Fuentes de los datos</a>. <a href="#aviso-legal">Aviso legal</a></p></div></footer>
 <noscript><p class="ancho">Esta página necesita JavaScript para calcular.</p></noscript>

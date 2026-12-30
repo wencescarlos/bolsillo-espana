@@ -31,6 +31,7 @@ export function retenidoEn($, numero) {
 
 export function crearDeclara({ $, numero, casos, comunidad }) {
   let anio = ANTES;
+  let resultado = null;
   $("declaracion").addEventListener("input", (e) => {
     if (e.target.name !== "de-anio") return;
     e.stopPropagation();
@@ -45,6 +46,7 @@ export function crearDeclara({ $, numero, casos, comunidad }) {
     const hijos = +$("hijos").value;
     const matrimonio = estado === "casado" || !estado;
     const consta = $("de-145").value;
+    resultado = null;
     $("de-hay").hidden = !T;
     for (const x of $("de-anio").querySelectorAll("input")) x.checked = +x.value === anio;
     if (!T) {
@@ -82,6 +84,7 @@ export function crearDeclara({ $, numero, casos, comunidad }) {
       return;
     }
     const v = R.devuelve;
+    resultado = { anio, devuelve: v, compensa: R.compensa };
     const casi = Math.abs(v) < 20;
     $("de-titulo").textContent = casi ? `Tu declaración de ${anio} saldría casi a cero` : v > 0 ? `Por ${anio}, Hacienda te devolvería unos ${e0(v)}` : `Por ${anio}, la declaración saldría a pagar unos ${e0(-v)}`;
     $("de-texto").textContent = `Te ${deVerdad ? "han retenido" : anio === ANTES ? "habrían retenido" : "retendrían"} ${e0(R.retenido)} y te ${anio === ANTES ? "tocan" : "tocarían"} ${e0(R.retenido - v)}. Se hace entre abril y junio de ${anio + 1}.${deVerdad ? "" : anio === ANTES && !(C.enero > 0 && C.diciembre > 0) ? ` Saldrá mejor si pones en «Tu ${DESPUES}» el IRPF de enero y de diciembre.` : ""}`;
@@ -138,5 +141,5 @@ export function crearDeclara({ $, numero, casos, comunidad }) {
         ? `${dos("Por separado", "Juntos")} Se mira si estabais casados el 31 de diciembre.${real === 2 && pareja > 1500 ? " Has puesto que tu cónyuge gana más de 1.500 €: cámbialo también en «Tu familia»." : ""}`
         : conHijos ? dos("Individual", "Con tus hijos") : "";
   }
-  return { pintar };
+  return { pintar, resultado: () => resultado };
 }

@@ -33,7 +33,8 @@ export function curva({ sujetos, fijos, perfil, enero = 0, colchon = 0, alDia = 
   return sujetos.map((s, i) => {
     const visto = cobrado + s + suma(fijos.slice(i + 1));
     const previsto = encima ? (i ? visto + Math.max(0, inicio - suma(fijos)) : inicio) : Math.max(inicio + (porCobro ? suma(puntuales.slice(0, i + 1)) : 0), visto);
-    const { cuota, tipo } = enNomina(previsto, perfil);
+    const { cuota: entera, tipo } = enNomina(previsto, perfil);
+    const cuota = perfil.ceutaMelilla ? entera * 0.4 : entera;
     const queda = previsto - cobrado;
     const nuevo = i === 0 && enero > 0 ? enero : alDia && queda > 1 && i > 0 ? ((cuota || (previsto * tipo) / 100) - retenido) / queda * 100 : tipo;
     const t = Math.round(Math.min(TOPE, Math.max(0, nuevo)) * 100) / 100;

@@ -44,6 +44,12 @@ const DESTINOS = [
   ["Vivienda y otras ayudas", (g) => g.vivienda + g.social - g.mayores - g.viudedad - g.paro - g.enfermedad - g.familia],
 ];
 
+export function paroAlMes(N, parte = 0.7) {
+  const h = Math.min(N.perfil.hijos, 2);
+  const base = Math.min(N.bruto / 12, REGLAS[N.perfil.anio].baseMaxima);
+  return Math.max(h ? 749 : 560, Math.min([1225, 1400, 1575][h], base * parte));
+}
+
 export function crearNomina({ $, D, sueldo, gastos, comunidad, nombres, numero }) {
   const pintarMasTramos = crearTramos({ $, nombres, numero });
   let prueba = null;
@@ -390,8 +396,7 @@ ${r.empresa.length ? `<h3>Lo que paga la empresa por ti</h3><p>No sale de tu sue
     const base = Math.min(N.bruto / 12, REGLAS[N.perfil.anio].baseMaxima);
     const h = Math.min(N.perfil.hijos, 2);
     const max = [1225, 1400, 1575][h];
-    const min = h ? 749 : 560;
-    const paro = (p) => Math.max(min, Math.min(max, base * p));
+    const paro = (p) => paroAlMes(N, p);
     const dia = base / 30;
     const baja = dia * (17 * 0.6 + 10 * 0.75);
     $("cubre").innerHTML = N.bruto

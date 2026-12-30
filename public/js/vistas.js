@@ -12,7 +12,7 @@ const TEMAS = {
   "tema-precios": ["Precios", "Luz, gasolina y compra", "M17 4L7 18h8l-1 10 11-15h-8z", { energia: "Luz y gasolina", precios: "Precios", poder: "Antes y ahora" }],
   "tema-espana": ["España", "Mapa, municipios y datos", "M16 28s9-8.5 9-15.5a9 9 0 0 0-18 0C7 19.5 16 28 16 28zM16 9.5a3 3 0 1 0 0 6a3 3 0 0 0 0-6", { territorio: "Mapa", municipio: "Tu municipio", vida: "Cómo se vive", poblacion: "Población", pais: "En cifras" }],
 };
-const SUELTAS = { "mis-datos": "Mis datos", informe: "Informe PDF", fuentes: "Fuentes", "aviso-legal": "Aviso legal" };
+const SUELTAS = { panel: "Tu panel", "mis-datos": "Mis datos", informe: "Informe PDF", fuentes: "Fuentes", "aviso-legal": "Aviso legal" };
 const TITULO = document.title;
 
 const temaDe = (id) => Object.keys(TEMAS).find((t) => id in TEMAS[t][3]);
@@ -26,6 +26,7 @@ export function crearVistas({ $, alCambiar }) {
   let pulsado = false;
 
   $("temas").innerHTML =
+    `<li class="destaca"><a href="#panel">${icono("M5 26V15M12.5 26V6M20 26V12M27 26V9")}<span><b>Tu panel</b><small>Tu nómina, la economía y qué te conviene, en un vistazo</small></span></a></li>` +
     Object.entries(TEMAS).map(([id, [t, x, d]]) => `<li id="${id}"><a href="#${id}">${icono(d)}<span><b>${t}</b><small>${x}</small></span></a></li>`).join("") +
     `<li><a href="#informe">${icono("M8 4h11l6 6v18H8zM19 4v6h6M12 17h9M12 22h6")}<span><b>Informe PDF</b><small>Tus resultados para guardar</small></span></a></li>`;
 
@@ -35,6 +36,7 @@ export function crearVistas({ $, alCambiar }) {
     if (id.startsWith("paso-")) return ["mis-datos", null];
     const el = id ? document.getElementById(id) : null;
     const seccion = el?.closest("main>section");
+    if (id === "temas") return ["inicio", el];
     if (!seccion || seccion.id === "inicio" || seccion.id === "tema") return ["inicio", null];
     return [seccion.id, el === seccion ? null : el];
   }
@@ -53,7 +55,13 @@ export function crearVistas({ $, alCambiar }) {
     );
   }
 
+  function pintarMenu() {
+    const donde = vista === "inicio" ? (location.hash === "#temas" ? "temas" : "inicio") : vista === "panel" || vista === "mis-datos" ? vista : vista === "tema" || temaDe(vista) ? "temas" : null;
+    for (const a of $("fija").querySelectorAll("a")) a.toggleAttribute("aria-current", a.hash === `#${donde}`);
+  }
+
   function pintarBarra() {
+    pintarMenu();
     const tema = vista === "tema" ? null : temaDe(vista);
     const lista = tema ? Object.entries(TEMAS[tema][3]).filter(([id]) => !$(id).hidden) : vista in SUELTAS ? [] : Object.entries(TEMAS).map(([id, [t]]) => [id, t]);
     const actual = vista === "tema" ? dentro : vista;
@@ -79,7 +87,8 @@ export function crearVistas({ $, alCambiar }) {
     document.title = titulo ? `${titulo} · Bolsillo España` : TITULO;
     alCambiar();
     if (vista !== "tema" && detalle) detalle.closest("details")?.setAttribute("open", "");
-    if (vista !== "tema" && detalle) detalle.scrollIntoView({ behavior: "instant" });
+    if (detalle?.id === "temas") $("inicio").scrollIntoView({ behavior: "instant" });
+    else if (vista !== "tema" && detalle) detalle.scrollIntoView({ behavior: "instant" });
     else if (!inicial || vista !== "inicio") scrollTo({ top: pulsado ? 0 : (alturas.get(`${vista} ${dentro ?? ""}`) ?? 0), behavior: "instant" });
     if (!inicial && pulsado) {
       const h = vista === "inicio" ? $("portada") : [...$(vista).querySelectorAll("h2")].find((x) => x.getClientRects().length);

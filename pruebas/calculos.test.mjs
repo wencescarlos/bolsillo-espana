@@ -563,3 +563,44 @@ test("el seguro médico tributa solo por lo que pasa del límite de cada persona
   assert.deepEqual([d.tributa, d.libreTuyo], [0, 720]);
   assert.equal(repartoSeguro({ precio: 60, empresa: 0, tuyos: 0 }).todo, 0);
 });
+
+test("el panel calcula la subida que iguala los precios y los casos de prueba", async () => {
+  const { brutoParaNeto, probar, sueldosYPrecios } = await import("../public/js/panel.js");
+  const perfil = { anio: 2026, pagas: 14, edad: 35, situacion: 3, hijos: 0, compartidos: true };
+  const N = nomina(30000, perfil);
+  const b = brutoParaNeto(N.neto * 1.04, 30000, perfil);
+  assert.ok(Math.abs(nomina(b, perfil).neto - N.neto * 1.04) < 5);
+  assert.ok(b > 31200);
+  const base = { bruto: 30000, escrito: 30000, perfil, otros: 100, gastos: 1000 };
+  const A = probar(base);
+  assert.ok(Math.abs(A.queda - (N.neto / 12 + 100 - 1000)) < 0.01);
+  assert.equal(A.compra, 0);
+  const B = probar({ ...base, precios: 10 });
+  assert.ok(Math.abs(B.gastas - 1100) < 0.01);
+  assert.ok(Math.abs(B.compra - (1 / 1.1 - 1) * 100) < 0.01);
+  const T = [2019, 2020, 2021].flatMap((a) => [1, 2, 3, 4].map((t) => `${a}-T${t}`));
+  const R = sueldosYPrecios(T.map((t) => [t, 2000]), T.flatMap((t) => [2, 1, 0].map((x) => [`${t.slice(0, 4)}-${String(+t.slice(-1) * 3 - x).padStart(2, "0")}`, t < "2021" ? 100 : 110])));
+  assert.equal(R.sueldos.at(-1)[1], 100);
+  assert.ok(Math.abs(R.precios.at(-1)[1] - 110) < 0.001);
+});
+
+test("el buscador entiende preguntas normales", async () => {
+  const { encontrar } = await import("../public/js/buscar.js");
+  const primera = (t) => encontrar(t)[0]?.[1];
+  assert.equal(primera("me van a despedir"), "despido");
+  assert.equal(primera("euríbor"), "hipoteca");
+  assert.equal(primera("subir el alquiler"), "subida-alquiler");
+  assert.equal(primera("jubilación"), "pension");
+  assert.equal(primera("renta conjunta"), "declaracion");
+  assert.equal(encontrar("zzzz").length, 0);
+  assert.equal(encontrar("").length, 6);
+});
+
+test("en Ceuta y Melilla la curva mensual también lleva la rebaja", async () => {
+  const { curva } = await import("../public/js/tipos.js");
+  const perfil = { anio: 2026, pagas: 14, edad: 35, situacion: 3, hijos: 0, compartidos: true, ceutaMelilla: true };
+  const sujetos = Array(12).fill(3000);
+  const tipos = curva({ sujetos, fijos: sujetos, perfil });
+  const tipo = nomina(36000, perfil).tipo;
+  assert.ok(tipos.every((t) => Math.abs(t - tipo) < 0.05));
+});
