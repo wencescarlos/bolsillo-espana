@@ -540,6 +540,11 @@ test("el IRPF de la empresa sube con las variables y el fijo justo deja la decla
   assert.ok(encima.every((t, i) => !i || t >= encima[i - 1] - 0.02) && encima[2] > 26 && encima[11] > curva({ sujetos, fijos, perfil, enero: 26 })[11]);
   assert.deepEqual(curvaDeEmpresa({ sujetos, fijos, perfil, enero: 26, diciembre: encima[11] }).modo, { alDia: true, encima: true });
   assert.ok(Math.abs(encaje[0] - 18) < 1e-9 && Math.abs(encaje[11] - 30) < 1e-9);
+  const cuadra = encajar(curvaDeEmpresa({ sujetos, fijos, perfil, enero: 18, diciembre: 30, retenido: total(sujetos) * 0.22 }).tipos, 18, 30, sujetos, total(sujetos) * 0.22);
+  assert.ok(Math.abs(cuadra[0] - 18) < 1e-6 && Math.abs(cuadra[11] - 30) < 1e-6 && cuadra.every((t, i) => !i || t >= cuadra[i - 1] - 1e-9));
+  assert.ok(Math.abs(total(sujetos.map((v, i) => (v * cuadra[i]) / 100)) - total(sujetos) * 0.22) < 0.5);
+  const cobro = curva({ sujetos, fijos, perfil, enero: 26, porCobro: true, puntuales: [0, 0, 4000, 0, 0, 0, 0, 0, 0, 0, 0, 0] });
+  assert.ok(Math.abs(cobro[1] - 26) < 0.05 && cobro[2] > 26.3);
   const caso = { total: total(sujetos), perfil, sujetos };
   const j = tipoJusto(caso, "Castilla - La Mancha");
   assert.ok(j.fijo >= j.justo && j.fijo >= j.deEmpresa && j.fijo < Math.max(j.justo, j.deEmpresa) + 0.11);
@@ -566,4 +571,14 @@ test("la declaración separa lo que devuelve cada cosa y la conjunta", async () 
   const tipo = (bruto, m145) => pasos(bruto, { ...perfil, m145 }).tipo;
   assert.equal(tipo(72000, 2), tipo(72000, 3));
   assert.ok(tipo(17500, 3) > tipo(17500, 2));
+});
+
+test("detecta si la paga extra entra en noviembre o en julio", async () => {
+  const { cuandoExtras, mesesReales } = await import("../public/js/proximo.js");
+  const reales = [2800, 2800, 2800, 2800, 2800, 4300, 2800, 2800, 2800, 2800, 4400, 2850];
+  assert.deepEqual(cuandoExtras(reales, 2800, 1500), [5, 10]);
+  assert.deepEqual(cuandoExtras(Array(12).fill(0), 2800, 1500), [5, 11]);
+  assert.deepEqual(cuandoExtras([...reales.slice(0, 5), 2800, 4300, ...reales.slice(7, 10), 2800, 4300], 2800, 1500), [6, 11]);
+  const l = mesesReales({ total: 36750, mes: 2800, extra: 1500, puntuales: Array(12).fill([]), reales, extras: [5, 10] });
+  assert.deepEqual([l[10].extra, l[10].media, l[11].extra, l[11].media], [1500, 100, 0, 50]);
 });

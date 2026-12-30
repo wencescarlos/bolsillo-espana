@@ -26,13 +26,13 @@ export function sujetoPara(porcentaje, perfil) {
   return b;
 }
 
-export function curva({ sujetos, fijos, perfil, enero = 0, colchon = 0, alDia = true, encima = false }) {
+export function curva({ sujetos, fijos, perfil, enero = 0, colchon = 0, alDia = true, encima = false, porCobro = false, puntuales = [] }) {
   const inicio = enero > 0 ? sujetoPara(enero, perfil) : suma(fijos) + colchon;
   let cobrado = 0;
   let retenido = 0;
   return sujetos.map((s, i) => {
     const visto = cobrado + s + suma(fijos.slice(i + 1));
-    const previsto = encima ? (i ? visto + Math.max(0, inicio - suma(fijos)) : inicio) : Math.max(inicio, visto);
+    const previsto = encima ? (i ? visto + Math.max(0, inicio - suma(fijos)) : inicio) : Math.max(inicio + (porCobro ? suma(puntuales.slice(0, i + 1)) : 0), visto);
     const { cuota, tipo } = enNomina(previsto, perfil);
     const queda = previsto - cobrado;
     const nuevo = i === 0 && enero > 0 ? enero : alDia && queda > 1 && i > 0 ? ((cuota || (previsto * tipo) / 100) - retenido) / queda * 100 : tipo;
@@ -48,25 +48,43 @@ const MODOS = [
   { alDia: false, encima: false },
   { alDia: true, encima: true },
   { alDia: false, encima: true },
+  { alDia: true, porCobro: true },
 ];
 
-export function curvaDeEmpresa({ diciembre = 0, ...x }) {
+const mediaDe = (tipos, sujetos) => suma(tipos.map((t, i) => t * sujetos[i])) / suma(sujetos);
+
+export function curvaDeEmpresa({ diciembre = 0, retenido = 0, ...x }) {
   const todas = MODOS.map((modo) => ({ modo, tipos: curva({ ...x, ...modo }) }));
   if (!(diciembre > 0)) return todas[0];
-  const lejos = (c) => Math.abs(c.tipos[11] - diciembre);
+  const real = (retenido / suma(x.sujetos)) * 100;
+  const lejos = (c) => Math.abs(c.tipos[11] - diciembre) + (retenido > 0 ? 3 * Math.abs(mediaDe(c.tipos, x.sujetos) - real) : 0);
   return todas.reduce((a, b) => (lejos(b) < lejos(a) - 0.05 ? b : a));
 }
 
-export function encajar(c, enero, diciembre) {
-  if (!(diciembre > 0)) return c;
-  if (!(enero > 0)) return c.map(() => diciembre);
+export function encajar(c, enero, diciembre, sujetos = [], retenido = 0) {
+  const real = retenido > 0 ? (retenido / suma(sujetos)) * 100 : 0;
+  if (!(diciembre > 0) || !(enero > 0)) {
+    if (real > 0 && real < TOPE) return c.map((t) => (t * real) / (mediaDe(c, sujetos) || 1));
+    return diciembre > 0 ? c.map(() => diciembre) : c;
+  }
   const signo = diciembre >= enero ? 1 : -1;
   let tope = c[0];
   const sin = c.map((t) => (tope = signo > 0 ? Math.max(tope, t) : Math.min(tope, t)));
   const alto = sin[11] - sin[0];
   const salto = diciembre - enero;
   const util = alto * signo > 0.3 ? Math.min(1, (alto * 1.6) / salto) : 0;
-  return sin.map((t, i) => enero + salto * (util * (alto ? (t - sin[0]) / alto : 0) + (1 - util) * (i / 11)));
+  const forma = sin.map((t, i) => util * (alto ? (t - sin[0]) / alto : 0) + (1 - util) * (i / 11));
+  const meta = (real - enero) / salto;
+  if (!(real > 0) || !(meta > 0.03 && meta < 0.97)) return forma.map((x) => enero + salto * x);
+  const suave = forma.map((x, i) => (x + i / 11) / 2);
+  let a = 0.02;
+  let b = 40;
+  for (let k = 0; k < 60; k++) {
+    const m = (a + b) / 2;
+    if (mediaDe(suave.map((x) => x ** m), sujetos) > meta) a = m;
+    else b = m;
+  }
+  return suave.map((x) => enero + salto * x ** b);
 }
 
 export function tipoJusto({ total, perfil, sujetos, tipos }, comunidad) {
@@ -182,7 +200,7 @@ ${MESES.map((m, i) => `<text x="${(X(i) + paso / 2).toFixed(1)}" y="${H - 6}" te
 
     const compara = T.antes.enero > 0 && T.antes.diciembre > 0 && T.antes.puestos;
     $("ti-prueba-real").textContent = compara
-      ? `Comprobación: partiendo del ${N2.format(T.antes.enero)}\u00a0% de enero de ${ANTES}, a mí me sale un ${N2.format(T.antes.calculados[11])}\u00a0% en diciembre y tu nómina pone un ${N2.format(T.antes.diciembre)}\u00a0%. ${Math.abs(T.antes.calculados[11] - T.antes.diciembre) < 1 ? "Se parece mucho a lo que hace tu empresa." : "La diferencia puede venir de cuándo rehace la cuenta tu empresa o de algún concepto que no está puesto."}`
+      ? `Comprobación: partiendo del ${N2.format(T.antes.enero)}\u00a0% de enero de ${ANTES}, a mí me sale un ${N2.format(T.antes.calculados[11])}\u00a0% en diciembre y tu nómina pone un ${N2.format(T.antes.diciembre)}\u00a0%. ${T.antes.retenido > 0 ? `En todo el año me salen ${e0(T.antes.calculado)} retenidos y en tu nómina hay ${e0(T.antes.retenido)}. ` : ""}${Math.abs(T.antes.calculados[11] - T.antes.diciembre) < 1.5 ? "Se parece mucho a lo que hace tu empresa." : "La diferencia puede venir de cuándo rehace la cuenta tu empresa o de algún concepto que no está puesto."}`
       : `Para que se parezca a tu nómina, pon en «Afínalo con tus nóminas» el IRPF de enero y de diciembre de ${ANTES} y el bruto de cada mes.`;
   }
   return { pintar };

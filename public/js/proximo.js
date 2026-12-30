@@ -54,10 +54,15 @@ export function margenDeEmpresa(antes, plan, variables) {
   return Math.max(0, previsto - plan.total);
 }
 
-export function mesesReales({ total, mes, extra, puntuales, reales, tipos = [], pesos = null }) {
+export function cuandoExtras(reales, mes, extra) {
+  const cabe = (i) => reales[i] - mes >= extra * 0.95;
+  return [[5, 6], [11, 10]].map(([suyo, otro]) => (extra > 0 && reales[suyo] > 0 && reales[otro] > 0 && !cabe(suyo) && cabe(otro) ? otro : suyo));
+}
+
+export function mesesReales({ total, mes, extra, puntuales, reales, tipos = [], pesos = null, extras = [5, 11] }) {
   const fijo = mes * 12 + extra * 2 + puntuales.flat().reduce((a, x) => a + x[1], 0);
   const resto = Math.max(0, total - fijo) / 12;
-  const paga = (i) => (i === 5 || i === 11 ? extra : 0);
+  const paga = (i) => (extras.includes(i) ? extra : 0);
   const modelo = puntuales.map((l, i) => mes + paga(i) + (pesos ? resto * 12 * pesos[i] : resto) + l.reduce((a, x) => a + x[1], 0));
   const puestos = reales.reduce((a, v) => a + v, 0);
   const faltan = modelo.reduce((a, v, i) => a + (reales[i] > 0 ? 0 : v), 0);
@@ -231,7 +236,8 @@ export function crearProximo({ $, D, numero, sueldo, comunidad, ponSueldo, repas
     const exacto = puestos > 0 || conTipos;
     const flexible = nomina(antes.total + fuera, p26).flexible;
     const sujeto = (b) => Math.max(0, b - (flexible - fuera) / 12) + (N.perfil.especie ?? 0) / 12;
-    const fijosDe = (x) => MESES.map((_, i) => sujeto(x.mes + (i === 5 || i === 11 ? x.extra : 0)));
+    const extras = cuandoExtras(reales, antes.mes, antes.extra);
+    const fijosDe = (x) => MESES.map((_, i) => sujeto(x.mes + (extras.includes(i) ? x.extra : 0)));
     const media = (l, tipos) => suma(l.map((m, i) => sujeto(m.bruto) * tipos[i])) / suma(l.map((m) => sujeto(m.bruto)));
     const enLimpio = (l, T) => {
       const descuento = (T.ss + T.plan + T.sindicato + T.aCuenta + T.flexible - fuera) / 12;
@@ -242,15 +248,17 @@ export function crearProximo({ $, D, numero, sueldo, comunidad, ponSueldo, repas
     };
     const caso = (l, T, total, perfil, mas) => ({ brutos: l.map((m) => m.bruto), sujetos: l.map((m) => sujeto(m.bruto)), tipos: l.map((m) => m.tipo), descuento: (T.ss + T.plan + T.sindicato + T.flexible - fuera) / 12, total: total + fuera, fuera, perfil, ...mas });
 
-    const lista = mesesReales({ total: antes.total, mes: antes.mes, extra: antes.extra, puntuales: puntuales(variables), reales });
+    const lista = mesesReales({ total: antes.total, mes: antes.mes, extra: antes.extra, puntuales: puntuales(variables), reales, extras });
     const cobrado = suma(lista.map((m) => m.bruto));
     const fijos26 = fijosDe(antes);
     const sujetos26 = lista.map((m) => sujeto(m.bruto));
     const colchon = enero > 0 ? sujetoPara(enero, p26) - suma(fijos26) : Math.max(0, suma(sujetos26) - suma(fijos26));
-    const { modo, tipos: calculados } = curvaDeEmpresa({ sujetos: sujetos26, fijos: fijos26, perfil: p26, enero, colchon, diciembre: enero > 0 ? diciembre : 0 });
-    const tipos26 = encajar(calculados, enero, diciembre);
+    const retenido = Math.max(0, numero($("de-retenido").value));
+    const sueltos = (l) => l.map((m) => suma(m.bonos.map((x) => x[1])));
+    const { modo, tipos: calculados } = curvaDeEmpresa({ sujetos: sujetos26, fijos: fijos26, perfil: p26, enero, colchon, diciembre: enero > 0 ? diciembre : 0, retenido, puntuales: sueltos(lista) });
+    const tipos26 = encajar(calculados, enero, diciembre, sujetos26, retenido);
     lista.forEach((m, i) => (m.tipo = tipos26[i]));
-    const margen = conTipos ? margenPara(antes.total + fuera, p26, media(lista, tipos26)) : 0;
+    const margen = conTipos || retenido > 0 ? margenPara(antes.total + fuera, p26, media(lista, tipos26)) : 0;
     const A = nomina(antes.total + fuera, { ...p26, margen });
     const reparto = suma(lista.map((m) => m.media));
     const pesos = puestos && reparto > 1 ? lista.map((m) => m.media / reparto) : null;
@@ -258,9 +266,13 @@ export function crearProximo({ $, D, numero, sueldo, comunidad, ponSueldo, repas
 
     const haz = (q, conTodo = false) => {
       const x = proyectar(antes, conTodo ? { ...variables, otros: variables.otros + antes.suelto } : variables, { subida, cambios: modos[q] });
-      const l = mesesReales({ total: x.total, mes: x.mes, extra: x.extra, puntuales: puntuales(x.variables), reales: MESES.map(() => 0), pesos });
+      const l = mesesReales({ total: x.total, mes: x.mes, extra: x.extra, puntuales: puntuales(x.variables), reales: MESES.map(() => 0), pesos, extras });
       const c = enero > 0 && !(suyo > 0) ? colchon : margenDeEmpresa(antes, x, variables) + suma(Object.values(x.variables));
-      const tipos = curva({ sujetos: l.map((m) => sujeto(m.bruto)), fijos: fijosDe(x), perfil: p27, enero: suyo, colchon: c, ...(enero > 0 ? modo : {}) });
+      const s27 = l.map((m) => sujeto(m.bruto));
+      const cuenta = curva({ sujetos: s27, fijos: fijosDe(x), perfil: p27, enero: suyo, colchon: c, ...(enero > 0 ? modo : {}), puntuales: sueltos(l) });
+      const sube = enero > 0 && diciembre > enero && cuenta[11] - cuenta[0] > 0.5;
+      const fin = Math.min(47, cuenta[11] + Math.max(0, diciembre - calculados[11]));
+      const tipos = sube ? encajar(cuenta, cuenta[0], fin, s27, suma(s27.map((v, i) => (v * cuenta[i]) / 100))) : cuenta;
       l.forEach((m, i) => (m.tipo = tipos[i]));
       return { ...x, lista: l, margen: margenPara(x.total + fuera, p27, media(l, tipos)) };
     };
@@ -298,7 +310,7 @@ export function crearProximo({ $, D, numero, sueldo, comunidad, ponSueldo, repas
       const x = haz(q, conTodo);
       return caso(x.lista, enNomina(x), x.total, p27);
     };
-    casos = { nivel, varia: varia || antes.suelto > 1, antes: caso(lista, A, antes.total, p26, { calculados, enero, diciembre, puestos }), despues: { fijo: enCaso("fijo"), previsto: enCaso("previsto"), todo: enCaso("todo", true) } };
+    casos = { nivel, varia: varia || antes.suelto > 1, antes: caso(lista, A, antes.total, p26, { calculados, calculado: suma(sujetos26.map((s, i) => (s * calculados[i]) / 100)), retenido, enero, diciembre, puestos }), despues: { fijo: enCaso("fijo"), previsto: enCaso("previsto"), todo: enCaso("todo", true) } };
     if (varia || exacto) vistas = guardado ? { ...VB, total: plan.total } : { ...VA, total: puestos === 12 ? cobrado : antes.total, exacto: puestos === 12 };
     $("y-ver").hidden = !exacto;
     if (!exacto) ver = `${DESPUES}`;
@@ -308,7 +320,7 @@ export function crearProximo({ $, D, numero, sueldo, comunidad, ponSueldo, repas
     $("y-meses").setAttribute("aria-label", V.frase);
     for (const li of $("y-claves").children) li.hidden = !V.claves[li.dataset.k];
     $("y-claves").querySelector('[data-k="media"]').lastChild.data = puestos ? "Variables" : "Variables, de media";
-    $("y-nota").textContent = ver === `${ANTES}` ? (puestos === 12 ? `Son tus meses de ${ANTES}, con los brutos que has puesto.` : puestos ? `Llevas ${puestos} de 12 meses puestos. El resto lo estimo.` : "Pon abajo el bruto de cada mes y la gráfica será exacta.") : V.claves.media ? (pesos ? `Lo que has dejado repartido en el año sigue el ritmo de tus meses de ${ANTES}.` : "Lo que has dejado repartido en el año sale por igual en los 12 meses.") : "";
+    $("y-nota").textContent = ver === `${ANTES}` ? (puestos === 12 ? `Son tus meses de ${ANTES}, con los brutos que has puesto.${extras[1] === 10 ? " La paga extra de Navidad te entró en noviembre." : ""}${extras[0] === 6 ? " La de verano te entró en julio." : ""}` : puestos ? `Llevas ${puestos} de 12 meses puestos. El resto lo estimo.` : "Pon abajo el bruto de cada mes y la gráfica será exacta.") : V.claves.media ? (pesos ? `Lo que has dejado repartido en el año sigue el ritmo de tus meses de ${ANTES}.` : "Lo que has dejado repartido en el año sale por igual en los 12 meses.") : "";
     const RA = conTipos ? ajusteRenta(antes.total + fuera, { ...p26, margen }, comunidad()) : null;
     const difiere = puestos === 12 ? cobrado - valor("y-bruto") : puestos ? Math.max(0, cobrado - antes.total) : 0;
     $("y-afina-texto").textContent = [
