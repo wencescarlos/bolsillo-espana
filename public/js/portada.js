@@ -19,14 +19,14 @@ export function crearPortada({ $, sueldo, recibo, simulado }) {
   const pintarAnio = crearMeses($("anio-vivo"), $("anio-dato"), $("anio-detalle"));
 
   $("corte").innerHTML = PARTES.map(([k]) => `<i data-k="${k}"><b></b></i>`).join("");
-  $("partes").innerHTML = PARTES.map(([k, t, a]) => `<li data-k="${k}"><a href="${a}"><i></i><span><b>${t}</b><small></small></span><span class="cuanto"><strong></strong><small></small></span></a></li>`).join("");
+  $("porciones").innerHTML = PARTES.map(([k, t, a]) => `<li data-k="${k}"><a href="${a}"><i></i><span><b>${t}</b><small></small></span><span class="cuanto"><strong></strong><small></small></span></a></li>`).join("");
   $("mil-monedas").innerHTML = "<i><b></b></i>".repeat(10);
   $("escalones").innerHTML = ["Cuestas a tu empresa", "Tu sueldo bruto", "Te llega limpio"].map((t) => `<li><span>${t}</span><strong></strong><i><b></b></i></li>`).join("");
 
   const mira = (k) => {
-    for (const x of $("vivo").querySelectorAll("#corte>i,#partes>li")) x.classList.toggle("aparta", !!k && x.dataset.k !== k);
+    for (const x of $("vivo").querySelectorAll("#corte>i,#porciones>li")) x.classList.toggle("aparta", !!k && x.dataset.k !== k);
   };
-  for (const x of $("vivo").querySelectorAll("#corte>i,#partes>li")) {
+  for (const x of $("vivo").querySelectorAll("#corte>i,#porciones>li")) {
     x.addEventListener("pointerenter", (e) => e.pointerType === "mouse" && mira(x.dataset.k));
     x.addEventListener("pointerleave", () => mira(null));
     x.addEventListener("focusin", (e) => e.target.matches(":focus-visible") && mira(x.dataset.k));
@@ -70,7 +70,7 @@ export function crearPortada({ $, sueldo, recibo, simulado }) {
       trozo.style.flexGrow = v / total;
       trozo.classList.toggle("nada", v < 0.005);
       trozo.firstElementChild.textContent = p >= 12 ? `${N0.format(p)}\u00a0%` : "";
-      const fila = $("partes").querySelector(`[data-k="${k}"]`);
+      const fila = $("porciones").querySelector(`[data-k="${k}"]`);
       fila.hidden = v < 0.005;
       const [que, cuanto] = fila.querySelectorAll("small");
       que.textContent = detalle[k];

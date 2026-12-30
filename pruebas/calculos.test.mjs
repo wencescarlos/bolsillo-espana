@@ -604,3 +604,10 @@ test("en Ceuta y Melilla la curva mensual también lleva la rebaja", async () =>
   const tipo = nomina(36000, perfil).tipo;
   assert.ok(tipos.every((t) => Math.abs(t - tipo) < 0.05));
 });
+
+test("ningún identificador de la página se repite", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((x) => x[1]);
+  assert.deepEqual(ids.filter((x, i) => ids.indexOf(x) !== i), []);
+});
