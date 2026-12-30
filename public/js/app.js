@@ -121,7 +121,7 @@ const perfil = () => ({
   plan: Math.max(0, Math.min(1e4, numero($("plan-empresa").value))),
   flexible: Math.max(0, Math.min(5e4, numero($("flexible").value) * 12)),
   sindicato: Math.max(0, Math.min(5e3, numero($("sindicato").value) * 12)),
-  margen: proximo.margen(),
+  margen: proximo.margen(+radio("anio"), radio("modo")),
 });
 
 let N = null;
@@ -438,6 +438,10 @@ const proximo = crearProximo({
   numero,
   sueldo: () => N,
   comunidad: () => $("comunidad").value,
+  repasar: () => {
+    todo();
+    guardar();
+  },
   ponSueldo: (x) => {
     const ids = ["cantidad", "mes-normal", "cada-extra"];
     if (!x) return { modo: radio("modo"), anio: radio("anio"), proporcion, ...Object.fromEntries(ids.map((id) => [id, $(id).value])) };

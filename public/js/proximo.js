@@ -53,6 +53,26 @@ export function margenDeEmpresa(antes, plan, variables) {
   return Math.max(0, previsto - plan.total);
 }
 
+export function mesesReales({ total, mes, extra, puntuales, reales, tipos }) {
+  const fijo = mes * 12 + extra * 2 + puntuales.flat().reduce((a, x) => a + x[1], 0);
+  const resto = Math.max(0, total - fijo) / 12;
+  const paga = (i) => (i === 5 || i === 11 ? extra : 0);
+  const modelo = puntuales.map((l, i) => mes + paga(i) + resto + l.reduce((a, x) => a + x[1], 0));
+  const puestos = reales.reduce((a, v) => a + v, 0);
+  const faltan = modelo.reduce((a, v, i) => a + (reales[i] > 0 ? 0 : v), 0);
+  const escala = puestos > 0 && faltan > 0 ? Math.max(0, total - puestos) / faltan : 1;
+  return modelo.map((v, i) => {
+    const bruto = reales[i] > 0 ? reales[i] : v * escala;
+    let queda = bruto;
+    const toma = (x) => {
+      const y = Math.min(queda, x);
+      queda -= y;
+      return y;
+    };
+    return { bruto, tipo: tipos[0] + ((tipos[1] - tipos[0]) * i) / 11, base: toma(mes), extra: toma(paga(i)), bonos: puntuales[i].map(([n, x]) => [n, toma(x)]).filter((x) => x[1] > 0.5), media: queda };
+  });
+}
+
 export function ajusteRenta(bruto, perfil, comunidad) {
   const dec = declaracion(bruto, perfil, comunidad);
   if (!dec) return null;
@@ -61,7 +81,7 @@ export function ajusteRenta(bruto, perfil, comunidad) {
   return { total: dec.total, devuelve: N.irpf - dec.total, justa: sujeto > 0 ? Math.max(0, ((dec.total - N.aCuenta) / sujeto) * 100) : 0 };
 }
 
-export function crearProximo({ $, D, numero, sueldo, comunidad, ponSueldo }) {
+export function crearProximo({ $, D, numero, sueldo, comunidad, ponSueldo, repasar }) {
   const COPIAS = { "y-bruto": "cantidad", "y-mes": "mes-normal", "y-extra": "cada-extra" };
   const claves = Object.keys(CONCEPTOS);
   let mios = new Set();
@@ -69,6 +89,8 @@ export function crearProximo({ $, D, numero, sueldo, comunidad, ponSueldo }) {
   let nivel = "previsto";
   let pendiente = false;
   let vistas = {};
+  let margenAntes = 0;
+  let ver = `${DESPUES}`;
   let guardado = null;
   let plan = null;
   const valor = (id) => Math.max(0, Math.min(5e6, numero($(id).value)));
@@ -85,12 +107,23 @@ export function crearProximo({ $, D, numero, sueldo, comunidad, ponSueldo }) {
     .join("");
   $("y-niveles").innerHTML = Object.entries(NIVELES).map(([k, [t]]) => `<label><input type="radio" name="y-nivel" value="${k}"${k === nivel ? " checked" : ""}><span><b>${t}</b><strong></strong><small></small></span></label>`).join("");
 
+  $("y-reales").innerHTML = MESES.map((m, i) => `<label>${m}<input id="y-m-${i}" inputmode="decimal" value="" maxlength="10"></label>`).join("");
+  $("y-ver").addEventListener("input", (e) => {
+    e.stopPropagation();
+    ver = e.target.value;
+    pintar();
+  });
+
   $("proximo").addEventListener("input", (e) => {
+    if (e.target.name === "y-ver") return;
     if (!mios.has("tocado") && !guardado) document.querySelector(`input[name="anio"][value="${ANTES}"]`).checked = true;
     mios.add("tocado");
     mios.delete("estreno");
     if (e.target.id === "y-subida") mios.add("y-subida");
-    if (e.target.id in COPIAS) {
+    const reales = MESES.map((_, i) => valor(`y-m-${i}`));
+    const completo = e.target.id.startsWith("y-m-") && reales.every((v) => v > 0);
+    if (completo) $("y-bruto").value = cifra(reales.reduce((a, v) => a + v, 0));
+    if (completo || e.target.id in COPIAS) {
       const puesto = Object.fromEntries(Object.entries(COPIAS).map(([y, id]) => [id, $(y).value]));
       if (guardado) guardado = { ...guardado, ...puesto, modo: "bruto" };
       else {
@@ -141,21 +174,25 @@ export function crearProximo({ $, D, numero, sueldo, comunidad, ponSueldo }) {
   const apuntadas = () => Object.fromEntries(claves.map((k) => [k, valor(`y-${k}`)]));
   const suma = (v) => Object.values(v).reduce((a, x) => a + x, 0);
 
-  function porMeses(T, extra, v, resto = 0) {
-    const t = 1 - T.tipo / 100;
-    const sueltos = MESES.map((_, i) => claves.filter((k) => v[k] > 0.5 && $(idMes(k)).value === `${i}`));
-    const bonos = sueltos.map((l) => l.reduce((a, k) => a + v[k], 0) * t);
-    const base = Math.max(0, (T.neto - (extra * 2 + suma(v) + resto) * t) / 12);
-    const media = Math.max(0, ((suma(v) + resto) * t - bonos.reduce((a, x) => a + x, 0)) / 12);
-    const meses = MESES.map((_, i) => ({ base, media, extra: i === 5 || i === 11 ? extra * t : 0, bono: bonos[i], nombre: `de ${sueltos[i].map((k) => CONCEPTOS[k][2]).join(" y ")}` }));
+  function vista(meses) {
     const alto = meses.map((m) => m.base + m.media + m.extra + m.bono);
     const mayor = alto.indexOf(Math.max(...alto));
     return {
       meses,
       rotulo: alto[mayor] - Math.min(...alto) > 1 ? [mayor, `Tu mejor mes, ${MESES[mayor].toLowerCase()}`] : [0, "Cada mes"],
-      frase: `En un mes normal te llegan ${e0(base + media)}, y en ${MESES[mayor].toLowerCase()}, ${e0(alto[mayor])}.`,
-      claves: { base: true, extra: extra > 0.5, bono: bonos.some((x) => x > 0.5), media: media > 0.5 },
+      frase: `De media te llegan ${e0(suma(alto) / 12)} al mes, y en ${MESES[mayor].toLowerCase()}, ${e0(alto[mayor])}.`,
+      claves: Object.fromEntries(["base", "extra", "bono", "media"].map((k) => [k, meses.some((m) => m[k] > 0.5)])),
     };
+  }
+
+  function porMeses(T, extra, v, pesos) {
+    const t = 1 - T.tipo / 100;
+    const sueltos = MESES.map((_, i) => claves.filter((k) => v[k] > 0.5 && $(idMes(k)).value === `${i}`));
+    const bonos = sueltos.map((l) => l.reduce((a, k) => a + v[k], 0) * t);
+    const base = Math.max(0, (T.neto - (extra * 2 + suma(v)) * t) / 12);
+    const media = Math.max(0, (suma(v) * t - bonos.reduce((a, x) => a + x, 0)) / 12);
+    const meses = MESES.map((_, i) => ({ base, media: pesos ? media * 12 * pesos[i] : media, extra: i === 5 || i === 11 ? extra * t : 0, bono: bonos[i], nombre: `de ${sueltos[i].map((k) => CONCEPTOS[k][2]).join(" y ")}` }));
+    return vista(meses);
   }
 
   function pintar() {
@@ -201,14 +238,37 @@ export function crearProximo({ $, D, numero, sueldo, comunidad, ponSueldo }) {
     const varia = suma(variables) > 1;
     if (!varia) nivel = "previsto";
     plan = haz(nivel);
-    const A = nomina(antes.total + fuera, p26);
+    const reales = MESES.map((_, i) => valor(`y-m-${i}`));
+    const puestos = reales.filter((v) => v > 0).length;
+    const [enero, diciembre] = ["y-enero", "y-diciembre"].map((id) => Math.min(50, numero($(id).value)));
+    const conTipos = enero > 0 || diciembre > 0;
+    const exacto = puestos > 0 || conTipos;
+    const sinTipos = nomina(antes.total + fuera, p26);
+    const lista = mesesReales({
+      total: antes.total,
+      mes: antes.mes,
+      extra: antes.extra,
+      puntuales: MESES.map((_, i) => claves.filter((k) => variables[k] > 0.5 && $(idMes(k)).value === `${i}`).map((k) => [CONCEPTOS[k][2], variables[k]])),
+      reales,
+      tipos: conTipos ? [enero || diciembre, diciembre || enero] : [sinTipos.tipo, sinTipos.tipo],
+    });
+    const cobrado = suma(lista.map((m) => m.bruto));
+    const margen = conTipos ? margenPara(antes.total + fuera, p26, suma(lista.map((m) => m.bruto * m.tipo)) / cobrado) : 0;
+    const A = nomina(antes.total + fuera, { ...p26, margen });
+    const descuento = (A.ss + A.plan + A.sindicato + A.aCuenta + A.flexible - fuera) / 12;
+    const reparto = suma(lista.map((m) => m.media));
+    const pesos = puestos && reparto > 1 ? lista.map((m) => m.media / reparto) : null;
+    const VA = vista(lista.map((m) => {
+      const t = 1 - m.tipo / 100;
+      return { base: Math.max(0, m.base * t - descuento), extra: m.extra * t, media: m.media * t, bono: m.bonos.reduce((a, x) => a + x[1], 0) * t, nombre: `de ${m.bonos.map((x) => x[0]).join(" y ")}` };
+    }));
     const B = enNomina(plan);
     const limpio = nomina(plan.total + fuera, p27);
 
     $("y-reglas").textContent = REGLAS[DESPUES].provisional ? `Las reglas de ${DESPUES} aún no se han publicado del todo. Mientras tanto uso las de ${ULTIMAS_REGLAS}.` : "";
     $("y-estreno").textContent = mios.has("estreno") ? `Empieza un año nuevo y tus datos han pasado a ${ANTES}. Revísalos con lo que has cobrado de verdad.` : "";
     $("y-aviso").textContent = antes.sobra
-      ? `Lo que has puesto suma ${e0(antes.sobra)} más que tu bruto de ${ANTES}. Revisa las cifras; mientras tanto uso la suma.`
+      ? `El mes normal, las extras y lo demás suman ${e0(antes.sobra)} más que tu bruto de ${ANTES}. Revisa las cifras; mientras tanto uso la suma.`
       : antes.suelto
         ? `Te quedan ${e0(antes.suelto)} de ${ANTES} sin explicar. No los cuento en ${DESPUES}, porque no sé si los volverás a cobrar. Si esperas repetirlos, marca arriba qué son.`
         : "";
@@ -227,12 +287,23 @@ export function crearProximo({ $, D, numero, sueldo, comunidad, ponSueldo }) {
       x.querySelector("small").textContent = `${e0(q.total)} brutos`;
     }
 
-    const V = porMeses(B, plan.extra, plan.variables);
-    if (varia) vistas = guardado ? { ...V, total: plan.total } : { ...porMeses(A, antes.extra, variables, antes.suelto), total: antes.total };
+    const VB = porMeses(B, plan.extra, plan.variables, pesos);
+    if (varia || exacto) vistas = guardado ? { ...VB, total: plan.total } : { ...VA, total: puestos === 12 ? cobrado : antes.total, exacto: puestos === 12 };
+    $("y-ver").hidden = !exacto;
+    if (!exacto) ver = `${DESPUES}`;
+    for (const x of $("y-ver").querySelectorAll("input")) x.checked = x.value === ver;
+    const V = ver === `${ANTES}` ? VA : VB;
     dibujar(V.meses, V.rotulo);
     $("y-meses").setAttribute("aria-label", V.frase);
     for (const li of $("y-claves").children) li.hidden = !V.claves[li.dataset.k];
-    $("y-nota").textContent = V.claves.media ? "Lo que has dejado repartido en el año sale por igual en los 12 meses." : "";
+    $("y-claves").querySelector('[data-k="media"]').lastChild.data = puestos ? "Variables" : "Variables, de media";
+    $("y-nota").textContent = ver === `${ANTES}` ? (puestos === 12 ? `Son tus meses de ${ANTES}, con los brutos que has puesto.` : puestos ? `Llevas ${puestos} de 12 meses puestos. El resto lo estimo.` : "Pon abajo el bruto de cada mes y la gráfica será exacta.") : V.claves.media ? (pesos ? `Lo que has dejado repartido en el año sigue el ritmo de tus meses de ${ANTES}.` : "Lo que has dejado repartido en el año sale por igual en los 12 meses.") : "";
+    const RA = conTipos ? ajusteRenta(antes.total + fuera, { ...p26, margen }, comunidad()) : null;
+    const difiere = puestos === 12 ? cobrado - valor("y-bruto") : puestos ? Math.max(0, cobrado - antes.total) : 0;
+    $("y-afina-texto").textContent = [
+      Math.abs(difiere) > 1 ? `Tus meses suman ${e0(cobrado)} y arriba pone ${e0(valor("y-bruto"))}. Revisa cuál es el bueno.` : "",
+      conTipos ? `En ${ANTES} te habrían retenido unos ${e0(A.irpf)}, un ${N2.format(A.tipo)}\u00a0% de media.${RA ? (Math.abs(RA.devuelve) < 100 ? " La declaración saldría casi a cero." : RA.devuelve > 0 ? ` Hacienda te devolvería unos ${e0(RA.devuelve)}.` : ` La declaración saldría a pagar unos ${e0(-RA.devuelve)}.`) : ""}${enero > 0 && diciembre > 0 && enero !== diciembre ? " Supongo que el porcentaje fue cambiando poco a poco de enero a diciembre." : ""}` : "",
+    ].filter(Boolean).join(" ");
 
     const filas = [
       ["Sueldo de los 12 meses", antes.mes * 12, plan.mes * 12],
@@ -255,6 +326,11 @@ export function crearProximo({ $, D, numero, sueldo, comunidad, ponSueldo }) {
     const tipo = `${N2.format(B.tipo)}\u00a0%`;
     $("y-irpf-titulo").textContent = `Te retendrían el ${tipo}${!R || Math.abs(R.devuelve) < 100 ? "" : R.devuelve > 0 ? ` y Hacienda te devolvería unos ${e0(R.devuelve)}` : ` y la declaración saldría a pagar unos ${e0(-R.devuelve)}`}`;
     $("y-irpf-texto").textContent = `${suyo > 0 ? "Es el porcentaje que has puesto." : plan.margen > 1 ? `Es el porcentaje que tocaría a tu empresa: tiene que contar, como mínimo, las variables que cobraste en ${ANTES}, aunque no sepas si las repetirás.` : "Es el que sale con este sueldo."}${R && R.devuelve >= 100 ? ` Con lo que has puesto te retendrían de más, y lo recuperas en la declaración que se hace en ${DESPUES + 1}.` : R && R.devuelve <= -100 ? ` Para no pagar entonces, puedes pedir por escrito que te retengan el ${pc(Math.ceil(R.justa * 10) / 10)}.` : ""}${suyo > 0 ? "" : ` Cuando tengas la nómina de enero, pon arriba el porcentaje que sale en ella.`}`;
+    const nuevo = N.escrito > 0 && Math.abs(N.escrito - antes.total) < 2 ? margen : 0;
+    if (!guardado && Math.abs(nuevo - margenAntes) > 0.5) {
+      margenAntes = nuevo;
+      return repasar();
+    }
     if (guardado && Math.abs((guardado.margen ?? 0) - plan.margen) > 0.5) pendiente = true;
     if (pendiente) {
       pendiente = false;
@@ -265,14 +341,14 @@ export function crearProximo({ $, D, numero, sueldo, comunidad, ponSueldo }) {
   alVer($("y-meses"), () => $("y-meses").closest(".pieza").classList.add("sale"));
   return {
     pintar,
-    margen: () => guardado?.margen ?? 0,
+    margen: (anio, modo) => (guardado ? (guardado.margen ?? 0) : anio === ANTES && modo === "bruto" ? margenAntes : 0),
     meses: () => (vistas.meses && Math.abs(vistas.total - sueldo().escrito) < 2 ? vistas : null),
     fijo: (bruto, mes, extra, pagas) => {
       const variables = apuntadas();
       if (guardado || mes > 0 || !(suma(variables) > 1) || bruto <= suma(variables)) return null;
       return repartir({ bruto, mes, extra, pagas, variables });
     },
-    estado: () => ({ base: ANTES, mios: [...mios], abiertos: [...abiertos], nivel, guardado }),
+    estado: () => ({ base: ANTES, mios: [...mios], abiertos: [...abiertos], nivel, guardado, margenAntes }),
     recuperar: (s, campos, radios) => {
       if (!s) return;
       const usada = s.guardado || s.mios.length || claves.some((k) => numero(campos[`y-${k}`] ?? "") > 0);
@@ -283,6 +359,10 @@ export function crearProximo({ $, D, numero, sueldo, comunidad, ponSueldo }) {
           campos[`y-${k}`] = cifra(numero(campos[`y-${k}`] ?? "0") * parte * (CONCEPTOS[k][1] ? sube : 1));
         }
         s.guardado = null;
+        s.margenAntes = 0;
+        for (const id of [...MESES.map((_, i) => `y-m-${i}`), "y-diciembre"]) campos[id] = "";
+        campos["y-enero"] = campos["y-irpf"] ?? "";
+        campos["y-irpf"] = "";
         s.mios = ["tocado", "estreno"];
         radios.anio = `${ANTES}`;
       }
@@ -291,6 +371,7 @@ export function crearProximo({ $, D, numero, sueldo, comunidad, ponSueldo }) {
       abiertos = new Set(s.abiertos);
       nivel = s.nivel in NIVELES ? s.nivel : "previsto";
       guardado = s.guardado ?? null;
+      margenAntes = s.margenAntes ?? 0;
     },
   };
 }

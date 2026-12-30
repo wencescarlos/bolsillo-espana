@@ -492,3 +492,18 @@ test("la página cambia de año sola y avisa si faltan las reglas nuevas", async
   const p = { pagas: 14, edad: 35, situacion: 3, hijos: 0, hijosMenores3: 0, compartidos: true, discapacidad: 0, temporal: false, ceutaMelilla: false };
   for (const anio of [2028, 2035, 2050]) assert.ok(nomina(30000, { ...p, anio }).neto > 20000);
 });
+
+test("los meses reales de un año suman el total y se separan en fijo, extra y variables", async () => {
+  const { mesesReales } = await import("../public/js/proximo.js");
+  const puntuales = Array.from({ length: 12 }, (_, i) => (i === 2 ? [["beneficios", 3000]] : []));
+  const base = { total: 50000, mes: 2800, extra: 1500, puntuales, tipos: [20, 31] };
+  const suma = (l, k) => l.reduce((a, m) => a + m[k], 0);
+  const sin = mesesReales({ ...base, reales: Array(12).fill(0) });
+  assert.ok(Math.abs(suma(sin, "bruto") - 50000) < 0.01);
+  assert.deepEqual([sin[0].tipo, sin[11].tipo, sin[5].extra, sin[2].bonos[0][1]], [20, 31, 1500, 3000]);
+  const reales = [2800, 3500, 6000, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+  const con = mesesReales({ ...base, reales });
+  assert.ok(Math.abs(suma(con, "bruto") - 50000) < 0.01);
+  assert.deepEqual([con[0].media, con[1].media, con[2].bonos[0][1]], [0, 700, 3000]);
+  assert.ok(con.every((m) => Math.abs(m.base + m.extra + m.media + m.bonos.reduce((a, x) => a + x[1], 0) - m.bruto) < 0.01));
+});
