@@ -19,6 +19,16 @@ export const REGLAS = {
   },
 };
 
+export const ULTIMAS_REGLAS = Math.max(...Object.keys(REGLAS).map(Number));
+const MEI = { 2028: [0.18, 0.92], 2029: [0.2, 1] };
+const centimos = (v) => Math.round(v * 100) / 100;
+for (let anio = ULTIMAS_REGLAS + 1; anio <= 2050; anio++) {
+  const previa = REGLAS[anio - 1];
+  const [mei, meiEmpresa] = MEI[anio] ?? [previa.tipos.mei, previa.empresa.mei];
+  const paso = Math.min(24, anio - 2021) / 24;
+  REGLAS[anio] = { ...previa, provisional: true, tipos: { ...previa.tipos, mei }, empresa: { ...previa.empresa, mei: meiEmpresa }, solidaridad: [5.5, 6, 7].map((v) => centimos(v * paso)) };
+}
+
 export const ESCALA = [
   [12450, 0.19],
   [20200, 0.24],

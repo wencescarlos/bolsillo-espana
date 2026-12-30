@@ -1,3 +1,4 @@
+import { deAnio } from "./anios.js";
 import { cotizacion, soloSueldo } from "./fiscal.js";
 import { autonomica, cuotas, declaracion, esCiudad } from "./renta.js";
 import { pon } from "./animar.js";
@@ -22,7 +23,7 @@ export function tramo(rendimientoMes) {
 }
 
 export function autonomo({ ingresos, gastos, empieza = false }, perfil, comunidad) {
-  const r = REGLAS_AUTONOMO[perfil.anio];
+  const r = deAnio(REGLAS_AUTONOMO, perfil.anio);
   const margen = ingresos - gastos;
   const i = tramo((margen * 0.93) / 12);
   const cuotaMes = empieza ? r.plana : Math.round(TRAMOS[i][1] * r.tipo) / 100;
@@ -76,7 +77,7 @@ export function crearAutonomos({ $, numero, sueldo, comunidad }) {
       $("autonomos-texto").textContent = "Escribe lo que ingresas al mes para calcularlo.";
       return;
     }
-    const r = REGLAS_AUTONOMO[P.anio];
+    const r = deAnio(REGLAS_AUTONOMO, P.anio);
     const A = autonomo(datos, P, zona);
     const mes = A.limpio / 12;
     $("autonomos-titulo").textContent = mes >= 0 ? `De autónomo te quedarían ${e0(mes)} al mes` : `Perderías ${e0(-mes)} al mes`;

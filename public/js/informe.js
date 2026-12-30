@@ -1,3 +1,4 @@
+import { DESPUES } from "./anios.js";
 import { ALTO, ANCHO, crearPdf } from "./pdf.js";
 
 const M = 40;
@@ -23,7 +24,7 @@ const CAPITULOS = {
   compara: ["Compárate", (q) => [q.cabeza("compara"), q.tabla("tabla-compara"), q.nota("compara-nota")]],
   municipio: ["Tu municipio", (q) => [visible(document.getElementById("tabla-lugar")?.firstElementChild) && q.cabeza("lugar"), q.tabla("tabla-lugar")]],
   alquiler: ["Alquiler", (q) => [q.cabeza("tope")]],
-  proximo: ["Tu 2027", (q) => [q.cabeza("proximo"), q.tabla("y-tabla"), visible(document.getElementById("y-queda-caja")) && q.sub("Lo que te queda de cada cosa"), q.barras("y-queda"), q.cabeza("y-irpf", 1)], "proximo"],
+  proximo: [`Tu ${DESPUES}`, (q) => [q.cabeza("proximo"), q.tabla("y-tabla"), visible(document.getElementById("y-queda-caja")) && q.sub("Lo que te queda de cada cosa"), q.barras("y-queda"), q.cabeza("y-irpf", 1)], "proximo"],
   extras: ["Pagas extra", (q) => [q.cabeza("extras"), q.barras("sistemas"), q.tabla("tabla-pagas"), q.cabeza("devengo", 1), q.barras("devengos"), q.cabeza("hora", 1), q.lista("extra-hora")], "extras"],
   despido: ["Despido y finiquito", (q) => [q.cabeza("despido"), q.svg("crece"), q.leyenda("crece"), q.sub("El cálculo, paso a paso"), q.lista("calculo"), q.nota("calculo-nota"), q.cabeza("cobro", 1), q.lista("finiquito"), q.sub("Según el motivo"), q.barras("motivos")], "despido"],
   hipoteca: ["Hipoteca", (q) => [q.cabeza("hipoteca"), q.datos("hipoteca-datos"), q.nota("revision")], "hipoteca"],

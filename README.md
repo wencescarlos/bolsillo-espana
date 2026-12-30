@@ -17,6 +17,7 @@ Es una web estática, sin compilación. Lo que escribe cada persona no sale de s
 | `public/js/flujo.js` | Flujo del sueldo, calendario de impuestos y carrera de precios |
 | `public/js/cifras.js` | Pone los puntos al escribir y avisa si un sueldo parece raro |
 | `public/js/datos.js` | Preguntas para poner los datos y resumen de «Mis datos» |
+| `public/js/anios.js` | Qué año toca. La simulación pasa al siguiente cada 1 de octubre |
 | `public/js/portada.js` | Gráficos del desglose en la portada |
 | `public/js/proximo.js` | Simulación de 2027 a partir de lo cobrado en 2026 |
 | `public/js/meses.js` | Gráfica de los 12 meses |
@@ -77,7 +78,7 @@ El Ministerio de Vivienda publica el valor tasado por provincia cada tres meses.
 
 El límite del 2 % en la subida de los alquileres termina el 31 de diciembre de 2027. Está en `topeAlquiler`, dentro de `public/js/sociedad.js`.
 
-Las reglas del sueldo no se actualizan solas, porque cambian por ley. Cada enero hay que añadir el nuevo año en `REGLAS`, dentro de `public/js/fiscal.js`, y comprobar la escala, los mínimos y los límites con el algoritmo de retenciones de la Agencia Tributaria. También hay que añadir el año en `public/index.html` y en `anioHoy`, dentro de `public/js/app.js`.
+La página cambia de año sola. Si faltan las reglas de un año, usa las últimas publicadas, sube las cuotas que la ley ya fija para los años siguientes (MEI y solidaridad) y avisa en la portada. Para poner las definitivas basta con añadir el año en `REGLAS`, dentro de `public/js/fiscal.js`, y en `REGLAS_AUTONOMO`, dentro de `public/js/autonomos.js`, y comprobar la escala, los mínimos y los límites con el algoritmo de retenciones de la Agencia Tributaria. El aviso desaparece solo.
 
 También cambian cada año las escalas y los mínimos autonómicos, en `public/js/renta.js`, y los límites del paro, en `public/js/nomina.js`. Las escalas nuevas de cada año están en `TIPOS`, `LIMITES` y `NUEVAS`. Las aprobadas en diciembre de 2026 hay que comprobarlas cuando salgan en su boletín oficial, y falta la rebaja de medio punto que Madrid prevé aprobar en 2027.
 

@@ -1,8 +1,9 @@
+import { ACTUAL, ponAnios } from "./anios.js";
 import { duda, vigilarCifras } from "./cifras.js";
 import { crearDatos } from "./datos.js";
 import { crearPortada } from "./portada.js";
 import { crearVistas } from "./vistas.js";
-import { REGLAS, nomina, recibo, brutoDesdePaga, conMesNormal } from "./fiscal.js";
+import { REGLAS, ULTIMAS_REGLAS, nomina, recibo, brutoDesdePaga, conMesNormal } from "./fiscal.js";
 import { declaracion, esCiudad } from "./renta.js";
 import { crearNomina } from "./nomina.js";
 import { crearPagas } from "./pagas.js";
@@ -94,7 +95,6 @@ vigilarCifras();
 
 const D = {};
 const CLAVE = "bolsillo";
-const anioHoy = Math.max(2026, Math.min(2027, new Date().getFullYear()));
 let ficha = "general";
 let casa = "alquiler";
 let mios = new Set();
@@ -126,6 +126,7 @@ const perfil = () => ({
 let N = null;
 let cambio = null;
 
+ponAnios();
 const portada = crearPortada({ $, sueldo: () => N, recibo, simulado: () => proximo.meses() });
 
 function calcularSueldo() {
@@ -173,7 +174,7 @@ function calcularSueldo() {
   $("breve").innerHTML = `<span id="breve-ejemplo"></span>Con ${eur(N.escrito)} brutos al año: <b>${eur2(N.paga)}</b> netos al mes`;
   const a = AVISOS[$("comunidad").value];
   const smi = REGLAS[p.anio].smi;
-  const avisos = [a, bruto > 0 && bruto < smi - 1 ? `Está por debajo del salario mínimo a jornada completa de ${p.anio}, ${eur(smi)} al año.` : ""].filter(Boolean);
+  const avisos = [a, REGLAS[p.anio].provisional ? `Las reglas de ${p.anio} aún no se han publicado del todo. Mientras tanto se usan las de ${ULTIMAS_REGLAS}.` : "", bruto > 0 && bruto < smi - 1 ? `Está por debajo del salario mínimo a jornada completa de ${p.anio}, ${eur(smi)} al año.` : ""].filter(Boolean);
   $("foral").hidden = !avisos.length;
   $("foral").textContent = avisos.join(" ");
 }
@@ -518,7 +519,7 @@ function guardar() {
   try {
     if (!$("recordar").checked) return localStorage.removeItem(CLAVE);
     const campos = Object.fromEntries([...document.querySelectorAll("input[id]:not([type=checkbox]):not([id^=m-]),select[id]:not([id^=m-])")].map((x) => [x.id, x.value]));
-    localStorage.setItem(CLAVE, JSON.stringify({ campos, radios: Object.fromEntries(["modo", "pagas", "anio"].map((n) => [n, radio(n)])), casa, proporcion, antesMio, personasMias, mios: [...mios], nominaMia: pagasExtra.mia(), proximo: proximo.estado(), datos: datos.estado() }));
+    localStorage.setItem(CLAVE, JSON.stringify({ campos, radios: Object.fromEntries(["modo", "pagas", "anio"].map((n) => [n, radio(n)])), casa, proporcion, antesMio, personasMias, mios: [...mios], nominaMia: pagasExtra.mia(), visto: ACTUAL, proximo: proximo.estado(), datos: datos.estado() }));
   } catch {}
 }
 
@@ -531,6 +532,7 @@ function recuperar() {
     simulador.recuperar(s.campos);
     pension.recuperar(s.campos);
     pagasExtra.recuperar(s.nominaMia, s.campos);
+    if ((s.visto ?? 2026) < ACTUAL && !s.proximo?.guardado && !s.proximo?.mios?.length) s.radios.anio = `${ACTUAL}`;
     proximo.recuperar(s.proximo, s.campos, s.radios);
     privado.recuperar(s.campos);
     ofertas.recuperar(s.campos);
@@ -587,7 +589,7 @@ function todo() {
   vistas.pintar();
 }
 
-document.querySelector(`input[name="anio"][value="${anioHoy}"]`).checked = true;
+document.querySelector(`input[name="anio"][value="${ACTUAL}"]`).checked = true;
 $("comunidad").innerHTML = Object.entries(COMUNIDADES).map(([k, t]) => `<option value="${k}"${t === "Madrid" ? " selected" : ""}>${t}</option>`).join("");
 $("lista-gastos").innerHTML = GASTOS.map(([k, t, v]) =>
   k === "casa"

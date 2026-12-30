@@ -116,7 +116,8 @@ dl{margin:0}
 .y-fila b{grid-column:1/-1;font-weight:650}
 @media(max-width:560px){.y-fila label:last-child{grid-column:1/-1}}
 .y-fila label{display:grid;gap:5px;font-size:16px;align-content:start}
-#y-aviso:empty{display:none}
+:is(#y-aviso,#y-estreno,#y-reglas):empty{display:none}
+i[data-anio]{font-style:normal;display:inline;width:auto;height:auto;background:none}
 .y-subida{max-width:420px}
 #y-tabla tr.tuya th{padding-left:8px}
 #y-tabla td:last-child,#y-tabla th:last-child{padding-right:8px}

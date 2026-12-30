@@ -37,7 +37,7 @@ export function jubilacion({ edad, cotizados, antes, sueldoEn, cuando = 0, preci
   const total = cotizados + Math.floor(m * ritmo + 1e-6) / 12;
   const anio = este + Math.round(m / 12);
   const hoy = crece ** (CUANTIAS.anio - este);
-  const topeBase = (t) => REGLAS[2026].baseMaxima * 1.012 ** Math.min(Math.max(0, t / 12), 2050 - este);
+  const topeBase = (t) => REGLAS[Math.max(2026, este)].baseMaxima * 1.012 ** Math.min(Math.max(0, t / 12), 2050 - este);
   let huecos = 0;
   const bases = Array.from({ length: 348 }, (_, i) => {
     const k = i + 1;
@@ -45,7 +45,7 @@ export function jubilacion({ edad, cotizados, antes, sueldoEn, cuando = 0, preci
     let v;
     const trabaja = t >= 0 && Math.floor((t + 1) * ritmo + 1e-6) > Math.floor(t * ritmo + 1e-6);
     if (trabaja) v = Math.min(sueldoEn(Math.floor(t / 12)) / 12, topeBase(t));
-    else if (t < 0 && -t <= cotizados * 12) v = Math.min(antes / 12, REGLAS[2026].baseMaxima);
+    else if (t < 0 && -t <= cotizados * 12) v = Math.min(antes / 12, REGLAS[Math.max(2026, este)].baseMaxima);
     else v = CUANTIAS.baseMinima * (++huecos <= 48 ? 1 : 0.5);
     return v / crece ** (Math.min(k, 24) / 12);
   });
@@ -81,6 +81,7 @@ const edadTexto = (v) => {
 const CUANDO = [[-24, "2 años antes"], [-12, "1 año antes"], [0, "A la edad normal"], [12, "1 año después"], [24, "2 años después"], [36, "3 años después"]];
 
 export function crearPension({ $, numero, sueldo, gastos, supuestos }) {
+  $("pension-limites").innerHTML = `<b>Hay un máximo y un mínimo.</b> En ${CUANTIAS.anio} son ${e0(CUANTIAS.maxima)} y ${e0(CUANTIAS.minima)} al mes, o ${N2.format(CUANTIAS.minimaConyuge)}\u00a0€ de mínimo con cónyuge a cargo.`;
   let mios = false;
   let antesMio = false;
   $("pension-cuando").innerHTML = CUANDO.map(([v, t]) => `<option value="${v}"${v ? "" : " selected"}>${t}</option>`).join("");
@@ -130,7 +131,7 @@ export function crearPension({ $, numero, sueldo, gastos, supuestos }) {
     $("pension-titulo").textContent = J.derecho ? `Tu pensión sería de ${e0(J.mes)} al mes` : "Todavía faltan años cotizados";
     $("pension-texto").textContent = J.derecho
       ? `En 14 pagas y en euros de hoy. Te jubilarías en ${d.este + Math.round(J.m / 12)}, con ${edadTexto(J.retiro)} y ${edadTexto(J.total)} cotizados. Netos serían unos ${e0(neto)} al mes, repartidos en 12, el ${N0.format((neto / N.mes) * 100)} % de lo que cobras hoy.${neto / N.mes > 0.92 ? " Sale tan alta porque supone toda la vida cotizada y porque la pensión no paga Seguridad Social." : ""}`
-      : `Hacen falta 15 años cotizados y llegarías con ${edadTexto(J.total)}. Mientras tanto existe la pensión no contributiva, de ${e0(CUANTIAS.noContributiva)} al mes en 2027, para quien tiene pocos ingresos.`;
+      : `Hacen falta 15 años cotizados y llegarías con ${edadTexto(J.total)}. Mientras tanto existe la pensión no contributiva, de ${e0(CUANTIAS.noContributiva)} al mes en ${CUANTIAS.anio}, para quien tiene pocos ingresos.`;
     $("pension-aviso").textContent = J.puede ? (J.completada && J.derecho ? "Tu cálculo queda por debajo de la pensión mínima, así que se completa hasta ella si no tienes otros ingresos altos." : "") : J.total < 35 ? "Para jubilarte antes por decisión propia necesitas 35 años cotizados. Con estos datos no podrías." : "No se puede adelantar si la pensión queda por debajo de la mínima. Con estos datos no podrías.";
     $("pension-aviso").hidden = !$("pension-aviso").textContent;
 

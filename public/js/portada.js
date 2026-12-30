@@ -1,3 +1,4 @@
+import { DESPUES } from "./anios.js";
 import { alVer, contar } from "./animar.js";
 import { MESES, crearMeses } from "./meses.js";
 
@@ -108,7 +109,7 @@ export function crearPortada({ $, sueldo, recibo, simulado }) {
     for (const li of $("anio-claves").children) li.hidden = !hay[li.dataset.k];
     $("anio-claves").hidden = !hay.media && !hay.bono;
     $("anio-vivo").setAttribute("aria-label", S ? S.frase : `Cada mes te llegan ${e0(m.neto)}${extra ? `, y en junio y diciembre ${e0(m.neto + extra)}` : ""}${media ? `. Además, unos ${e0(media)} al mes de variables, de media` : ""}.`);
-    $("anio-nota").textContent = S ? (S.claves.media ? "Lo que no tiene un mes elegido sale repartido por igual en los 12." : "") : media ? `Tus variables, ${e0(N.variables)} netos al año, salen repartidas por igual porque no sabemos en qué meses las cobras. Apúntalas en «Simula tu 2027» y saldrán en su mes.` : P.unidas ? "Tus extras y variables se ponen a medias en junio y diciembre, como ejemplo. Pon en «Mis datos» lo que cobras en cada paga extra y las separo." : "";
+    $("anio-nota").textContent = S ? (S.claves.media ? "Lo que no tiene un mes elegido sale repartido por igual en los 12." : "") : media ? `Tus variables, ${e0(N.variables)} netos al año, salen repartidas por igual porque no sabemos en qué meses las cobras. Apúntalas en «Simula tu ${DESPUES}» y saldrán en su mes.` : P.unidas ? "Tus extras y variables se ponen a medias en junio y diciembre, como ejemplo. Pon en «Mis datos» lo que cobras en cada paga extra y las separo." : "";
     $("anio-nota").hidden = !$("anio-nota").textContent;
   }
 

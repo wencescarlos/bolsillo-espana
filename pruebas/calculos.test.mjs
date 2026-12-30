@@ -467,3 +467,20 @@ test("la simulación de 2027 parte de lo cobrado en 2026 y solo cuenta lo que se
   const r = retencionJusta(50000, 36600, p, "Castilla - La Mancha");
   assert.ok(r.corta < r.tipo && r.falta > 0 && r.justa > r.corta);
 });
+
+test("la página cambia de año sola y avisa si faltan las reglas nuevas", async () => {
+  const { periodo, deAnio } = await import("../public/js/anios.js");
+  const { REGLAS, ULTIMAS_REGLAS } = await import("../public/js/fiscal.js");
+  const en = (f) => Object.values(periodo(new Date(f)));
+  assert.deepEqual(en("2026-12-30T12:00"), [2026, 2026, 2027]);
+  assert.deepEqual(en("2027-03-01T12:00"), [2027, 2026, 2027]);
+  assert.deepEqual(en("2027-10-01T12:00"), [2027, 2027, 2028]);
+  assert.deepEqual(en("2031-02-01T12:00"), [2031, 2030, 2031]);
+  assert.equal(deAnio({ 2026: "a", 2027: "b" }, 2030), "b");
+  assert.deepEqual([REGLAS[2028].tipos.mei, REGLAS[2028].empresa.mei, REGLAS[2029].tipos.mei], [0.18, 0.92, 0.2]);
+  assert.deepEqual([REGLAS[2028].solidaridad, REGLAS[2032].solidaridad, REGLAS[2045].solidaridad], [[1.6, 1.75, 2.04], [2.52, 2.75, 3.21], [5.5, 6, 7]]);
+  assert.equal(!!REGLAS[ULTIMAS_REGLAS].provisional, false);
+  assert.equal(REGLAS[ULTIMAS_REGLAS + 1].provisional, true);
+  const p = { pagas: 14, edad: 35, situacion: 3, hijos: 0, hijosMenores3: 0, compartidos: true, discapacidad: 0, temporal: false, ceutaMelilla: false };
+  for (const anio of [2028, 2035, 2050]) assert.ok(nomina(30000, { ...p, anio }).neto > 20000);
+});

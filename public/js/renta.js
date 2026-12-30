@@ -37,11 +37,12 @@ const TIPOS = {
   },
 };
 const LIMITES = { "Canarias": [14064, 19869, 36750, 58890, 95413, 126591, F] };
-export const NUEVAS = { 2026: ["Andalucía", "Galicia", "Canarias"], 2027: ["Andalucía", "Galicia", "Canarias", "Aragón", "Castilla y León", "Extremadura"] };
+const NUEVAS = { 2026: ["Andalucía", "Galicia", "Canarias"], 2027: ["Andalucía", "Galicia", "Canarias", "Aragón", "Castilla y León", "Extremadura"] };
+export const conRebaja = (c, anio) => (NUEVAS[anio] ?? []).includes(c);
 
 export function autonomica(c, anio = 2026) {
   if (!AUTONOMICAS[c]) return null;
-  const nuevos = { ...TIPOS[2026], ...(anio > 2026 ? TIPOS[2027] : {}) }[c] ?? [];
+  const nuevos = Object.assign({}, ...Object.keys(TIPOS).filter((a) => a <= anio).map((a) => TIPOS[a]))[c] ?? [];
   return AUTONOMICAS[c].map(([h, t], i) => [LIMITES[c]?.[i] ?? h, nuevos[i] != null ? nuevos[i] / 100 : t]);
 }
 

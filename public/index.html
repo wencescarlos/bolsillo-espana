@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bolsillo España: tu sueldo, tus gastos y los precios reales</title>
-<meta name="description" content="Calcula tu sueldo neto y tu IRPF de 2026 y 2027, mira cuánto te queda tras la vivienda, la comida y la luz, y cuánto te cuesta la inflación. Con datos de fuentes públicas que se actualizan solos.">
+<meta name="description" content="Calcula tu sueldo neto y tu IRPF, mira cuánto te queda tras la vivienda, la comida y la luz, y cuánto te cuesta la inflación. Con datos de fuentes públicas que se actualizan solos.">
 <meta name="theme-color" content="#12313a">
 <meta property="og:title" content="Bolsillo España">
 <meta property="og:description" content="Tu sueldo neto, la vivienda y los precios de cada provincia, con datos de fuentes públicas.">
@@ -48,7 +48,7 @@
     <div class="tuyo" id="tuyo"><p><b id="tuyo-texto"></b> <span id="situacion-texto"></span></p><a class="accion clara" id="tuyo-boton" href="#paso-sueldo">Poner mis datos</a></div>
     <p class="oculto" id="paga-aviso" aria-live="polite"></p>
     <div class="resultado">
-      <fieldset class="tira" id="ver-anio" aria-label="Qué año quieres ver" hidden><label><input type="radio" name="ver-anio" value="2026" checked><span>Tu 2026</span></label><label><input type="radio" name="ver-anio" value="2027"><span>Tu 2027</span></label></fieldset>
+      <fieldset class="tira" id="ver-anio" aria-label="Qué año quieres ver" hidden><label><input type="radio" name="ver-anio" value="2026" data-anio="antes" checked><span>Tu <i data-anio="antes">2026</i></span></label><label><input type="radio" name="ver-anio" value="2027" data-anio="despues"><span>Tu <i data-anio="despues">2027</i></span></label></fieldset>
       <p class="cifra"><b id="paga"></b><span id="paga-texto"></span></p>
     </div>
     <dl id="desglose" hidden></dl>
@@ -66,7 +66,7 @@
           <div class="anio-vivo" id="anio-vivo" role="img"></div>
           <ul class="claves-vivo" id="anio-claves" hidden><li data-k="base"><i></i>Mes normal</li><li data-k="extra"><i class="extra"></i>Paga extra</li><li data-k="bono"><i class="bono"></i>Pago de una vez</li><li data-k="media"><i class="media"></i>Variables, de media</li></ul>
           <p class="nota-vivo" id="anio-nota" hidden></p>
-          <a class="volver ir-2027" id="ir-2027" href="#proximo">Simula tu 2027</a>
+          <a class="volver ir-2027" id="ir-2027" href="#proximo">Simula tu próximo año</a>
         </div>
         <div class="pieza">
           <h2>De 1.000 € más te llegan <span id="mil"></span></h2>
@@ -103,8 +103,8 @@
       <ul class="apartados" id="mis-respuestas"></ul>
       <label class="recordar"><input type="checkbox" id="recordar"> Recordar mis datos en este dispositivo</label>
       <fieldset class="tira clara"><legend>Calcular con las reglas de</legend>
-        <label><input type="radio" name="anio" value="2026"><span>2026</span></label>
-        <label><input type="radio" name="anio" value="2027"><span>2027</span></label>
+        <label><input type="radio" name="anio" value="2026" data-anio="antes"><span data-anio="antes">2026</span></label>
+        <label><input type="radio" name="anio" value="2027" data-anio="despues"><span data-anio="despues">2027</span></label>
       </fieldset>
       <button type="button" class="volver" id="datos-borrar">Borrar mis datos</button>
     </div>
@@ -329,9 +329,9 @@
         <li><b>Hacen falta 15 años cotizados</b> para tener pensión, dos de ellos en los últimos 15. Con 15 se cobra el 50&nbsp;% y con 37, el 100&nbsp;%.</li>
         <li><b>La edad normal es 67 años,</b> o 65 si has cotizado 38 años y medio.</li>
         <li><b>Puedes adelantarla hasta dos años</b> si tienes 35 cotizados, con un recorte para siempre. Si esperas, sube un 4&nbsp;% por año.</li>
-        <li><b>Hay un máximo y un mínimo.</b> En 2027 son 3.481&nbsp;€ y 1.019&nbsp;€ al mes, o 1.434,90&nbsp;€ de mínimo con cónyuge a cargo.</li>
+        <li id="pension-limites"></li>
       </ul>
-      <p class="nota" id="pension-nota">Es una estimación con las reglas de 2027 para trabajadores por cuenta ajena. Usa las subidas de sueldo y precios que elijas en «Año a año». Los meses de paro con prestación también cotizan. No incluye el complemento por hijos ni despidos, trabajos duros o discapacidad, que tienen reglas propias. Las leyes pueden cambiar antes de que te jubiles.</p>
+      <p class="nota" id="pension-nota">Es una estimación con las reglas que hay publicadas para trabajadores por cuenta ajena. Usa las subidas de sueldo y precios que elijas en «Año a año». Los meses de paro con prestación también cotizan. No incluye el complemento por hijos ni despidos, trabajos duros o discapacidad, que tienen reglas propias. Las leyes pueden cambiar antes de que te jubiles.</p>
     </div>
   </section>
 
@@ -627,7 +627,7 @@
         <p class="nota" id="y-nota"></p>
       </div>
     </div>
-    <h3 class="aparte">Lo que has cobrado en 2026</h3>
+    <h3 class="aparte">Lo que has cobrado en <i data-anio="antes">2026</i></h3>
     <p class="nota">Son los mismos datos de la portada: si los cambias aquí, cambian allí. Todo en bruto, como en tus nóminas.</p>
     <div class="campos junto">
       <label>Todo el año, en bruto<span class="euro"><input id="y-bruto" inputmode="decimal" value="0" maxlength="12"><i>€</i></span></label>
@@ -637,16 +637,18 @@
     <p id="y-pregunta" class="y-pregunta">¿Qué más cobras? Marca lo que tengas</p>
     <div class="y-conceptos" id="y-conceptos" role="group" aria-labelledby="y-pregunta"></div>
     <div id="y-filas"></div>
+    <p class="aviso" id="y-estreno"></p>
     <p class="aviso" id="y-aviso" aria-live="polite"></p>
-    <h3 class="aparte">Tu 2027</h3>
+    <h3 class="aparte">Tu <i data-anio="despues">2027</i></h3>
     <div class="campos junto y-subida"><label>Subida de tu sueldo fijo<span class="euro"><input id="y-subida" inputmode="decimal" value="2" maxlength="5"><i>%</i></span><small>Empieza con lo que han subido los precios en el último año. Cámbialo por lo que diga tu convenio.</small></label></div>
     <button type="button" class="accion clara" id="y-usar"></button>
     <p id="y-usado" aria-live="polite"></p>
-    <h3 class="aparte">De 2026 a 2027</h3>
-    <div class="tabla" id="y-tabla" tabindex="0" role="region" aria-label="Tu 2026 y tu 2027"></div>
-    <div id="y-queda-caja"><h3 class="aparte">Lo que te queda de cada cosa</h3><p class="nota">Lo que te llegaría de más en 2027 por cobrarlo, ya sin IRPF ni Seguridad Social.</p><div id="y-queda"></div></div>
+    <h3 class="aparte">De <i data-anio="antes">2026</i> a <i data-anio="despues">2027</i></h3>
+    <div class="tabla" id="y-tabla" tabindex="0" role="region" aria-label="Tus dos años"></div>
+    <div id="y-queda-caja"><h3 class="aparte">Lo que te queda de cada cosa</h3><p class="nota">Lo que te llegaría de más el año que viene por cobrarlo, ya sin IRPF ni Seguridad Social.</p><div id="y-queda"></div></div>
     <div id="y-irpf-caja"><h3 class="aparte" id="y-irpf-titulo"></h3><p id="y-irpf-texto"></p></div>
-    <p class="nota aparte">Es una simulación con las reglas de 2027 y solo cuenta lo que tú escribes. Las horas extra empiezan en «No contar», porque dependen de bajas y de lo que necesite la empresa. Si las cuentas, las horas extra, la formación y los pluses suben igual que tu sueldo fijo; la beca, las comisiones, los beneficios y los otros cobros, no. Se supone que todo paga IRPF, como lo que sale en la nómina.</p>
+    <p class="nota aparte" id="y-reglas"></p>
+    <p class="nota">Es una simulación con las reglas de <i data-anio="despues">2027</i> y solo cuenta lo que tú escribes. Las horas extra empiezan en «No contar», porque dependen de bajas y de lo que necesite la empresa. Si las cuentas, las horas extra, la formación y los pluses suben igual que tu sueldo fijo; la beca, las comisiones, los beneficios y los otros cobros, no. Se supone que todo paga IRPF, como lo que sale en la nómina.</p>
   </div></section>
 
   <section class="ancho" id="aumento">
@@ -660,7 +662,7 @@
     <ul class="leyenda corta"><li><i style="background:#2f6f9f"></i>IRPF</li><li><i style="background:#17765a"></i>Seguridad Social</li></ul>
     <h3 class="aparte" id="anios-titulo"></h3>
     <p id="anios-texto"></p>
-    <div class="tabla" id="tabla-anios" tabindex="0" role="region" aria-label="Comparación de 2026 y 2027"></div>
+    <div class="tabla" id="tabla-anios" tabindex="0" role="region" aria-label="Comparación de los dos años"></div>
   </section>
 
   <section class="ancho" id="ofertas">

@@ -1,5 +1,6 @@
+import { ANTES, DESPUES } from "./anios.js";
 import { ESCALA, REGLAS, nomina, pasos, recibo, escala } from "./fiscal.js";
-import { AUTONOMICAS, NUEVAS, combinada, declaracion, esCiudad } from "./renta.js";
+import { AUTONOMICAS, conRebaja, combinada, declaracion, esCiudad } from "./renta.js";
 import { crearTramos } from "./tramos.js";
 import { pintarCalendario } from "./flujo.js";
 import { pon } from "./animar.js";
@@ -296,7 +297,7 @@ ${r.empresa.length ? `<h3>Lo que paga la empresa por ti</h3><p>No sale de tu sue
     } else {
       const d = N.irpf - dec.total;
       $("renta-titulo").textContent = Math.abs(d) < 5 ? "La declaración saldría casi a cero" : d > 0 ? `Hacienda te devolvería ${e0(d)}` : N.bruto <= 22000 ? "Normalmente no tendrías que hacerla" : `Tendrías que pagar ${e0(-d)}`;
-      $("renta-texto").textContent = `En ${nombres[c]} te corresponden ${e0(dec.total)} de IRPF por ${N.perfil.anio} y te habrían retenido ${e0(N.irpf)}. ${d < -5 && N.bruto <= 22000 ? "Con un solo pagador y menos de 22.000 €, normalmente no estás obligado a presentarla, así que no tendrías que pagarlo. " : ""}Es una estimación, no un borrador de Hacienda. No cuenta otras rentas ni deducciones por alquiler, hijos, donativos o un plan de pensiones privado, que pueden bajar el impuesto.${N.perfil.situacion < 3 ? " Hacerla en conjunto con tu familia también puede bajarlo." : ""}${NUEVAS[N.perfil.anio].includes(c) ? ` Ya cuenta con la rebaja que aprobó ${nombres[c]} en diciembre de 2026, pendiente de salir en su boletín oficial.` : N.perfil.anio > 2026 && c.startsWith("Madrid") ? " No incluye la rebaja de medio punto anunciada para 2027, porque aún no es ley." : ""}`;
+      $("renta-texto").textContent = `En ${nombres[c]} te corresponden ${e0(dec.total)} de IRPF por ${N.perfil.anio} y te habrían retenido ${e0(N.irpf)}. ${d < -5 && N.bruto <= 22000 ? "Con un solo pagador y menos de 22.000 €, normalmente no estás obligado a presentarla, así que no tendrías que pagarlo. " : ""}Es una estimación, no un borrador de Hacienda. No cuenta otras rentas ni deducciones por alquiler, hijos, donativos o un plan de pensiones privado, que pueden bajar el impuesto.${N.perfil.situacion < 3 ? " Hacerla en conjunto con tu familia también puede bajarlo." : ""}${conRebaja(c, N.perfil.anio) ? ` Ya cuenta con la rebaja que aprobó ${nombres[c]} en diciembre de 2026, pendiente de salir en su boletín oficial.` : N.perfil.anio === 2027 && c.startsWith("Madrid") ? " No incluye la rebaja de medio punto anunciada para 2027, porque aún no es ley." : ""}`;
     }
     caja.hidden = !N.bruto;
     if (!N.bruto) return;
@@ -367,11 +368,13 @@ ${r.empresa.length ? `<h3>Lo que paga la empresa por ti</h3><p>No sale de tu sue
   }
 
   function pintarAnios(N) {
-    const a = nomina(N.bruto, { ...N.perfil, anio: 2026 });
-    const b = nomina(N.bruto, { ...N.perfil, anio: 2027 });
+    const a = nomina(N.bruto, { ...N.perfil, anio: ANTES });
+    const b = nomina(N.bruto, { ...N.perfil, anio: DESPUES });
     const d = b.paga - a.paga;
-    $("anios-titulo").textContent = !N.bruto ? "De 2026 a 2027" : Math.abs(d) < 0.5 ? "En 2027 cobras casi lo mismo" : `En 2027 cobras ${e2(Math.abs(d))} ${d > 0 ? "más" : "menos"} al mes`;
-    $("anios-texto").textContent = !N.bruto ? "" : `Con el mismo bruto. ${N.bruto < REGLAS[2027].deduccion.fin && b.irpf < a.irpf - 1 ? "Baja la retención, porque la ayuda a los sueldos bajos pasa a descontarse cada mes y no en la declaración. " : ""}El MEI sube dos centésimas${N.bruto / 12 > REGLAS[2026].baseMaxima ? ", la base máxima sube y la cuota de solidaridad también" : ""}.`;
+    $("anios-titulo").textContent = !N.bruto ? `De ${ANTES} a ${DESPUES}` : Math.abs(d) < 0.5 ? `En ${DESPUES} cobras casi lo mismo` : `En ${DESPUES} cobras ${e2(Math.abs(d))} ${d > 0 ? "más" : "menos"} al mes`;
+    const [r, q] = [REGLAS[ANTES], REGLAS[DESPUES]];
+    const cambia = [q.tipos.mei > r.tipos.mei && "la cotización para pensiones, el MEI", N.bruto / 12 > r.baseMaxima && q.baseMaxima > r.baseMaxima && "la base máxima", N.bruto / 12 > r.baseMaxima && "la cuota de solidaridad"].filter(Boolean);
+    $("anios-texto").textContent = !N.bruto ? "" : `Con el mismo bruto. ${q.deduccion && !r.deduccion && N.bruto < q.deduccion.fin && b.irpf < a.irpf - 1 ? "Baja la retención, porque la ayuda a los sueldos bajos pasa a descontarse cada mes y no en la declaración. " : ""}${cambia.length ? `Sube ${cambia.length > 1 ? `${cambia.slice(0, -1).join(", ")} y ${cambia.at(-1)}` : cambia[0]}. ` : ""}${q.provisional ? `Las demás reglas de ${DESPUES} aún no están publicadas, así que uso las últimas que hay.` : ""}`;
     const F = [
       ["Neto en un mes normal", a.paga, b.paga, e2],
       ["Retención de IRPF", a.tipo, b.tipo, (v) => `${N2.format(v)}\u00a0%`],
@@ -380,7 +383,7 @@ ${r.empresa.length ? `<h3>Lo que paga la empresa por ti</h3><p>No sale de tu sue
       ["Lo que paga la empresa", a.empresa, b.empresa, e0],
       ["Neto al año", a.neto, b.neto, e0],
     ];
-    $("tabla-anios").innerHTML = `<table><thead><tr><th scope="col">Dato</th><th scope="col">2026</th><th scope="col">2027</th><th scope="col">Cambio</th></tr></thead><tbody>${F.map(([t, x, y, f]) => `<tr><th scope="row">${t}</th><td>${f(x)}</td><td>${f(y)}</td><td>${Math.abs(y - x) < 0.005 ? "Igual" : mas(y - x, f)}</td></tr>`).join("")}</tbody></table>`;
+    $("tabla-anios").innerHTML = `<table><thead><tr><th scope="col">Dato</th><th scope="col">${ANTES}</th><th scope="col">${DESPUES}</th><th scope="col">Cambio</th></tr></thead><tbody>${F.map(([t, x, y, f]) => `<tr><th scope="row">${t}</th><td>${f(x)}</td><td>${f(y)}</td><td>${Math.abs(y - x) < 0.005 ? "Igual" : mas(y - x, f)}</td></tr>`).join("")}</tbody></table>`;
   }
 
   function pintarCubre(N) {
