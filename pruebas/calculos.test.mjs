@@ -449,15 +449,15 @@ test("la paga extra propia se separa del mes normal y de las variables", async (
   assert.equal(conMesNormal(50000, p, 2800, 9000).fija, 0);
 });
 
-test("la simulación de 2027 parte de lo cobrado en 2026 y no pierde dinero por el camino", async () => {
+test("la simulación de 2027 parte de lo cobrado en 2026 y solo cuenta lo que se ha escrito", async () => {
   const { repartir, proyectar, retencionJusta } = await import("../public/js/proximo.js");
   const variables = { horas: 4000, formacion: 500, pluses: 0, comisiones: 0, beneficios: 3000, otros: 0 };
   const a = repartir({ bruto: 50000, mes: 2800, extra: 1500, pagas: 14, variables });
   assert.equal(a.suelto, 50000 - 2800 * 12 - 3000 - 7500);
   assert.equal(a.sobra, 0);
-  const igual = proyectar(a, variables, { subida: 0, cambios: {}, nivel: 1 });
-  assert.ok(Math.abs(igual.total - 50000) < 0.01);
-  const b = proyectar(a, variables, { subida: 10, cambios: { horas: 0.5 }, nivel: 1 });
+  const igual = proyectar(a, variables, { subida: 0, cambios: {} });
+  assert.ok(Math.abs(igual.total - (50000 - a.suelto)) < 0.01);
+  const b = proyectar(a, variables, { subida: 10, cambios: { horas: 0.5 } });
   assert.ok(Math.abs(b.mes - 3080) < 1e-6 && Math.abs(b.extra - 1650) < 1e-6);
   assert.ok(Math.abs(b.variables.horas - 2200) < 1e-6 && b.variables.beneficios === 3000);
   assert.equal(repartir({ bruto: 20000, mes: 2800, extra: 1500, pagas: 14, variables }).total, 2800 * 12 + 3000 + 7500);

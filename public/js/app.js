@@ -126,7 +126,7 @@ const perfil = () => ({
 let N = null;
 let cambio = null;
 
-const portada = crearPortada({ $, sueldo: () => N, recibo });
+const portada = crearPortada({ $, sueldo: () => N, recibo, simulado: () => proximo.meses() });
 
 function calcularSueldo() {
   let p = perfil();
@@ -136,9 +136,10 @@ function calcularSueldo() {
   const fuera = $("flexible-base").value === "no" ? p.flexible : 0;
   const cada = p.pagas > 12 ? numero($("cada-extra").value) : 0;
   const bruto = neto ? brutoDesdePaga(c, p, cada) : c > 0 ? c + fuera : 0;
-  const normal = neto ? 0 : numero($("mes-normal").value);
+  const fijo = neto ? null : proximo.fijo(c, numero($("mes-normal").value), cada, p.pagas);
+  const normal = neto ? 0 : (fijo?.mes ?? numero($("mes-normal").value));
   const sinTocar = p;
-  p = conMesNormal(bruto, p, normal > 0 ? normal + fuera / 12 : 0, cada);
+  p = conMesNormal(bruto, p, normal > 0 ? normal + fuera / 12 : 0, fijo?.extra ?? cada);
   if (fuera && c > 0 && p === sinTocar && p.pagas > 12) {
     const mes = c / (12 + 2 * p.proporcion);
     p.proporcion *= mes / (mes + fuera / 12);
@@ -149,7 +150,7 @@ function calcularSueldo() {
   N.sube = bruto > 0 ? sube : 0;
   $("rotulo").textContent = neto ? "Lo que te llega en un mes normal" : "Sueldo bruto al año";
   contar($("paga"), neto ? bruto : N.paga, neto ? eur : eur2);
-  $("paga-texto").textContent = neto ? `brutos al año, unos ${eur(recibo(bruto, p).salario)} al mes en ${p.pagas} pagas` : p.pagas > 12 ? (N.fija ? `netos en un mes normal, ${eur2(N.fija)} en cada paga extra y ${eur(N.variables)} más al año en variables` : p.unidas ? `netos en un mes normal, y ${eur(N.extra)} más al año entre extras y variables` : `netos al mes, y ${eur2(N.extra)} en cada una de las dos pagas extra`) : "netos al mes";
+  $("paga-texto").textContent = neto ? `brutos al año, unos ${eur(recibo(bruto, p).salario)} al mes en ${p.pagas} pagas` : p.pagas > 12 ? (N.fija ? `netos en un mes normal, ${eur2(N.fija)} en cada paga extra y ${eur(N.variables)} más al año en variables` : p.unidas ? `netos en un mes normal, y ${eur(N.extra)} más al año entre extras y variables` : `netos al mes, y ${eur2(N.extra)} en cada una de las dos pagas extra`) : fijo ? "netos al mes, de media con tus variables" : "netos al mes";
   $("paga").style.setProperty("--n", (neto ? eur(bruto) : eur2(N.paga)).length);
   $("duda").textContent = duda(c, neto) || (cada > 0 && c > 0 && !neto && cada * 2 + normal * 12 > c + 1 ? `Tus dos pagas extra${normal > 0 ? " y doce meses normales" : ""} suman más que tu sueldo bruto al año. Revisa las cifras en «Mis datos».` : "") || (normal > 0 && p.pagas > 12 && !p.unidas ? "Tu mes normal, por 12, pasa de tu sueldo bruto al año. Revisa las dos cifras en «Mis datos»." : "") || (!neto && c > 0 && p.flexible && !$("flexible-base").value ? "Falta un dato: ¿tu sueldo bruto ya viene sin la retribución flexible? Contéstalo en «Mis datos», en «Tu sueldo»." : "");
   $("paga-aviso").textContent = `${neto ? eur(bruto) : eur2(N.paga)} ${$("paga-texto").textContent}`;
@@ -530,7 +531,7 @@ function recuperar() {
     simulador.recuperar(s.campos);
     pension.recuperar(s.campos);
     pagasExtra.recuperar(s.nominaMia, s.campos);
-    proximo.recuperar(s.proximo);
+    proximo.recuperar(s.proximo, s.campos, s.radios);
     privado.recuperar(s.campos);
     ofertas.recuperar(s.campos);
     comprar.recuperar(s.campos);
@@ -566,6 +567,7 @@ function todo() {
   pintarNomina();
   pagasExtra.pintar();
   proximo.pintar();
+  portada.anio();
   despido.pintar();
   pintarInflacion();
   pintarPrecios();

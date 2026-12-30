@@ -48,6 +48,7 @@
     <div class="tuyo" id="tuyo"><p><b id="tuyo-texto"></b> <span id="situacion-texto"></span></p><a class="accion clara" id="tuyo-boton" href="#paso-sueldo">Poner mis datos</a></div>
     <p class="oculto" id="paga-aviso" aria-live="polite"></p>
     <div class="resultado">
+      <fieldset class="tira" id="ver-anio" aria-label="Qué año quieres ver" hidden><label><input type="radio" name="ver-anio" value="2026" checked><span>Tu 2026</span></label><label><input type="radio" name="ver-anio" value="2027"><span>Tu 2027</span></label></fieldset>
       <p class="cifra"><b id="paga"></b><span id="paga-texto"></span></p>
     </div>
     <dl id="desglose" hidden></dl>
@@ -63,9 +64,9 @@
           <h2>Tu año, mes a mes</h2>
           <p class="dato-vivo"><b id="anio-dato"></b> <span id="anio-detalle"></span></p>
           <div class="anio-vivo" id="anio-vivo" role="img"></div>
-          <ul class="claves-vivo" id="anio-claves" hidden><li><i></i>Mes normal</li><li><i class="extra"></i>Paga extra</li><li><i class="media"></i>Variables, de media</li></ul>
+          <ul class="claves-vivo" id="anio-claves" hidden><li data-k="base"><i></i>Mes normal</li><li data-k="extra"><i class="extra"></i>Paga extra</li><li data-k="bono"><i class="bono"></i>Pago de una vez</li><li data-k="media"><i class="media"></i>Variables, de media</li></ul>
           <p class="nota-vivo" id="anio-nota" hidden></p>
-          <a class="volver ir-2027" href="#proximo">Simula tu 2027</a>
+          <a class="volver ir-2027" id="ir-2027" href="#proximo">Simula tu 2027</a>
         </div>
         <div class="pieza">
           <h2>De 1.000 € más te llegan <span id="mil"></span></h2>
@@ -627,7 +628,7 @@
       </div>
     </div>
     <h3 class="aparte">Lo que has cobrado en 2026</h3>
-    <p class="nota">Lo que ya está en «Mis datos» sale puesto. El resto está en tus nóminas, en bruto.</p>
+    <p class="nota">Son los mismos datos de la portada: si los cambias aquí, cambian allí. Todo en bruto, como en tus nóminas.</p>
     <div class="campos junto">
       <label>Todo el año, en bruto<span class="euro"><input id="y-bruto" inputmode="decimal" value="0" maxlength="12"><i>€</i></span></label>
       <label>Un mes normal, sin variables<span class="euro"><input id="y-mes" inputmode="decimal" value="0" maxlength="10"><i>€</i></span></label>
@@ -645,7 +646,7 @@
     <div class="tabla" id="y-tabla" tabindex="0" role="region" aria-label="Tu 2026 y tu 2027"></div>
     <div id="y-queda-caja"><h3 class="aparte">Lo que te queda de cada cosa</h3><p class="nota">Lo que te llegaría de más en 2027 por cobrarlo, ya sin IRPF ni Seguridad Social.</p><div id="y-queda"></div></div>
     <div id="y-irpf-caja"><h3 class="aparte" id="y-irpf-titulo"></h3><p id="y-irpf-texto"></p></div>
-    <p class="nota aparte">Es una simulación con las reglas de 2027. Las horas extra, la formación y los pluses suben igual que tu sueldo fijo; la beca, las comisiones, los beneficios y los otros cobros, no. Se supone que todo paga IRPF, como lo que sale en la nómina.</p>
+    <p class="nota aparte">Es una simulación con las reglas de 2027 y solo cuenta lo que tú escribes. Las horas extra empiezan en «No contar», porque dependen de bajas y de lo que necesite la empresa. Si las cuentas, las horas extra, la formación y los pluses suben igual que tu sueldo fijo; la beca, las comisiones, los beneficios y los otros cobros, no. Se supone que todo paga IRPF, como lo que sale en la nómina.</p>
   </div></section>
 
   <section class="ancho" id="aumento">

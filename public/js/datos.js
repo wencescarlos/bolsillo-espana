@@ -113,7 +113,7 @@ export function crearDatos({ $, numero, sueldo, perfil, comunidades, formato, ir
     const casa = $("casa").value;
     const personas = +$("personas").value;
     return {
-      sueldo: `${eur(N.escrito)} brutos al año, en ${p.pagas} pagas${p.unidas ? `. Un mes normal, ${eur(numero($("mes-normal").value))}` : ""}${cada() ? `. Cada extra, ${eur(cada())}` : ""}${[["En especie", p.especie], ["Al plan de tu empresa", p.plan], ["Retribución flexible", p.flexible], ["Sindicato", p.sindicato]].filter((x) => x[1]).map(([t, v]) => `. ${t}, ${eur(v)}`).join("")}`,
+      sueldo: `${eur(N.escrito)} brutos al año, en ${p.pagas} pagas${numero($("mes-normal").value) > 0 && p.unidas ? `. Un mes normal, ${eur(numero($("mes-normal").value))}` : ""}${cada() ? `. Cada extra, ${eur(cada())}` : ""}${[["En especie", p.especie], ["Al plan de tu empresa", p.plan], ["Retribución flexible", p.flexible], ["Sindicato", p.sindicato]].filter((x) => x[1]).map(([t, v]) => `. ${t}, ${eur(v)}`).join("")}`,
       lugar: `${comunidades[$("comunidad").value]}, ${p.edad} años`,
       familia: [p.hijos ? `${p.hijos} ${p.hijos === 1 ? "hijo" : "hijos"}` : "Sin hijos", sit === "2" && "tu pareja casi no tiene ingresos", sit === "1" && p.hijos && "los crías sin pareja", p.discapacidad && "discapacidad reconocida"].filter(Boolean).join(", "),
       casa: `${CASAS[casa]}${casa === "familia" ? "" : `, ${$("g-casa").value} € al mes`}. ${personas === 1 ? "Vives sin nadie más" : `Sois ${personas === 5 ? "5 o más" : personas}`}`,
@@ -233,7 +233,7 @@ export function crearDatos({ $, numero, sueldo, perfil, comunidades, formato, ir
     if (a) guiado = !a.closest("#mis-respuestas");
   }, true);
   document.addEventListener("input", (e) => {
-    if (e.target.id === "cantidad") hechos.add("sueldo");
+    if (["cantidad", "y-bruto"].includes(e.target.id)) hechos.add("sueldo");
   }, true);
   $("datos-borrar").addEventListener("click", () => {
     if (!confirm("¿Borrar todos tus datos y volver al ejemplo?")) return;

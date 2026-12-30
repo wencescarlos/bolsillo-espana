@@ -13,7 +13,7 @@ const PARTES = [
   ["otros", "Otros descuentos", "#nomina"],
 ];
 
-export function crearPortada({ $, sueldo, recibo }) {
+export function crearPortada({ $, sueldo, recibo, simulado }) {
   let vista = "mes";
   const pintarAnio = crearMeses($("anio-vivo"), $("anio-dato"), $("anio-detalle"));
 
@@ -79,15 +79,6 @@ export function crearPortada({ $, sueldo, recibo }) {
     $("vivo-titulo").textContent = mes ? `De ${e0(total)} brutos al mes` : `De ${e0(total)} brutos al año`;
     $("corte").setAttribute("aria-label", `De ${e0(total)}, ${PARTES.filter(([k]) => valores[k] > 0.005).map(([k, t]) => `${t}: ${e0(valores[k])}`).join(", ")}.`);
 
-    const extra = N.fija || (P.unidas ? N.extra / 2 : N.extra);
-    const media = N.fija ? N.variables / 12 : 0;
-    const columnas = MESES.map((_, i) => ({ base: Math.max(0, m.neto), extra: i === 5 || i === 11 ? extra : 0, media }));
-    pintarAnio(columnas, extra ? [5, "Junio y diciembre"] : [0, "Cada mes"]);
-    $("anio-vivo").setAttribute("aria-label", `Cada mes te llegan ${e0(m.neto)}${extra ? `, y en junio y diciembre ${e0(m.neto + extra)}` : ""}${media ? `. Además, unos ${e0(media)} al mes de variables, de media` : ""}.`);
-    $("anio-nota").textContent = media ? `Tus variables, ${e0(N.variables)} netos al año, salen repartidas por igual porque no sabemos en qué meses las cobras.` : P.unidas ? "Tus extras y variables se ponen a medias en junio y diciembre, como ejemplo. Pon en «Mis datos» lo que cobras en cada paga extra y las separo." : "";
-    $("anio-claves").hidden = !media;
-    $("anio-nota").hidden = !P.unidas;
-
     const mil = Math.max(0, Math.min(1000, N.sube));
     contar($("mil"), mil, e0);
     [...$("mil-monedas").children].forEach((x, i) => {
@@ -102,7 +93,26 @@ export function crearPortada({ $, sueldo, recibo }) {
     });
   }
 
+  function anio() {
+    const N = sueldo();
+    const P = N.perfil;
+    if (!(N.bruto > 0)) return;
+    const S = simulado();
+    const m = recibo(N.bruto, P);
+    const extra = N.fija || (P.unidas ? N.extra / 2 : N.extra);
+    const media = N.fija ? N.variables / 12 : 0;
+    const columnas = MESES.map((_, i) => ({ base: Math.max(0, m.neto), extra: i === 5 || i === 11 ? extra : 0, media }));
+    if (S) pintarAnio(S.meses, S.rotulo);
+    else pintarAnio(columnas, extra ? [5, "Junio y diciembre"] : [0, "Cada mes"]);
+    const hay = S?.claves ?? { base: true, extra: extra > 0, bono: false, media: media > 0 };
+    for (const li of $("anio-claves").children) li.hidden = !hay[li.dataset.k];
+    $("anio-claves").hidden = !hay.media && !hay.bono;
+    $("anio-vivo").setAttribute("aria-label", S ? S.frase : `Cada mes te llegan ${e0(m.neto)}${extra ? `, y en junio y diciembre ${e0(m.neto + extra)}` : ""}${media ? `. Además, unos ${e0(media)} al mes de variables, de media` : ""}.`);
+    $("anio-nota").textContent = S ? (S.claves.media ? "Lo que no tiene un mes elegido sale repartido por igual en los 12." : "") : media ? `Tus variables, ${e0(N.variables)} netos al año, salen repartidas por igual porque no sabemos en qué meses las cobras. Apúntalas en «Simula tu 2027» y saldrán en su mes.` : P.unidas ? "Tus extras y variables se ponen a medias en junio y diciembre, como ejemplo. Pon en «Mis datos» lo que cobras en cada paga extra y las separo." : "";
+    $("anio-nota").hidden = !$("anio-nota").textContent;
+  }
+
   alVer($("corte"), () => $("vivo").classList.add("sale"));
   for (const x of $("vivo").querySelectorAll(".pieza")) alVer(x, () => x.classList.add("sale"));
-  return { pintar };
+  return { pintar, anio };
 }
