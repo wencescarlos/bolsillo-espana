@@ -103,7 +103,7 @@ export function crearDespido({ $, numero, sueldo }) {
     }
     const mes = recibo(N.bruto, P);
     const doce = P.pagas === 12;
-    const extra = doce ? 0 : recibo(N.bruto, P, true).salario;
+    const extra = doce ? 0 : P.unidas ? mes.salario : recibo(N.bruto, P, true).salario;
     const r = { bruto: mes.salario, anual: N.bruto, extra, tipo: N.tipo, ss: mes.ss };
     const D = devengo(fecha, entrada, { numero: 2, periodo: $("devengo").value });
     const cogidas = Math.max(0, Math.min(365, numero($("disfrutadas").value)));

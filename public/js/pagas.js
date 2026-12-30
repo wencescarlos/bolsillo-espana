@@ -166,7 +166,9 @@ export function crearPagas({ $, numero, perfil, sueldo, aplicar }) {
     const c = { base: n("c-base"), antiguedad: n("c-antiguedad"), convenio: n("c-convenio"), puesto: n("c-puesto"), variable: n("c-variable"), fijo: n("c-fijo") };
     const o = { sistema: $("sistema").value, numero: +$("cuantas").value, periodo: $("devengo").value, prorrateo: $("prorrateo").value === "si" };
     const p = perfil();
+    const N = sueldo();
     const r = calcular(c, o, p);
+    const resto = !mia && N.perfil.unidas ? N.bruto - r.anual : 0;
     ultimo = { anual: r.anual, prorrateo: o.prorrateo, proporcion: r.mes ? r.extra / r.mes : 1 };
     $("c-fijo-fila").hidden = o.sistema !== "fijo";
     $("usar").hidden = !mia || !r.mes || (o.numero !== 2 && !o.prorrateo);
@@ -174,7 +176,7 @@ export function crearPagas({ $, numero, perfil, sueldo, aplicar }) {
     $("extras-titulo").textContent = !r.mes ? "Tus pagas extra" : o.prorrateo ? `Cada mes cobras ${e0(r.prorrata)} de pagas extra` : `Cada extra son ${e0(r.extra)} brutos y ${e0(r.extraNeta)} netos`;
     $("extras-texto").textContent = !r.mes
       ? "Escribe lo que pone tu nómina."
-      : `Un mes normal suma ${e0(r.mes)} brutos. ${Math.abs(r.extra - r.mes) < 0.5 ? "Tu extra es igual que un mes completo" : r.extra < r.mes ? `Tu extra es el ${N0.format((r.extra / r.mes) * 100)} % de un mes, porque no entran todos los pluses` : "Tu extra es mayor que un mes normal"}. Al año son ${e0(r.anual)} brutos y ${e0(r.netoAnual)} netos.`;
+      : `Un mes normal suma ${e0(r.mes)} brutos. ${Math.abs(r.extra - r.mes) < 0.5 ? "Tu extra es igual que un mes completo" : r.extra < r.mes ? `Tu extra es el ${N0.format((r.extra / r.mes) * 100)} % de un mes, porque no entran todos los pluses` : "Tu extra es mayor que un mes normal"}. ${resto > 0 ? `Suponemos dos extras de un mes completo. Los otros ${e0(resto)} brutos hasta tu sueldo del año serían bonus y variables.` : `Al año son ${e0(r.anual)} brutos y ${e0(r.netoAnual)} netos.`}`;
 
     const L = Object.entries(SISTEMAS).filter(([k]) => k !== "fijo" || o.sistema === "fijo").map(([k, [t, f]]) => [t, f(c), k]);
     const max = Math.max(...L.map((x) => x[1]));
@@ -202,7 +204,7 @@ export function crearPagas({ $, numero, perfil, sueldo, aplicar }) {
       : "Cada día trabajado suma un trozo de la siguiente extra. Si entras o te vas a mitad del periodo, cobras solo esa parte. Son importes brutos.";
     $("devengos").innerHTML = o.prorrateo ? "" : barras(D.map((x) => [`${x.nombre}<small>Del ${dia(x.ini)} al ${dia(x.fin)}. ${x.final < 0.999 ? `La cobrarás por ${e0(x.final * r.extra)}, porque entraste a mitad del periodo` : `Completa: ${e0(r.extra)}`}</small>`, e0(x.parte * r.extra), x.parte]), 1);
 
-    const h = hora(r, { semana: Math.min(60, n("semana")), recargo: +$("recargo").value, horas: n("horas") });
+    const h = hora(resto > 0 ? { ...r, anual: N.bruto, netoAnual: N.neto, tipo: N.tipo } : r, { semana: Math.min(60, n("semana")), recargo: +$("recargo").value, horas: n("horas") });
     $("hora-titulo").textContent = h.bruta ? `Tu hora vale ${e2(h.bruta)} brutos y ${e2(h.neta)} netos` : "Lo que vale tu hora";
     $("hora-texto").textContent = h.bruta ? `Repartiendo todo lo que ganas al año, extras incluidas, entre unas ${N0.format(h.anuales)} horas de trabajo.` : "";
     $("extra-hora").innerHTML = filas([

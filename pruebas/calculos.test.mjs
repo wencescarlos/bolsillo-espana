@@ -419,3 +419,16 @@ test("la retribución flexible no paga IRPF pero cotiza, y la cuota sindical sol
   assert.ok(nomina(1000, { ...p, flexible: 24000, sindicato: 5000 }).neto >= -100);
   assert.ok(Math.abs(nomina(brutoDesdePaga(2000, { ...p, flexible: 2400, sindicato: 240 }), { ...p, flexible: 2400, sindicato: 240 }).paga - 2000) < 1);
 });
+
+test("con el bruto de un mes normal, el resto del año va aparte y el total no cambia", async () => {
+  const { conMesNormal } = await import("../public/js/fiscal.js");
+  const p = { anio: 2026, pagas: 14, proporcion: 1, edad: 35, situacion: 3, hijos: 0, hijosMenores3: 0, compartidos: true, discapacidad: 0, temporal: false, ceutaMelilla: false };
+  const q = conMesNormal(50000, p, 2800);
+  const n = nomina(50000, q);
+  assert.equal(recibo(50000, q).salario, 2800);
+  assert.ok(Math.abs(recibo(50000, q, true).salario - (50000 - 2800 * 12)) < 0.02);
+  assert.equal(n.neto, nomina(50000, p).neto);
+  assert.ok(Math.abs(n.paga * 12 + n.extra - n.neto) < 1);
+  assert.equal(conMesNormal(50000, p, 5000), p);
+  assert.equal(conMesNormal(50000, p, 0), p);
+});

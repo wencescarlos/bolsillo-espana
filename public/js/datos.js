@@ -87,7 +87,7 @@ export function crearDatos({ $, numero, sueldo, perfil, comunidades, formato, ir
       });
 
   const abreExtras = () => ($("m-aparte").open = true);
-  const EXTRAS = ["especie", "plan-empresa", "flexible", "sindicato"];
+  const EXTRAS = ["mes-normal", "especie", "plan-empresa", "flexible", "sindicato"];
   for (const id of [...EXTRAS, "flexible-base"]) $(id).addEventListener("input", aplicar);
 
   function enSuFormato() {
@@ -101,7 +101,7 @@ export function crearDatos({ $, numero, sueldo, perfil, comunidades, formato, ir
     const v = numero($("m-cantidad").value);
     const mes = marcado("m-cada") === "mes";
     $("m-duda").textContent = duda(v, mes);
-    $("m-equivale").textContent = v > 0 ? `Son ${eur(N.escrito)} brutos al año${N.fuera ? ` y ${eur(N.fuera)} de retribución flexible` : ""}. Te llegan unos ${eur(N.paga)} al mes${N.perfil.pagas > 12 ? " y dos pagas extra" : ""}.` : "";
+    $("m-equivale").textContent = v > 0 ? `Son ${eur(N.escrito)} brutos al año${N.fuera ? ` y ${eur(N.fuera)} de retribución flexible` : ""}. Te llegan unos ${eur(N.paga)} ${N.perfil.unidas ? "en un mes normal" : "al mes"}${N.perfil.unidas ? ` y ${eur(N.extra)} más al año` : N.perfil.pagas > 12 ? " y dos pagas extra" : ""}.` : "";
   }
 
   function textos() {
@@ -111,7 +111,7 @@ export function crearDatos({ $, numero, sueldo, perfil, comunidades, formato, ir
     const casa = $("casa").value;
     const personas = +$("personas").value;
     return {
-      sueldo: `${eur(N.escrito)} brutos al año, en ${p.pagas} pagas${[["En especie", p.especie], ["Al plan de tu empresa", p.plan], ["Retribución flexible", p.flexible], ["Sindicato", p.sindicato]].filter((x) => x[1]).map(([t, v]) => `. ${t}, ${eur(v)}`).join("")}`,
+      sueldo: `${eur(N.escrito)} brutos al año, en ${p.pagas} pagas${p.unidas ? `. Un mes normal, ${eur(numero($("mes-normal").value))}` : ""}${[["En especie", p.especie], ["Al plan de tu empresa", p.plan], ["Retribución flexible", p.flexible], ["Sindicato", p.sindicato]].filter((x) => x[1]).map(([t, v]) => `. ${t}, ${eur(v)}`).join("")}`,
       lugar: `${comunidades[$("comunidad").value]}, ${p.edad} años`,
       familia: [p.hijos ? `${p.hijos} ${p.hijos === 1 ? "hijo" : "hijos"}` : "Sin hijos", sit === "2" && "tu pareja casi no tiene ingresos", sit === "1" && p.hijos && "los crías sin pareja", p.discapacidad && "discapacidad reconocida"].filter(Boolean).join(", "),
       casa: `${CASAS[casa]}${casa === "familia" ? "" : `, ${$("g-casa").value} € al mes`}. ${personas === 1 ? "Vives sin nadie más" : `Sois ${personas === 5 ? "5 o más" : personas}`}`,
@@ -152,6 +152,7 @@ export function crearDatos({ $, numero, sueldo, perfil, comunidades, formato, ir
     for (const x of caja.querySelectorAll("[data-si=hijos]")) x.hidden = !hijos;
     caja.querySelector('input[name="b-situacion"][value="1"]').parentElement.hidden = !hijos;
     $("m-flexible").hidden = !(numero($("flexible").value) > 0) || modo() === "neto" || (tecleado && marcado("m-tipo") === "neto");
+    $("m-normal").hidden = modo() === "neto" || +document.querySelector('input[name="pagas"]:checked').value === 12;
     const casa = marcado("b-casa");
     $("m-casa-caja").hidden = !casa || casa === "familia";
     $("m-casa-rotulo").textContent = { alquiler: "¿Cuánto pagas de alquiler al mes?", hipoteca: "¿Cuánto pagas de hipoteca al mes?", pagada: "¿Cuánto pagas de comunidad al mes?" }[casa] ?? "";
