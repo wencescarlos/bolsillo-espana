@@ -534,7 +534,11 @@ test("el IRPF de la empresa sube con las variables y el fijo justo deja la decla
   assert.ok(Math.abs(retenido - nomina(total(sujetos), perfil).irpf) < 15);
   assert.ok(Math.abs(nomina(sujetoPara(25, perfil), perfil).tipo - 25) < 0.02);
   assert.equal(curva({ sujetos, fijos, perfil, enero: 22 })[0], 22);
-  const encaje = encajar(curvaDeEmpresa({ sujetos, fijos, perfil, enero: 18, diciembre: 30 }), 18, 30);
+  const encaje = encajar(curvaDeEmpresa({ sujetos, fijos, perfil, enero: 18, diciembre: 30 }).tipos, 18, 30);
+  assert.ok(encaje.every((t, i) => t >= 17.99 && t <= 30.01 && (!i || t >= encaje[i - 1] - 1e-9)));
+  const encima = curva({ sujetos, fijos, perfil, enero: 26, encima: true });
+  assert.ok(encima.every((t, i) => !i || t >= encima[i - 1] - 0.02) && encima[2] > 26 && encima[11] > curva({ sujetos, fijos, perfil, enero: 26 })[11]);
+  assert.deepEqual(curvaDeEmpresa({ sujetos, fijos, perfil, enero: 26, diciembre: encima[11] }).modo, { alDia: true, encima: true });
   assert.ok(Math.abs(encaje[0] - 18) < 1e-9 && Math.abs(encaje[11] - 30) < 1e-9);
   const caso = { total: total(sujetos), perfil, sujetos };
   const j = tipoJusto(caso, "Castilla - La Mancha");

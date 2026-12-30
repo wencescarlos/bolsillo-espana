@@ -26,12 +26,13 @@ export function sujetoPara(porcentaje, perfil) {
   return b;
 }
 
-export function curva({ sujetos, fijos, perfil, enero = 0, colchon = 0, alDia = true }) {
+export function curva({ sujetos, fijos, perfil, enero = 0, colchon = 0, alDia = true, encima = false }) {
   const inicio = enero > 0 ? sujetoPara(enero, perfil) : suma(fijos) + colchon;
   let cobrado = 0;
   let retenido = 0;
   return sujetos.map((s, i) => {
-    const previsto = Math.max(inicio, cobrado + s + suma(fijos.slice(i + 1)));
+    const visto = cobrado + s + suma(fijos.slice(i + 1));
+    const previsto = encima ? (i ? visto + Math.max(0, inicio - suma(fijos)) : inicio) : Math.max(inicio, visto);
     const { cuota, tipo } = enNomina(previsto, perfil);
     const queda = previsto - cobrado;
     const nuevo = i === 0 && enero > 0 ? enero : alDia && queda > 1 && i > 0 ? ((cuota || (previsto * tipo) / 100) - retenido) / queda * 100 : tipo;
@@ -42,29 +43,40 @@ export function curva({ sujetos, fijos, perfil, enero = 0, colchon = 0, alDia = 
   });
 }
 
+const MODOS = [
+  { alDia: true, encima: false },
+  { alDia: false, encima: false },
+  { alDia: true, encima: true },
+  { alDia: false, encima: true },
+];
+
 export function curvaDeEmpresa({ diciembre = 0, ...x }) {
-  const a = curva({ ...x, alDia: true });
-  if (!(diciembre > 0)) return a;
-  const b = curva({ ...x, alDia: false });
-  return Math.abs(b[11] - diciembre) < Math.abs(a[11] - diciembre) ? b : a;
+  const todas = MODOS.map((modo) => ({ modo, tipos: curva({ ...x, ...modo }) }));
+  if (!(diciembre > 0)) return todas[0];
+  const lejos = (c) => Math.abs(c.tipos[11] - diciembre);
+  return todas.reduce((a, b) => (lejos(b) < lejos(a) - 0.05 ? b : a));
 }
 
 export function encajar(c, enero, diciembre) {
-  if (!(enero > 0) && !(diciembre > 0)) return c;
   if (!(diciembre > 0)) return c;
   if (!(enero > 0)) return c.map(() => diciembre);
-  const alto = c[11] - c[0];
-  const util = Math.abs(alto) > 0.3 && alto * (diciembre - enero) > 0;
-  return c.map((t, i) => enero + (diciembre - enero) * (util ? (t - c[0]) / alto : i / 11));
+  const signo = diciembre >= enero ? 1 : -1;
+  let tope = c[0];
+  const sin = c.map((t) => (tope = signo > 0 ? Math.max(tope, t) : Math.min(tope, t)));
+  const alto = sin[11] - sin[0];
+  const salto = diciembre - enero;
+  const util = alto * signo > 0.3 ? Math.min(1, (alto * 1.6) / salto) : 0;
+  return sin.map((t, i) => enero + salto * (util * (alto ? (t - sin[0]) / alto : 0) + (1 - util) * (i / 11)));
 }
 
-export function tipoJusto({ total, perfil, sujetos }, comunidad) {
+export function tipoJusto({ total, perfil, sujetos, tipos }, comunidad) {
+  const primero = tipos?.[0] ?? 0;
   const dec = declaracion(total, { ...perfil, margen: 0 }, comunidad);
   const nomina = pasos(total, { ...perfil, margen: 0 });
   const impuesto = dec ? dec.total : nomina.cuota;
   const s = suma(sujetos);
   const justo = s > 0 ? Math.min(TOPE, Math.max(0, (impuesto / s) * 100)) : 0;
-  return { impuesto, propio: !!dec, justo, deEmpresa: nomina.tipo, fijo: Math.min(TOPE, Math.ceil(Math.max(justo, nomina.tipo) * 10 - 1e-6) / 10) };
+  return { impuesto, propio: !!dec, justo, deEmpresa: nomina.tipo, fijo: Math.min(TOPE, Math.ceil(Math.max(justo, nomina.tipo, primero) * 10 - 1e-6) / 10) };
 }
 
 export function crearTipos({ $, casos, comunidad }) {
@@ -143,8 +155,8 @@ ${MESES.map((m, i) => `<text x="${(X(i) + paso / 2).toFixed(1)}" y="${H - 6}" te
     const rJ = retenido(J.fijo);
 
     $("ti-titulo").textContent = cambia ? `Un ${pc(J.fijo)} fijo ${siguiente ? "bastaría" : "habría bastado"} para todo ${anio}` : `En ${anio} tu IRPF ${siguiente ? "apenas cambiaría" : "apenas cambió"}`;
-    $("ti-texto").textContent = `${siguiente && T.varia ? `Si ${anio} fuera ${{ fijo: "solo tu sueldo fijo", previsto: "como tu previsión", todo: `como ${ANTES}, con las mismas variables` }[nivel]}, ganarías` : siguiente ? `En ${anio} ganarías` : `En ${anio} ganaste`} ${e0(C.total - C.fuera)} brutos y te ${siguiente ? "tocarían" : "tocan"} ${e0(J.impuesto)} de IRPF${J.propio ? "" : ", según la escala del resto de España, porque tu comunidad tiene su propio impuesto"}. ${cambia ? `Tu empresa ${siguiente ? "empezaría" : "empezó"} en el ${N2.format(empresa[0])}\u00a0% y ${siguiente ? "acabaría" : "acabó"} en el ${N2.format(empresa[11])}\u00a0%.` : `Tu empresa te ${siguiente ? "aplicaría" : "aplicó"} casi lo mismo todo el año, cerca del ${N2.format(empresa[0])}\u00a0%, ${T.antes.enero > 0 ? "así que pedir uno fijo no te aporta nada." : `si cuenta desde enero con todo lo que vas a ganar. Si el tuyo va subiendo, pon en «Afínalo con tus nóminas» el IRPF de enero de ${ANTES} y verás cómo sube.`}`}${cambia ? ` Con el ${pc(J.fijo)} desde enero no ${siguiente ? "tendría" : "habría tenido"} que subirte, y la declaración ${siguiente ? "saldría" : "habría salido"} ${Math.abs(rJ - J.impuesto) < 60 ? "casi a cero" : `a devolver, unos ${e0(rJ - J.impuesto)}`}.` : ""}`;
-    $("ti-porque").textContent = cambia ? "Sube porque la empresa empieza contando poco más que tu sueldo fijo. Cada vez que cobras algo que no esperaba, rehace la cuenta del año y recupera en los meses que quedan lo que no te retuvo antes." : "";
+    $("ti-texto").textContent = `${siguiente && T.varia ? `Si ${anio} fuera ${{ fijo: "solo tu sueldo fijo", previsto: "como tu previsión", todo: `como ${ANTES}, con todo lo que cobraste` }[nivel]}, ganarías` : siguiente ? `En ${anio} ganarías` : `En ${anio} ganaste`} ${e0(C.total - C.fuera)} brutos y te ${siguiente ? "tocarían" : "tocan"} ${e0(J.impuesto)} de IRPF${J.propio ? "" : ", según la escala del resto de España, porque tu comunidad tiene su propio impuesto"}. ${cambia ? `Tu empresa ${siguiente ? "empezaría" : "empezó"} en el ${N2.format(empresa[0])}\u00a0% y ${siguiente ? "acabaría" : "acabó"} en el ${N2.format(empresa[11])}\u00a0%.` : `Tu empresa te ${siguiente ? "aplicaría" : "aplicó"} casi lo mismo todo el año, cerca del ${N2.format(empresa[0])}\u00a0%, ${T.antes.enero > 0 ? "así que pedir uno fijo no te aporta nada." : `si cuenta desde enero con todo lo que vas a ganar. Si el tuyo va subiendo, pon en «Afínalo con tus nóminas» el IRPF de enero de ${ANTES} y verás cómo sube.`}`}${cambia ? ` Con el ${pc(J.fijo)} desde enero no ${siguiente ? "tendría" : "habría tenido"} que subirte, y la declaración ${siguiente ? "saldría" : "habría salido"} ${Math.abs(rJ - J.impuesto) < 60 ? "casi a cero" : `a devolver, unos ${e0(rJ - J.impuesto)}`}.` : ""}`;
+    $("ti-porque").textContent = cambia ? "Sube porque la empresa empieza contando poco más que tu sueldo fijo. Cada vez que cobras una variable, la suma a lo que calculaba para el año, te sale un porcentaje mayor y recupera en los meses que quedan lo que no te retuvo antes." : "";
     $("ti-porque").hidden = !cambia;
     dibujar(empresa, fijo, netos);
     $("ti-leyenda").innerHTML = `<li><i style="background:#f47b20"></i>El que calcula la empresa</li><li><i style="background:#17765a"></i>Fijo al ${pc(fijo)}</li>`;
