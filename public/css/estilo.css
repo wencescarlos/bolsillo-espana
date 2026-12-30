@@ -116,6 +116,10 @@ dl{margin:0}
 .y-fila b{grid-column:1/-1;font-weight:650}
 @media(max-width:560px){.y-fila label:last-child{grid-column:1/-1}}
 .y-fila label{display:grid;gap:5px;font-size:16px;align-content:start}
+.ti-mandos{display:flex;flex-wrap:wrap;gap:18px 26px;align-items:end;margin-top:24px}
+.ti-nivel{display:grid;gap:7px;font-size:16px;min-width:220px}
+.ti-nivel[hidden]{display:none}
+#ti-tabla td{white-space:normal}
 .y-reales{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:12px 10px;margin-top:14px}
 .y-reales label{display:grid;gap:4px;font-size:15px}
 #y-ver[hidden]{display:none}

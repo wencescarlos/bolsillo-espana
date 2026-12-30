@@ -9,6 +9,7 @@ import { declaracion, esCiudad } from "./renta.js";
 import { crearNomina } from "./nomina.js";
 import { crearPagas } from "./pagas.js";
 import { crearProximo } from "./proximo.js";
+import { crearTipos } from "./tipos.js";
 import { crearSimulador } from "./simulador.js";
 import { crearPension } from "./pension.js";
 import { crearPrivado } from "./privado.js";
@@ -454,6 +455,8 @@ const proximo = crearProximo({
   },
 });
 
+const tipos = crearTipos({ $, casos: () => proximo.casos(), comunidad: () => $("comunidad").value });
+
 const pintarAhorro = crearAhorro({
   $,
   D,
@@ -581,6 +584,7 @@ function todo() {
   pintarNomina();
   pagasExtra.pintar();
   proximo.pintar();
+  tipos.pintar();
   portada.anio();
   despido.pintar();
   pintarInflacion();

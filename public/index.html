@@ -651,27 +651,62 @@
     <details class="bloque" id="y-afina"><summary><h3>Afínalo con tus nóminas</h3></summary>
       <p>Es opcional. Cuanto más pongas, más exacta sale la gráfica. Se queda en tu dispositivo y no se envía a ningún servidor.</p>
       <div class="campos junto">
-        <label>IRPF de tu nómina de enero<span class="euro"><input id="y-enero" inputmode="decimal" value="" maxlength="5"><i>%</i></span></label>
-        <label>IRPF de tu nómina de diciembre<span class="euro"><input id="y-diciembre" inputmode="decimal" value="" maxlength="5"><i>%</i></span></label>
+        <label><span>IRPF de tu nómina de enero de <i data-anio="antes">2026</i></span><span class="euro"><input id="y-enero" inputmode="decimal" value="" maxlength="5"><i>%</i></span></label>
+        <label><span>IRPF de tu nómina de diciembre de <i data-anio="antes">2026</i></span><span class="euro"><input id="y-diciembre" inputmode="decimal" value="" maxlength="5"><i>%</i></span></label>
       </div>
       <p class="y-pregunta">Bruto de cada mes de <i data-anio="antes">2026</i></p>
       <p class="nota">Todo lo que cobraste ese mes, con la paga extra si entró. Si pones los 12, el total del año se suma solo.</p>
       <div class="y-reales" id="y-reales"></div>
+      <a class="volver ir-2027" href="#tipo-irpf">Ver tu IRPF mes a mes y el fijo que te conviene</a>
       <p class="aviso" id="y-afina-texto" aria-live="polite"></p>
     </details>
     <p class="aviso" id="y-estreno"></p>
     <p class="aviso" id="y-aviso" aria-live="polite"></p>
     <h3 class="aparte">Tu <i data-anio="despues">2027</i></h3>
-    <div class="campos junto y-subida"><label>Subida de tu sueldo fijo<span class="euro"><input id="y-subida" inputmode="decimal" value="2" maxlength="5"><i>%</i></span><small>Empieza con lo que han subido los precios en el último año. Cámbialo por lo que diga tu convenio.</small></label><label>IRPF de tu nómina, si ya lo sabes<span class="euro"><input id="y-irpf" inputmode="decimal" value="" maxlength="5"><i>%</i></span><small>Vacío, lo calculo como lo haría tu empresa.</small></label></div>
+    <div class="campos junto y-subida"><label>Subida de tu sueldo fijo<span class="euro"><input id="y-subida" inputmode="decimal" value="2" maxlength="5"><i>%</i></span><small>Empieza con lo que han subido los precios en el último año. Cámbialo por lo que diga tu convenio.</small></label><label><span>IRPF de tu nómina de enero de <i data-anio="despues">2027</i>, si ya lo sabes</span><span class="euro"><input id="y-irpf" inputmode="decimal" value="" maxlength="5"><i>%</i></span><small>Vacío, lo calculo como lo haría tu empresa.</small></label></div>
     <button type="button" class="accion clara" id="y-usar"></button>
     <p id="y-usado" aria-live="polite"></p>
     <h3 class="aparte">De <i data-anio="antes">2026</i> a <i data-anio="despues">2027</i></h3>
     <div class="tabla" id="y-tabla" tabindex="0" role="region" aria-label="Tus dos años"></div>
     <div id="y-queda-caja"><h3 class="aparte">Lo que te queda de cada cosa</h3><p class="nota">Lo que te llegaría de más el año que viene por cobrarlo, ya sin IRPF ni Seguridad Social.</p><div id="y-queda"></div></div>
-    <div><h3 class="aparte" id="y-irpf-titulo"></h3><p id="y-irpf-texto"></p></div>
+    <div><h3 class="aparte" id="y-irpf-titulo"></h3><p id="y-irpf-texto"></p><a class="volver ir-2027" href="#tipo-irpf">¿IRPF fijo o que cambie cada mes?</a></div>
     <p class="nota aparte" id="y-reglas"></p>
     <p class="nota">Es una simulación con las reglas de <i data-anio="despues">2027</i> y solo cuenta lo que tú escribes. Las horas extra empiezan en «No contar», porque dependen de bajas y de lo que necesite la empresa. Si las cuentas, las horas extra, la formación y los pluses suben igual que tu sueldo fijo; la beca, las comisiones, los beneficios y los otros cobros, no. Se supone que todo paga IRPF, como lo que sale en la nómina.</p>
   </div></section>
+
+  <section class="ancho" id="tipo-irpf">
+    <h2 id="ti-titulo"></h2>
+    <p id="ti-texto" aria-live="polite"></p>
+    <div id="ti-hay">
+      <div class="ti-mandos">
+        <fieldset class="tira clara" id="ti-anio"><legend>Año</legend><label><input type="radio" name="ti-anio" value="2026" data-anio="antes"><span data-anio="antes">2026</span></label><label><input type="radio" name="ti-anio" value="2027" data-anio="despues" checked><span data-anio="despues">2027</span></label></fieldset>
+        <label class="ti-nivel" id="ti-nivel-caja">Cómo será tu año<select id="ti-nivel"></select></label>
+      </div>
+      <h3 class="aparte">Tu IRPF, mes a mes</h3>
+      <p id="ti-dato" aria-live="polite"></p>
+      <svg id="ti-grafica" class="grafica alta" role="img"></svg>
+      <ul class="leyenda corta" id="ti-leyenda"></ul>
+      <p id="ti-porque"></p>
+      <h3 class="aparte">Que cambie o que sea fijo</h3>
+      <div class="tabla" id="ti-tabla" tabindex="0" role="region" aria-label="IRPF que cambia o fijo"></div>
+      <h3 class="aparte">Prueba otro porcentaje fijo</h3>
+      <label class="mando" for="ti-prueba"><span>IRPF fijo: <b id="ti-prueba-valor"></b></span><input id="ti-prueba" type="range" min="0" max="47" step="0.1" value="20"></label>
+      <p id="ti-prueba-texto" aria-live="polite"></p>
+      <div id="ti-segun-caja"><h3 class="aparte">Según cómo te vaya el año</h3>
+        <div class="tabla" id="ti-segun" tabindex="0" role="region" aria-label="IRPF fijo según el año"></div></div>
+      <h3 class="aparte">Cuál te conviene</h3>
+      <ul class="reglas">
+        <li><b>Al final pagas lo mismo.</b> El impuesto del año no cambia: la declaración iguala lo que te hayan retenido de más o de menos.</li>
+        <li><b>Fijo:</b> cobras algo menos los primeros meses y más los últimos, y no hay sorpresas en diciembre ni en la declaración.</li>
+        <li><b>Que cambie:</b> tienes más dinero al principio, y los últimos meses te retienen más para compensar.</li>
+        <li><b>Si esperas muchas variables,</b> pide el fijo del año más parecido. Si luego ganas menos, te devuelven la diferencia.</li>
+        <li><b>Cómo se pide:</b> por escrito, al menos cinco días antes de que hagan la nómina. Tiene que ser mayor que el que te calculan, como mucho el 47&nbsp;%.</li>
+        <li><b>Solo se puede pedir una vez al año.</b> Dura hasta diciembre y sigue al año siguiente si no renuncias por escrito.</li>
+      </ul>
+      <p class="nota" id="ti-prueba-real"></p>
+      <p class="nota">Es una estimación. Cada empresa rehace la cuenta cuando quiere: unas cada mes y otras cada tres. Reglas de los artículos 83, 87 y 88 del <a href="https://www.boe.es/buscar/act.php?id=BOE-A-2007-6820">Reglamento del IRPF</a>.</p>
+    </div>
+  </section>
 
   <section class="ancho" id="aumento">
     <h2 id="subida-titulo">Si te suben el sueldo</h2>

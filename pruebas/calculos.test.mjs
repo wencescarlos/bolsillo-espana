@@ -496,7 +496,7 @@ test("la página cambia de año sola y avisa si faltan las reglas nuevas", async
 test("los meses reales de un año suman el total y se separan en fijo, extra y variables", async () => {
   const { mesesReales } = await import("../public/js/proximo.js");
   const puntuales = Array.from({ length: 12 }, (_, i) => (i === 2 ? [["beneficios", 3000]] : []));
-  const base = { total: 50000, mes: 2800, extra: 1500, puntuales, tipos: [20, 31] };
+  const base = { total: 50000, mes: 2800, extra: 1500, puntuales, tipos: Array.from({ length: 12 }, (_, i) => 20 + i) };
   const suma = (l, k) => l.reduce((a, m) => a + m[k], 0);
   const sin = mesesReales({ ...base, reales: Array(12).fill(0) });
   assert.ok(Math.abs(suma(sin, "bruto") - 50000) < 0.01);
@@ -517,4 +517,28 @@ test("la copia solo admite archivos propios y quita lo que no sea texto normal",
   assert.equal(c.datos.campos.cantidad, "50.000");
   assert.ok(!/[<>]/.test(c.datos.campos["g-casa"]));
   assert.deepEqual([c.fecha, c.recordar, c.datos.proximo], ["2026-12-30", true, undefined]);
+});
+
+test("el IRPF de la empresa sube con las variables y el fijo justo deja la declaración a cero", async () => {
+  const { curva, curvaDeEmpresa, encajar, sujetoPara, tipoJusto } = await import("../public/js/tipos.js");
+  const perfil = { anio: 2026, pagas: 14, edad: 35, situacion: 3, hijos: 0, hijosMenores3: 0, compartidos: true, discapacidad: 0, temporal: false, ceutaMelilla: false };
+  const fijos = Array(12).fill(3000);
+  const total = (l) => l.reduce((a, v) => a + v, 0);
+  const quieto = curva({ sujetos: fijos, fijos, perfil });
+  assert.ok(Math.max(...quieto) - Math.min(...quieto) < 0.03);
+  assert.ok(Math.abs(quieto[0] - nomina(36000, perfil).tipo) < 0.02);
+  const sujetos = fijos.map((v, i) => v + (i % 2 ? 1500 : 300));
+  const sube = curva({ sujetos, fijos, perfil });
+  assert.ok(sube.every((t, i) => !i || t >= sube[i - 1] - 0.02) && sube[11] > sube[0] + 5);
+  const retenido = total(sujetos.map((s, i) => (s * sube[i]) / 100));
+  assert.ok(Math.abs(retenido - nomina(total(sujetos), perfil).irpf) < 15);
+  assert.ok(Math.abs(nomina(sujetoPara(25, perfil), perfil).tipo - 25) < 0.02);
+  assert.equal(curva({ sujetos, fijos, perfil, enero: 22 })[0], 22);
+  const encaje = encajar(curvaDeEmpresa({ sujetos, fijos, perfil, enero: 18, diciembre: 30 }), 18, 30);
+  assert.ok(Math.abs(encaje[0] - 18) < 1e-9 && Math.abs(encaje[11] - 30) < 1e-9);
+  const caso = { total: total(sujetos), perfil, sujetos };
+  const j = tipoJusto(caso, "Castilla - La Mancha");
+  assert.ok(j.fijo >= j.justo && j.fijo >= j.deEmpresa && j.fijo < Math.max(j.justo, j.deEmpresa) + 0.11);
+  assert.ok(Math.max(...curva({ sujetos, fijos, perfil, enero: j.fijo })) <= j.fijo + 0.02);
+  assert.ok(Math.abs((total(sujetos) * j.justo) / 100 - declaracion(total(sujetos), perfil, "Castilla - La Mancha").total) < 0.01);
 });
