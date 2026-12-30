@@ -69,7 +69,7 @@ export function crearPanel({ $, D, sueldo, gastos, otros, comunidad, nombres, ti
   let vista = "resumen";
   const dibujar = crearMeses($("pa-meses"), $("pa-mes"), $("pa-mes-detalle"));
   const mandos = Object.fromEntries([...$("pa-mandos").querySelectorAll("input")].map((x) => [x.dataset.mando, x]));
-  const ipc = () => D.ipc?.partidas.general.anual.at(-1)[1] ?? 2;
+  const ipc = () => D.ipc?.partidas.general.anual.at(-1)[1] ?? 0;
 
   $("pa-casos").innerHTML = Object.keys(CASOS).map((t) => `<button type="button">${t}</button>`).join("");
   $("pa-casos").addEventListener("click", (e) => {
@@ -116,7 +116,7 @@ export function crearPanel({ $, D, sueldo, gastos, otros, comunidad, nombres, ti
     const L = [];
     const suma = (q, dato, texto, a, enlace, estado = "") => L.push({ q, dato, texto, a, enlace, estado });
     const sube = brutoParaNeto(N.neto * (1 + ipc() / 100), N.bruto, P) - N.bruto;
-    suma("¿Qué subida me mantiene al día?", `${e0(sube)} brutos`, `Es un ${pc((sube / N.escrito) * 100)}. Los precios suben un ${pc(ipc())} al año y, si ganas más, también pagas algo más de IRPF. De cada 1.000 € de subida te llegan ${e0(Math.max(0, N.sube))}.`, "aumento", "Prueba otras subidas");
+    if (ipc() > 0) suma("¿Qué subida me mantiene al día?", `${e0(sube)} brutos`, `Es un ${pc((sube / N.escrito) * 100)}. Los precios suben un ${pc(ipc())} al año y, si ganas más, también pagas algo más de IRPF. De cada 1.000 € de subida te llegan ${e0(Math.max(0, N.sube))}.`, "aumento", "Prueba otras subidas");
     const cien = brutoParaNeto(N.neto + 1200, N.bruto, P) - N.bruto;
     suma("¿Desde qué sueldo me compensa cambiar?", `${e0(Math.round((N.escrito + cien) / 100) * 100)} brutos`, `Con ese sueldo te llegarían 100 € más al mes, repartiendo el año entre 12. Cuenta también el transporte, el horario y la antigüedad que dejas.`, "ofertas", "Compara dos trabajos");
     const r = C.renta;
@@ -246,6 +246,7 @@ export function crearPanel({ $, D, sueldo, gastos, otros, comunidad, nombres, ti
       x.setAttribute("aria-valuetext", v[k] ? mas(v[k], pc) : "Igual");
     }
     for (const b of $("pa-casos").children) {
+      b.hidden = !D.ipc && CASOS[b.textContent].includes("ipc");
       const c = CASOS[b.textContent].map((x) => (x === "ipc" ? ipc() : x));
       b.setAttribute("aria-pressed", ["sueldo", "gasto", "precios"].every((k, i) => Math.abs(v[k] - c[i]) < 0.05));
     }
