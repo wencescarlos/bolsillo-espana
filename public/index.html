@@ -115,6 +115,14 @@
         <fieldset data-si="hijos"><legend>En la renta, los hijos cuentan</legend><div class="opciones" data-botones="compartidos" data-valores="si=A medias con el otro progenitor|no=Enteros para mí"></div></fieldset>
         <fieldset><legend>¿Tienes una discapacidad reconocida?</legend><div class="opciones" data-botones="discapacidad" data-valores="0=No|33=Del 33 % al 64 %|65=65 % o más"></div></fieldset>
       </div>
+      <div class="paso" data-paso="trabajo">
+        <h2>¿Cuándo entraste en tu empresa?</h2>
+        <p>Con esto se calculan solos tu despido, tu finiquito y tus pagas extra.</p>
+        <fieldset><legend>Fecha de entrada</legend><div class="par"><select id="m-dia" data-espejo="alta-dia" data-vacio="Día" aria-label="Día de entrada"></select><select id="m-mes" data-espejo="alta-mes" data-vacio="Mes" aria-label="Mes de entrada"></select><select id="m-anio" data-espejo="alta-anio" data-vacio="Año" aria-label="Año de entrada"></select></div></fieldset>
+        <p id="m-antiguedad" aria-live="polite"></p>
+        <fieldset><legend>Tu contrato es</legend><div class="opciones" data-botones="contrato" data-valores="fijo=Indefinido|temporal=Temporal de menos de un año"></div></fieldset>
+        <label class="corto">¿Cuántos años has cotizado en total?<input id="m-cotizados" data-espejo="cotizados" inputmode="decimal" maxlength="4"><small>Es un cálculo según tu edad y tu fecha de entrada. Cuenta también otros trabajos: cámbialo si sabes el tuyo.</small></label>
+      </div>
       <div class="paso" data-paso="casa">
         <h2>¿Cómo es tu casa?</h2>
         <fieldset><legend>La casa donde vives</legend><div class="opciones dobles" data-botones="casa" data-vacio data-valores="alquiler=De alquiler|hipoteca=Con hipoteca|pagada=Ya pagada|familia=No pago por ella"></div></fieldset>
@@ -122,12 +130,9 @@
         <fieldset><legend>¿Cuántas personas vivís?</legend><div class="opciones cortas" data-botones="personas" data-valores="1|2|3|4|5=5 o más"></div></fieldset>
         <label id="m-otros-caja" class="corto">Lo que ganan los demás en casa, neto al mes<span class="euro"><input id="m-otros" data-espejo="otros" inputmode="decimal" maxlength="9"><i>€</i></span></label>
       </div>
-      <div class="paso" data-paso="trabajo">
-        <h2>Tu trabajo y tus ahorros</h2>
-        <fieldset><legend>¿Desde cuándo trabajas en tu empresa?</legend><div class="par"><select id="m-mes" data-espejo="alta-mes" data-vacio="Mes" aria-label="Mes de entrada"></select><select id="m-anio" data-espejo="alta-anio" data-vacio="Año" aria-label="Año de entrada"></select></div></fieldset>
-        <fieldset><legend>Tu contrato es</legend><div class="opciones" data-botones="contrato" data-valores="fijo=Indefinido|temporal=Temporal de menos de un año"></div></fieldset>
-        <label class="corto">¿Cuántos años has cotizado en total?<input id="m-cotizados" data-espejo="cotizados" inputmode="decimal" maxlength="4"><small>Es un cálculo según tu edad. Cámbialo si sabes el tuyo.</small></label>
-        <label class="corto">¿Cuánto tienes ahorrado?<span class="euro"><input id="m-ahorrado" data-espejo="ahorrado" data-vacio="Por ejemplo," inputmode="decimal" maxlength="11"><i>€</i></span></label>
+      <div class="paso" data-paso="ahorro">
+        <h2>¿Cuánto tienes ahorrado?</h2>
+        <label class="corto">Lo que tienes guardado hoy<span class="euro"><input id="m-ahorrado" data-espejo="ahorrado" data-vacio="Por ejemplo," inputmode="decimal" maxlength="11"><i>€</i></span></label>
       </div>
       <div class="paso" data-paso="recordar">
         <h2>¿Quieres que este dispositivo recuerde tus datos?</h2>
@@ -393,7 +398,7 @@
     <div class="dos">
       <div>
         <h3>Lo que pone tu nómina de un mes</h3>
-        <p class="nota">Es un ejemplo: copia los importes brutos de la tuya.</p>
+        <p class="nota" id="c-nota"></p>
         <div class="gastos">
           <div class="gasto"><label for="c-base">Salario base</label><span class="euro"><input id="c-base" inputmode="decimal" value="1.500" maxlength="9"><i>€</i></span></div>
           <div class="gasto"><label for="c-antiguedad">Antigüedad</label><span class="euro"><input id="c-antiguedad" inputmode="decimal" value="60" maxlength="9"><i>€</i></span></div>
@@ -408,6 +413,7 @@
           <label>Cómo las cobras<select id="prorrateo"><option value="no">Aparte, en su mes</option><option value="si">Prorrateadas en 12 meses</option></select></label>
         </div>
         <button type="button" class="accion" id="usar">Usar este sueldo en toda la página</button>
+        <button type="button" class="volver" id="c-volver" hidden>Volver a mi sueldo de «Mis datos»</button>
         <p id="usar-texto" aria-live="polite"></p>
       </div>
       <div>

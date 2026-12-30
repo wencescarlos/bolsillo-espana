@@ -199,7 +199,9 @@ a.accion{display:inline-grid;place-items:center;text-decoration:none}
 [data-pregunta] .sigue,[data-vista=mis-datos] #breve-boton{display:none}
 .opciones.cortas{display:flex;flex-wrap:wrap}
 .opciones.cortas span{min-width:54px;justify-content:center}
-.par{display:grid;grid-template-columns:1.4fr 1fr;gap:8px;max-width:340px}
+.par{display:grid;grid-template-columns:.8fr 1.4fr 1fr;gap:8px;max-width:400px}
+#m-antiguedad:empty{display:none}
+#m-antiguedad{font-weight:600}
 .fallo{margin-top:22px;border-left:4px solid var(--butano);padding-left:14px;font-weight:600}
 .grandes{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
 .grandes button{margin:0;min-height:54px;padding:0 24px;flex:1 1 200px}

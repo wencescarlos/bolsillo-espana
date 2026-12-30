@@ -122,6 +122,7 @@ const perfil = () => ({
 });
 
 let N = null;
+let cambio = null;
 
 function calcularSueldo() {
   const p = perfil();
@@ -396,7 +397,8 @@ const pintarPais = crearPais({ $, D });
 const pintarNomina = crearNomina({ $, D, sueldo: () => N, gastos, comunidad: () => $("comunidad").value, nombres: COMUNIDADES, numero });
 const despido = crearDespido({ $, numero, sueldo: () => N });
 
-const pintarPagas = crearPagas({
+const pagasExtra = crearPagas({
+  sueldo: () => N,
   $,
   numero,
   perfil,
@@ -481,7 +483,7 @@ function guardar() {
   try {
     if (!$("recordar").checked) return localStorage.removeItem(CLAVE);
     const campos = Object.fromEntries([...document.querySelectorAll("input[id]:not([type=checkbox]):not([id^=m-]),select[id]:not([id^=m-])")].map((x) => [x.id, x.value]));
-    localStorage.setItem(CLAVE, JSON.stringify({ campos, radios: Object.fromEntries(["modo", "pagas", "anio"].map((n) => [n, radio(n)])), casa, proporcion, antesMio, personasMias, mios: [...mios], datos: datos.estado() }));
+    localStorage.setItem(CLAVE, JSON.stringify({ campos, radios: Object.fromEntries(["modo", "pagas", "anio"].map((n) => [n, radio(n)])), casa, proporcion, antesMio, personasMias, mios: [...mios], nominaMia: pagasExtra.mia(), datos: datos.estado() }));
   } catch {}
 }
 
@@ -493,6 +495,7 @@ function recuperar() {
     sociedad.recuperar(s.campos);
     simulador.recuperar(s.campos);
     pension.recuperar(s.campos);
+    pagasExtra.recuperar(s.nominaMia, s.campos);
     privado.recuperar(s.campos);
     ofertas.recuperar(s.campos);
     comprar.recuperar(s.campos);
@@ -526,7 +529,7 @@ function todo() {
   privado.pintar();
   simulador.pintar();
   pintarNomina();
-  pintarPagas();
+  pagasExtra.pintar();
   despido.pintar();
   pintarInflacion();
   pintarPrecios();
@@ -562,7 +565,7 @@ $("fecha").value = `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padSta
 if (!$("entrada").value) $("entrada").value = `${ahora.getFullYear() - 3}-03-01`;
 $("casa").value = casa;
 despido.copiar();
-const datos = crearDatos({ $, numero, sueldo: () => N, perfil, comunidades: COMUNIDADES, formato: { eur, n0, n2 }, ir: vistas.ir, guardar });
+const datos = crearDatos({ $, numero, sueldo: () => N, perfil, comunidades: COMUNIDADES, formato: { eur, n0, n2 }, ir: vistas.ir, guardar, improcedente: () => despido.improcedente() });
 if (guardado) datos.recuperar(guardado.datos);
 crearInforme({
   $,
@@ -594,7 +597,12 @@ document.addEventListener("input", (e) => {
   if (["hijos", "situacion"].includes(e.target.id) && !personasMias) $("personas").value = Math.min(5, 1 + +$("hijos").value + ($("situacion").value === "2" ? 1 : 0));
   if (e.target.name === "pagas") proporcion = 1;
   if (e.target.closest?.("#extras")) $("usar-texto").textContent = "";
-  if (e.target.name === "modo" && N) $("cantidad").value = e.target.value === "neto" ? n0.format(N.paga) : n0.format(N.escrito);
+  if (e.target.name === "modo" && N) {
+    const antes = $("cantidad").value;
+    const vuelve = cambio?.modo === e.target.value && cambio.puesto === antes;
+    $("cantidad").value = vuelve ? cambio.antes : n2.format(e.target.value === "neto" ? N.paga : N.escrito).replace(/,00$/, "");
+    cambio = { modo: e.target.value === "neto" ? "bruto" : "neto", antes, puesto: $("cantidad").value };
+  }
   todo();
   guardar();
 });

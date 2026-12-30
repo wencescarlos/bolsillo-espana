@@ -24,12 +24,13 @@ export function calcular(c, { sistema, numero, prorrateo }, perfil) {
   const mes = SISTEMAS.todo[1](c);
   const extra = SISTEMAS[sistema][1](c);
   const anual = mes * 12 + extra * numero;
-  const { tipo } = retencion(anual, perfil);
+  const { tipo, aCuenta } = retencion(anual, perfil);
   const ss = anual ? recibo(anual, perfil).ss : 0;
   const t = tipo / 100;
+  const aparte = anual ? ((perfil.flexible ?? 0) * (1 - t) + aCuenta + (perfil.plan ?? 0) + (perfil.sindicato ?? 0)) / 12 : 0;
   const prorrata = (extra * numero) / 12;
   const bruto = prorrateo ? mes + prorrata : mes;
-  return { mes, extra, anual, tipo, ss, prorrata, bruto, neto: bruto * (1 - t) - ss, extraNeta: extra * (1 - t), netoAnual: anual * (1 - t) - ss * 12 };
+  return { mes, extra, anual, tipo, ss, prorrata, bruto, neto: bruto * (1 - t) - ss - aparte, extraNeta: extra * (1 - t), netoAnual: anual * (1 - t) - (ss + aparte) * 12 };
 }
 
 export function devengo(fecha, entrada, { numero, periodo }) {
@@ -123,8 +124,10 @@ export function hora(r, { semana, recargo, horas }) {
   return { anuales, bruta, neta: anuales ? r.netoAnual / anuales : 0, extra, extraNeta: extra * (1 - 0.0635 - r.tipo / 100) * horas, extraBruta: extra * horas };
 }
 
-export function crearPagas({ $, numero, perfil, aplicar }) {
+export function crearPagas({ $, numero, perfil, sueldo, aplicar }) {
+  const PARTES = ["c-base", "c-antiguedad", "c-convenio", "c-puesto", "c-variable"];
   let ultimo = null;
+  let mia = false;
   const n = (id) => Math.max(0, Math.min(1e6, numero($(id).value)));
   const lee = (id, falta) => {
     const [a, m, d] = $(id).value.split("-").map(Number);
@@ -134,30 +137,50 @@ export function crearPagas({ $, numero, perfil, aplicar }) {
   const filas = (l) => l.map(([t, s, v, f]) => `<li${f ? ' class="suma"' : ""}><span>${t}${s ? `<small>${s}</small>` : ""}</span><b>${v}</b></li>`).join("");
 
   $("sistema").innerHTML = Object.entries(SISTEMAS).map(([k, [t]]) => `<option value="${k}"${k === "antiguedad" ? " selected" : ""}>${t}</option>`).join("");
+  $("extras").addEventListener("input", (e) => {
+    if ([...PARTES, "c-fijo", "sistema", "cuantas", "prorrateo"].includes(e.target.id)) mia = true;
+  }, true);
+  $("c-volver").addEventListener("click", () => {
+    mia = false;
+    $("cuantas").value = "2";
+    $("usar-texto").textContent = "";
+    $("c-volver").dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  const rellenar = () => {
+    const N = sueldo();
+    const { pagas, proporcion = 1 } = N.perfil;
+    PARTES.forEach((k) => ($(k).value = "0"));
+    $("c-base").value = N2.format(N.bruto / (12 + 2 * (pagas > 12 ? proporcion : 1))).replace(/,00$/, "");
+    $("sistema").value = "todo";
+    $("prorrateo").value = pagas > 12 ? "no" : "si";
+  };
   $("usar").addEventListener("click", () => {
     if (ultimo) aplicar(ultimo);
     $("usar-texto").textContent = "Hecho. Toda la página usa ya este sueldo y estas extras.";
   });
 
-  return function pintar() {
+  function pintar() {
+    if (!mia) rellenar();
+    $("c-volver").hidden = !mia;
+    $("c-nota").textContent = mia ? "Son los importes brutos que has escrito tú." : "Es tu sueldo de «Mis datos». Si tu nómina lo separa en salario base y pluses, cópialos aquí: la extra puede ser distinta.";
     const c = { base: n("c-base"), antiguedad: n("c-antiguedad"), convenio: n("c-convenio"), puesto: n("c-puesto"), variable: n("c-variable"), fijo: n("c-fijo") };
     const o = { sistema: $("sistema").value, numero: +$("cuantas").value, periodo: $("devengo").value, prorrateo: $("prorrateo").value === "si" };
     const p = perfil();
     const r = calcular(c, o, p);
     ultimo = { anual: r.anual, prorrateo: o.prorrateo, proporcion: r.mes ? r.extra / r.mes : 1 };
     $("c-fijo-fila").hidden = o.sistema !== "fijo";
-    $("usar").hidden = !r.mes || (o.numero !== 2 && !o.prorrateo);
+    $("usar").hidden = !mia || !r.mes || (o.numero !== 2 && !o.prorrateo);
 
     $("extras-titulo").textContent = !r.mes ? "Tus pagas extra" : o.prorrateo ? `Cada mes cobras ${e0(r.prorrata)} de pagas extra` : `Cada extra son ${e0(r.extra)} brutos y ${e0(r.extraNeta)} netos`;
     $("extras-texto").textContent = !r.mes
       ? "Escribe lo que pone tu nómina."
       : `Un mes normal suma ${e0(r.mes)} brutos. ${Math.abs(r.extra - r.mes) < 0.5 ? "Tu extra es igual que un mes completo" : r.extra < r.mes ? `Tu extra es el ${N0.format((r.extra / r.mes) * 100)} % de un mes, porque no entran todos los pluses` : "Tu extra es mayor que un mes normal"}. Al año son ${e0(r.anual)} brutos y ${e0(r.netoAnual)} netos.`;
 
-    const L = Object.entries(SISTEMAS).filter(([k]) => k !== "fijo" || c.fijo > 0).map(([k, [t, f]]) => [t, f(c), k]);
+    const L = Object.entries(SISTEMAS).filter(([k]) => k !== "fijo" || o.sistema === "fijo").map(([k, [t, f]]) => [t, f(c), k]);
     const max = Math.max(...L.map((x) => x[1]));
     const min = Math.min(...L.map((x) => x[1]));
     pon($("sistemas"), barras(L.map(([t, v, k]) => [t, e0(v), v, k === o.sistema]), max));
-    $("sistemas-texto").textContent = r.mes ? `Con la misma nómina mensual, según el convenio puedes cobrar hasta ${e0((max - min) * o.numero)} brutos más o menos al año.` : "";
+    $("sistemas-texto").textContent = r.mes && max - min < 0.5 ? "Separa tu sueldo en salario base y pluses para ver cuánto cambia la extra según el convenio." : r.mes ? `Con la misma nómina mensual, según el convenio puedes cobrar hasta ${e0((max - min) * o.numero)} brutos más o menos al año.` : "";
 
     const doce = calcular(c, { ...o, prorrateo: true }, p);
     const sueltas = calcular(c, { ...o, prorrateo: false }, p);
@@ -187,5 +210,14 @@ export function crearPagas({ $, numero, perfil, aplicar }) {
       [`${N0.format(n("horas"))} horas extra al mes`, "bruto", e2(h.extraBruta)],
       ["Te llegan", "tras cotización e IRPF", e2(h.extraNeta), 1],
     ]);
+  }
+
+  return {
+    pintar,
+    mia: () => mia,
+    recuperar: (v, c) => {
+      const ejemplo = { "c-base": "1.500", "c-antiguedad": "60", "c-convenio": "120", "c-puesto": "100", "c-variable": "0" };
+      mia = v ?? PARTES.some((k) => c[k] != null && c[k] !== ejemplo[k]);
+    },
   };
 }

@@ -2,8 +2,8 @@ import { nomina } from "./fiscal.js";
 import { duda } from "./cifras.js";
 import { pon } from "./animar.js";
 
-const PASOS = ["sueldo", "lugar", "familia", "casa", "trabajo", "recordar"];
-const NOMBRES = { sueldo: "Tu sueldo", lugar: "Dónde vives", familia: "Tu familia", casa: "Tu casa", trabajo: "Tu trabajo y ahorros" };
+const PASOS = ["sueldo", "lugar", "familia", "trabajo", "casa", "ahorro", "recordar"];
+const NOMBRES = { sueldo: "Tu sueldo", lugar: "Dónde vives", familia: "Tu familia", trabajo: "Tu empresa", casa: "Tu casa", ahorro: "Tus ahorros" };
 const CASAS = { alquiler: "Alquiler", hipoteca: "Hipoteca", pagada: "Casa pagada", familia: "Sin pagar casa" };
 
 export function brutoDesdeNeto(neto, perfil) {
@@ -17,12 +17,13 @@ export function brutoDesdeNeto(neto, perfil) {
   return Math.round(b);
 }
 
-export function crearDatos({ $, numero, sueldo, perfil, comunidades, formato, ir, guardar }) {
+export function crearDatos({ $, numero, sueldo, perfil, comunidades, formato, ir, guardar, improcedente }) {
   const { eur, n0, n2 } = formato;
   const caja = $("preguntas");
   const hechos = new Set();
   let guiado = false;
   let paso = null;
+  let tecleado = false;
   const marcado = (n) => caja.querySelector(`input[name="${n}"]:checked`)?.value;
   const avisa = (el) => el.dispatchEvent(new Event("input", { bubbles: true }));
 
@@ -54,28 +55,34 @@ export function crearDatos({ $, numero, sueldo, perfil, comunidades, formato, ir
 
   const edadBuena = () => +$("m-edad").value >= 16 && +$("m-edad").value <= 99;
 
+  const modo = () => document.querySelector('input[name="modo"]:checked').value;
+  const marca = (n, v) => (caja.querySelector(`input[name="${n}"][value="${v}"]`).checked = true);
+
   function aplicar() {
     const v = numero($("m-cantidad").value);
-    if (v <= 0) return;
+    if (!tecleado || v <= 0) return;
     const neto = marcado("m-tipo") === "neto";
     const mes = marcado("m-cada") === "mes";
     const p = { ...perfil(), proporcion: 1 };
     const directo = neto && mes;
     document.querySelector(`input[name="modo"][value="${directo ? "neto" : "bruto"}"]`).checked = true;
     const total = directo ? v : neto ? brutoDesdeNeto(v, p) : mes ? v * p.pagas : v;
+    if (neto && !mes && p.flexible && !$("flexible-base").value) $("flexible-base").value = "si";
     const fuera = neto && !mes && $("flexible-base").value === "no" ? p.flexible : 0;
     $("cantidad").value = n2.format(Math.max(0, total - fuera)).replace(/,00$/, "");
     avisa($("cantidad"));
   }
   $("m-cantidad").addEventListener("input", (e) => {
     e.stopPropagation();
+    tecleado = true;
     aplicar();
     explicar();
   });
   for (const n of ["m-tipo", "m-cada", "pagas"])
     for (const x of caja.querySelectorAll(`input[name="${n}"]`))
       x.addEventListener("input", () => {
-        aplicar();
+        if (tecleado) aplicar();
+        else if (n !== "pagas" && $("m-cantidad").value) $("m-cantidad").value = enSuFormato();
         explicar();
       });
 
@@ -85,8 +92,8 @@ export function crearDatos({ $, numero, sueldo, perfil, comunidades, formato, ir
 
   function enSuFormato() {
     const N = sueldo();
-    if (marcado("m-tipo") === "neto") return marcado("m-cada") === "mes" ? n2.format(N.paga).replace(/,00$/, "") : n0.format(N.neto);
-    return marcado("m-cada") === "mes" ? n2.format(N.escrito / N.perfil.pagas).replace(/,00$/, "") : n0.format(N.escrito);
+    if (marcado("m-tipo") === "neto") return marcado("m-cada") === "mes" ? (modo() === "neto" ? $("cantidad").value : n2.format(N.paga).replace(/,00$/, "")) : n0.format(N.neto);
+    return marcado("m-cada") === "mes" ? n2.format(N.escrito / N.perfil.pagas).replace(/,00$/, "") : n2.format(N.escrito).replace(/,00$/, "");
   }
 
   function explicar() {
@@ -108,7 +115,8 @@ export function crearDatos({ $, numero, sueldo, perfil, comunidades, formato, ir
       lugar: `${comunidades[$("comunidad").value]}, ${p.edad} años`,
       familia: [p.hijos ? `${p.hijos} ${p.hijos === 1 ? "hijo" : "hijos"}` : "Sin hijos", sit === "2" && "tu pareja casi no tiene ingresos", sit === "1" && p.hijos && "los crías sin pareja", p.discapacidad && "discapacidad reconocida"].filter(Boolean).join(", "),
       casa: `${CASAS[casa]}${casa === "familia" ? "" : `, ${$("g-casa").value} € al mes`}. ${personas === 1 ? "Vives sin nadie más" : `Sois ${personas === 5 ? "5 o más" : personas}`}`,
-      trabajo: `Desde ${$("alta-mes").selectedOptions[0].textContent} de ${$("alta-anio").value}, ${$("cotizados").value} años cotizados y ${eur(numero($("ahorrado").value))} ahorrados`,
+      trabajo: `Desde el ${$("alta-dia").value} de ${$("alta-mes").selectedOptions[0].textContent} de ${$("alta-anio").value}, ${$("contrato").value === "temporal" ? "contrato temporal" : "contrato indefinido"}, ${$("cotizados").value} años cotizados en total`,
+      ahorro: eur(numero($("ahorrado").value)),
     };
   }
 
@@ -143,10 +151,12 @@ export function crearDatos({ $, numero, sueldo, perfil, comunidades, formato, ir
     const hijos = +$("hijos").value;
     for (const x of caja.querySelectorAll("[data-si=hijos]")) x.hidden = !hijos;
     caja.querySelector('input[name="b-situacion"][value="1"]').parentElement.hidden = !hijos;
-    $("m-flexible").hidden = !(numero($("flexible").value) > 0) || (marcado("m-tipo") === "neto" && marcado("m-cada") === "mes" && document.querySelector('input[name="modo"]:checked').value === "neto");
+    $("m-flexible").hidden = !(numero($("flexible").value) > 0) || modo() === "neto" || (tecleado && marcado("m-tipo") === "neto");
     const casa = marcado("b-casa");
     $("m-casa-caja").hidden = !casa || casa === "familia";
     $("m-casa-rotulo").textContent = { alquiler: "¿Cuánto pagas de alquiler al mes?", hipoteca: "¿Cuánto pagas de hipoteca al mes?", pagada: "¿Cuánto pagas de comunidad al mes?" }[casa] ?? "";
+    const conFecha = hechos.has("trabajo") || ["m-dia", "m-mes", "m-anio"].every((k) => $(k).value);
+    $("m-antiguedad").textContent = conFecha && !$("despido-datos").hidden ? `${$("despido-texto").textContent.split(",")[0]}. Si fuera un despido improcedente, tu indemnización sería de ${eur(improcedente())}.` : "";
     $("m-otros-caja").hidden = +$("personas").value < 2;
     explicar();
   }
@@ -157,7 +167,14 @@ export function crearDatos({ $, numero, sueldo, perfil, comunidades, formato, ir
     const nuevo = id.startsWith("paso-") ? id.slice(5) : null;
     if (nuevo && nuevo !== paso && !guiado && !hechos.size) guiado = true;
     if (!nuevo) guiado = false;
-    if (nuevo === "sueldo" && paso !== "sueldo") $("m-cantidad").value = hechos.has("sueldo") ? enSuFormato() : "";
+    if (nuevo === "sueldo" && paso !== "sueldo") {
+      tecleado = false;
+      if (hechos.has("sueldo")) {
+        if (modo() === "neto") [["m-tipo", "neto"], ["m-cada", "mes"]].forEach(([n, v]) => marca(n, v));
+        else if (marcado("m-tipo") === "neto") [["m-tipo", "bruto"], ["m-cada", "anio"]].forEach(([n, v]) => marca(n, v));
+      }
+      $("m-cantidad").value = hechos.has("sueldo") ? enSuFormato() : "";
+    }
     if (nuevo === "sueldo" && paso !== "sueldo") $("m-aparte").open = EXTRAS.some((k) => numero($(k).value) > 0);
     paso = PASOS.includes(nuevo) ? nuevo : null;
     $("datos-resumen").hidden = !!paso;
@@ -180,8 +197,9 @@ export function crearDatos({ $, numero, sueldo, perfil, comunidades, formato, ir
     if (paso === "lugar" && !$("m-comunidad").value) return ["m-comunidad", "Elige tu comunidad o pulsa Saltar."];
     if (paso === "lugar" && !edadBuena()) return ["m-edad", "Escribe tu edad, entre 16 y 99 años."];
     if (paso === "casa" && !marcado("b-casa")) return ["preguntas", "Elige cómo es tu casa o pulsa Saltar."];
-    if (paso === "trabajo" && !($("m-mes").value && $("m-anio").value)) return [$("m-mes").value ? "m-anio" : "m-mes", "Elige el mes y el año en que entraste, o pulsa Saltar."];
-    if (paso === "trabajo" && !$("m-ahorrado").value.trim()) return ["m-ahorrado", "Escribe tus ahorros, aunque sea un 0, o pulsa Saltar."];
+    const vacio = ["m-dia", "m-mes", "m-anio"].find((k) => !$(k).value);
+    if (paso === "trabajo" && vacio) return [vacio, "Elige el día, el mes y el año en que entraste. Si no recuerdas el día, pon el 1."];
+    if (paso === "ahorro" && !$("m-ahorrado").value.trim()) return ["m-ahorrado", "Escribe tus ahorros, aunque sea un 0, o pulsa Saltar."];
     return null;
   }
   const seguir = () => ir(guiado ? `paso-${PASOS[PASOS.indexOf(paso) + 1]}` : "mis-datos");
@@ -231,8 +249,9 @@ export function crearDatos({ $, numero, sueldo, perfil, comunidades, formato, ir
     mostrar,
     estado: () => ({ hechos: [...hechos], tipo: marcado("m-tipo"), cada: marcado("m-cada") }),
     recuperar: (s) => {
-      if (!s) return PASOS.slice(0, 5).forEach((k) => hechos.add(k));
+      if (!s) return PASOS.slice(0, -1).forEach((k) => hechos.add(k));
       s.hechos.forEach((k) => hechos.add(k));
+      if (s.hechos.includes("trabajo")) hechos.add("ahorro");
       for (const [n, v] of [["m-tipo", s.tipo], ["m-cada", s.cada]]) caja.querySelector(`input[name="${n}"][value="${v}"]`).checked = true;
     },
   };

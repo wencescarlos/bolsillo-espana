@@ -161,5 +161,7 @@ export function crearDespido({ $, numero, sueldo }) {
     grafica(N.bruto, entrada, fecha, I.importe ? motivo : "improcedente");
   }
 
-  return { pintar, copiar };
+  const improcedente = () => indemnizacion(sueldo().bruto, lee("entrada"), lee("fecha"), "improcedente").importe;
+
+  return { pintar, copiar, improcedente };
 }
