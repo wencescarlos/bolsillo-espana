@@ -111,12 +111,12 @@ export function crearDespido({ $, numero, sueldo }) {
     const I = f.detalle;
 
     $("despido-titulo").textContent = I.importe ? `Tu indemnización sería de ${e0(I.importe)}` : "En este caso no suele haber indemnización";
-    $("despido-texto").textContent = `Entraste el ${largo(entrada)} y llevas ${tiempo(I.meses)}, con un sueldo de ${e0(N.bruto)} brutos al año. ${I.importe ? `Con el finiquito recibirías ${e0(f.total)} en total, unos ${e0(f.neto)} netos.` : `Aun así te corresponde el finiquito: ${e0(f.total)}, unos ${e0(f.neto)} netos.`}`;
+    $("despido-texto").textContent = `Entraste el ${largo(entrada)} y llevas ${tiempo(I.meses)}, con un sueldo de ${e0(N.bruto)} brutos al año${N.fuera ? ", contando la retribución flexible" : ""}. ${I.importe ? `Con el finiquito recibirías ${e0(f.total)} en total, unos ${e0(f.neto)} netos.` : `Aun así te corresponde el finiquito: ${e0(f.total)}, unos ${e0(f.neto)} netos.`}`;
 
     const tramos = I.tramos.filter((t) => t.dias > 0);
     $("calculo").innerHTML = I.importe
       ? [
-          ["Tu sueldo de un día", `${e0(N.bruto)} entre 365, con las extras incluidas`, e2(I.diario)],
+          ["Tu sueldo de un día", `${e0(N.bruto)} entre 365, con las extras ${N.fuera ? "y la retribución flexible incluidas" : "incluidas"}`, e2(I.diario)],
           ...tramos.map((t) => [`${tiempo(t.meses)} a ${t.porAnio} días por año`, I.tramos.length > 1 ? t.cuando : "Los meses empezados cuentan enteros", `${N1.format(t.dias)} días`]),
           ...(I.topado ? [["Se aplica el tope", I.tope, `${N1.format(I.dias)} días`]] : []),
           ["Indemnización", `${N1.format(I.dias)} días por ${e2(I.diario)}`, e2(I.importe), 1],

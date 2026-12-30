@@ -27,11 +27,12 @@ export function crearPortada({ $, sueldo, recibo }) {
     for (const x of $("vivo").querySelectorAll("#corte>i,#partes>li")) x.classList.toggle("aparta", !!k && x.dataset.k !== k);
   };
   for (const x of $("vivo").querySelectorAll("#corte>i,#partes>li")) {
-    x.addEventListener("pointerenter", () => mira(x.dataset.k));
+    x.addEventListener("pointerenter", (e) => e.pointerType === "mouse" && mira(x.dataset.k));
     x.addEventListener("pointerleave", () => mira(null));
-    x.addEventListener("focusin", () => mira(x.dataset.k));
+    x.addEventListener("focusin", (e) => e.target.matches(":focus-visible") && mira(x.dataset.k));
     x.addEventListener("focusout", () => mira(null));
   }
+  addEventListener("hashchange", () => mira(null));
   $("vista-vivo").addEventListener("input", (e) => {
     e.stopPropagation();
     vista = e.target.value;
@@ -74,14 +75,15 @@ export function crearPortada({ $, sueldo, recibo }) {
     if (!hay) return;
     const m = recibo(N.bruto, P);
     const mes = vista === "mes";
-    const total = mes ? m.salario : N.bruto;
     const aparte = mes ? m : N;
-    const nombres = [["flexible", "flexible"], ["plan", "plan de empresa"], ["sindicato", "sindicato"]].filter(([k]) => aparte[k] > 0).map((x) => x[1]).join(", ");
+    const flexible = N.fuera ? 0 : aparte.flexible;
+    const total = mes ? m.salario - (N.fuera ? m.flexible : 0) : N.escrito;
+    const nombres = [["flexible", "flexible"], ["plan", "plan de empresa"], ["sindicato", "sindicato"]].filter(([k]) => (k === "flexible" ? flexible : aparte[k]) > 0).map((x) => x[1]).join(", ");
     const valores = {
       "para-ti": mes ? m.neto : N.neto,
       irpf: mes ? m.irpf + m.aCuenta : N.irpf,
       ss: aparte.ss,
-      otros: aparte.flexible + aparte.plan + aparte.sindicato,
+      otros: flexible + aparte.plan + aparte.sindicato,
     };
     const detalle = {
       "para-ti": mes ? "Lo que llega al banco en un mes normal" : "Lo que llega al banco en todo el año",
@@ -120,7 +122,7 @@ export function crearPortada({ $, sueldo, recibo }) {
       x.firstElementChild.style.width = `${Math.max(0, Math.min(1, mil / 100 - i)) * 100}%`;
     });
     const coste = N.bruto + N.especie + N.empresa;
-    [coste, N.bruto, N.neto].forEach((v, i) => {
+    [coste, N.escrito, N.neto].forEach((v, i) => {
       const x = $("escalones").children[i];
       contar(x.querySelector("strong"), v, e0);
       x.querySelector("i b").style.width = `${(v / coste) * 100}%`;

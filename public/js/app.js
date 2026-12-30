@@ -136,6 +136,10 @@ function calcularSueldo() {
   const bruto = neto ? brutoDesdePaga(c, p) : c > 0 ? c + fuera : 0;
   const normal = neto ? 0 : numero($("mes-normal").value);
   p = conMesNormal(bruto, p, normal > 0 ? normal + fuera / 12 : 0);
+  if (fuera && c > 0 && !p.unidas && p.pagas > 12) {
+    const mes = c / (12 + 2 * p.proporcion);
+    p.proporcion *= mes / (mes + fuera / 12);
+  }
   N = { ...nomina(bruto, p), perfil: p, fuera, escrito: Math.max(0, bruto - fuera) };
   const sube = nomina(bruto + 1000, p).neto - N.neto;
   N.sube = bruto > 0 ? sube : 0;
@@ -152,7 +156,7 @@ function calcularSueldo() {
     ["Seguridad Social al año", eur(N.ss)],
     ...(N.aCuenta ? [["IRPF de lo que cobras en especie", eur(N.aCuenta)]] : []),
     ...(N.plan ? [["Tu plan de pensiones de empresa", eur(N.plan)]] : []),
-    ...(N.flexible ? [["Retribución flexible", eur(N.flexible)]] : []),
+    ...(N.flexible ? [[N.fuera ? "Retribución flexible, aparte" : "Retribución flexible", eur(N.flexible)]] : []),
     ...(N.sindicato ? [["Cuota del sindicato", eur(N.sindicato)]] : []),
     ["De 1.000 € de subida te llegan", eur(Math.max(0, sube))],
     ["Lo que cuestas a la empresa", eur(N.bruto + N.especie + N.empresa)],
@@ -195,17 +199,18 @@ const gastos = () => Object.fromEntries(GASTOS.map(([k]) => [k, Math.max(0, nume
 function pintarReparto() {
   const g = gastos();
   const total = Object.values(g).reduce((a, b) => a + b, 0);
-  const mes = N.bruto / 12;
+  const mes = N.escrito / 12;
+  const aparte = (N.plan + N.flexible - N.fuera + N.sindicato) / 12;
   const queda = N.mes + otros() - total;
   const trozos = [
     ["Seguridad Social", N.ss / 12, "#9a6b3f", "#fff"],
     ["IRPF", N.irpf / 12, "#4a636b", "#fff"],
-    ["Otros descuentos de tu nómina", (N.plan + N.flexible + N.sindicato) / 12, "#6b5a94", "#fff"],
+    ["Otros descuentos de tu nómina", aparte, "#6b5a94", "#fff"],
     ...GRUPOS.map(([t, ks, c, l]) => [t, ks.reduce((a, k) => a + g[k], 0), c, l]),
     ["Te queda", Math.max(0, queda), "#f47b20", "#13262d"],
   ].filter((t) => t[1] > 0.5);
   const color = Object.fromEntries(GRUPOS.map(([t, , c]) => [t, c]));
-  pintarFlujo($("flujo"), { sueldo: mes, otros: otros(), ss: N.ss / 12, irpf: N.irpf / 12, aparte: (N.plan + N.flexible + N.sindicato) / 12, grupos: trozos.filter(([t]) => t in color) });
+  pintarFlujo($("flujo"), { sueldo: mes, otros: otros(), ss: N.ss / 12, irpf: N.irpf / 12, aparte, grupos: trozos.filter(([t]) => t in color) });
   $("leyenda").innerHTML = trozos.map(([t, v, c]) => `<li><i style="background:${c}"></i>${t}<b>${eur(v)}</b></li>`).join("");
   $("reparto-texto").textContent = !N.bruto
     ? "Pon tu sueldo en «Mis datos» para ver el reparto."
@@ -302,14 +307,14 @@ function pintarPoder() {
   const a = $("anio-antes").value;
   const deAnio = I.filter(([m]) => m.startsWith(a));
   const antes = deAnio.reduce((s, x) => s + x[1], 0) / deAnio.length;
-  const pagaIgual = Math.round((N.bruto * antes) / I.at(-1)[1] / 100) * 100;
+  const pagaIgual = Math.round((N.escrito * antes) / I.at(-1)[1] / 100) * 100;
   if (!antesMio && document.activeElement !== $("sueldo-antes")) $("sueldo-antes").value = n0.format(pagaIgual);
   const s = numero($("sueldo-antes").value);
   const hoy = (s * I.at(-1)[1]) / antes;
-  const dif = N.bruto - hoy;
+  const dif = N.escrito - hoy;
   const p = hoy ? (dif / hoy) * 100 : 0;
-  $("poder-titulo").textContent = !antesMio && N.bruto ? `Tus ${eur(N.bruto)} de hoy eran como ${eur(pagaIgual)} en ${a}` : !s || !N.bruto ? "¿Ganas más o menos que antes?" : Math.abs(p) < 0.5 ? `Ganas lo mismo que en ${a}` : dif > 0 ? `Has ganado un ${pct(p)} desde ${a}` : `Has perdido un ${pct(-p)} desde ${a}`;
-  $("poder-texto").textContent = !antesMio && N.bruto ? `Los dos sueldos compran lo mismo. Escribe lo que ganabas en ${a} y te digo si has mejorado.` : s ? `Para comprar lo mismo que con ${eur(s)} en ${a} harían falta ${eur(hoy)} hoy. ${!N.bruto ? "Pon tu sueldo en «Mis datos» para comparar." : `Tu sueldo bruto es de ${eur(N.bruto)}: ${dif >= 0 ? `${eur(dif)} por encima` : `${eur(-dif)} por debajo`}.`}` : "";
+  $("poder-titulo").textContent = !antesMio && N.bruto ? `Tus ${eur(N.escrito)} de hoy eran como ${eur(pagaIgual)} en ${a}` : !s || !N.bruto ? "¿Ganas más o menos que antes?" : Math.abs(p) < 0.5 ? `Ganas lo mismo que en ${a}` : dif > 0 ? `Has ganado un ${pct(p)} desde ${a}` : `Has perdido un ${pct(-p)} desde ${a}`;
+  $("poder-texto").textContent = !antesMio && N.bruto ? `Los dos sueldos compran lo mismo. Escribe lo que ganabas en ${a} y te digo si has mejorado.` : s ? `Para comprar lo mismo que con ${eur(s)} en ${a} harían falta ${eur(hoy)} hoy. ${!N.bruto ? "Pon tu sueldo en «Mis datos» para comparar." : `Tu sueldo bruto es de ${eur(N.escrito)}: ${dif >= 0 ? `${eur(dif)} por encima` : `${eur(-dif)} por debajo`}.`}` : "";
   const puntos = I.filter(([m]) => m >= `${a}-01`).map(([m, v]) => [m, (s * v) / antes]);
   $("poder-grafica").setAttribute("aria-label", "Sueldo bruto que haría falta cada mes para comprar lo mismo");
   if (s) lineas($("poder-grafica"), { puntos, formato: eur, color: "#a84600" });

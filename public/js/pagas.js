@@ -150,7 +150,7 @@ export function crearPagas({ $, numero, perfil, sueldo, aplicar }) {
     const N = sueldo();
     const { pagas, proporcion = 1 } = N.perfil;
     PARTES.forEach((k) => ($(k).value = "0"));
-    $("c-base").value = N2.format(N.bruto / (12 + 2 * (pagas > 12 ? proporcion : 1))).replace(/,00$/, "");
+    $("c-base").value = N2.format(N.bruto / (12 + 2 * (pagas > 12 ? proporcion : 1)) - (N.fuera ?? 0) / 12).replace(/,00$/, "");
     $("sistema").value = "todo";
     $("prorrateo").value = pagas > 12 ? "no" : "si";
   };
@@ -168,7 +168,7 @@ export function crearPagas({ $, numero, perfil, sueldo, aplicar }) {
     const p = perfil();
     const N = sueldo();
     const r = calcular(c, o, p);
-    const resto = !mia && N.perfil.unidas ? N.bruto - r.anual : 0;
+    const resto = !mia && N.perfil.unidas ? N.escrito - r.anual : 0;
     ultimo = { anual: r.anual, prorrateo: o.prorrateo, proporcion: r.mes ? r.extra / r.mes : 1 };
     $("c-fijo-fila").hidden = o.sistema !== "fijo";
     $("usar").hidden = !mia || !r.mes || (o.numero !== 2 && !o.prorrateo);
