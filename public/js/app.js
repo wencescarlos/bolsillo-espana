@@ -1,5 +1,6 @@
 import { duda, vigilarCifras } from "./cifras.js";
 import { crearDatos } from "./datos.js";
+import { crearPortada } from "./portada.js";
 import { crearVistas } from "./vistas.js";
 import { REGLAS, nomina, recibo, brutoDesdePaga, conMesNormal } from "./fiscal.js";
 import { declaracion, esCiudad } from "./renta.js";
@@ -124,6 +125,8 @@ const perfil = () => ({
 let N = null;
 let cambio = null;
 
+const portada = crearPortada({ $, sueldo: () => N, recibo });
+
 function calcularSueldo() {
   let p = perfil();
   if (p.situacion === 1 && !p.hijos) p.situacion = 3;
@@ -135,6 +138,7 @@ function calcularSueldo() {
   p = conMesNormal(bruto, p, normal > 0 ? normal + fuera / 12 : 0);
   N = { ...nomina(bruto, p), perfil: p, fuera, escrito: Math.max(0, bruto - fuera) };
   const sube = nomina(bruto + 1000, p).neto - N.neto;
+  N.sube = bruto > 0 ? sube : 0;
   $("rotulo").textContent = neto ? "Lo que te llega en un mes normal" : "Sueldo bruto al año";
   contar($("paga"), neto ? bruto : N.paga, neto ? eur : eur2);
   $("paga-texto").textContent = neto ? `brutos al año, unos ${eur(recibo(bruto, p).salario)} al mes en ${p.pagas} pagas` : p.pagas > 12 ? (p.unidas ? `netos en un mes normal, y ${eur(N.extra)} más al año entre extras y variables` : `netos al mes, y ${eur2(N.extra)} en cada una de las dos pagas extra`) : "netos al mes";
@@ -154,6 +158,7 @@ function calcularSueldo() {
     ["Lo que cuestas a la empresa", eur(N.bruto + N.especie + N.empresa)],
   ];
   $("desglose").innerHTML = datos.map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join("");
+  portada.pintar();
   const s = [COMUNIDADES[$("comunidad").value], `${p.edad} años`, p.hijos ? `${p.hijos} ${p.hijos === 1 ? "hijo" : "hijos"}` : "sin hijos"];
   $("situacion-texto").textContent = [...s, `${p.pagas} pagas`, `reglas de ${p.anio}`].join(", ");
   $("breve").innerHTML = `<span id="breve-ejemplo"></span>Con ${eur(N.escrito)} brutos al año: <b>${eur2(N.paga)}</b> netos al mes`;

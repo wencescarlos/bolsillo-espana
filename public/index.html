@@ -49,7 +49,31 @@
     <p class="oculto" id="paga-aviso" aria-live="polite"></p>
     <div class="resultado">
       <p class="cifra"><b id="paga"></b><span id="paga-texto"></span></p>
-      <details class="perfil"><summary>Ver el desglose</summary><dl id="desglose"></dl></details>
+    </div>
+    <dl id="desglose" hidden></dl>
+    <div class="vivo" id="vivo">
+      <div class="corte-caja">
+        <div class="vivo-cabeza"><h2 id="vivo-titulo"></h2>
+          <fieldset class="tira" id="vista-vivo" aria-label="Ver por"><label><input type="radio" name="vista-vivo" value="mes" checked><span>Un mes</span></label><label><input type="radio" name="vista-vivo" value="anio"><span>El año</span></label></fieldset></div>
+        <div class="corte" id="corte" role="img"></div>
+        <ul class="porciones" id="partes"></ul>
+      </div>
+      <div class="vivo-lado">
+        <div class="pieza pieza-anio">
+          <h2>Tu año, mes a mes</h2>
+          <p class="dato-vivo"><b id="anio-dato"></b> <span id="anio-detalle"></span></p>
+          <div class="anio-vivo" id="anio-vivo" role="img"></div>
+          <p class="nota-vivo" id="anio-nota" hidden></p>
+        </div>
+        <div class="pieza">
+          <h2>De 1.000 € más te llegan <span id="mil"></span></h2>
+          <div class="monedas" id="mil-monedas" aria-hidden="true"></div>
+        </div>
+        <div class="pieza">
+          <h2>De lo que cuestas a lo que cobras</h2>
+          <ul class="escalones" id="escalones"></ul>
+        </div>
+      </div>
     </div>
     <p class="aviso" id="foral" hidden></p>
     <p class="legal">Cálculos orientativos, sin valor oficial. No sustituyen a tu nómina ni a un profesional. <a href="#aviso-legal">Aviso legal</a></p>
