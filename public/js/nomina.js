@@ -284,7 +284,7 @@ ${r.empresa.length ? `<h3>Lo que paga la empresa por ti</h3><p>No sale de tu sue
       L.push(["Parte del Estado", dec.estatal], [esCiudad(c) ? "Parte complementaria" : `Parte de ${nombres[c]}`, dec.autonomica], [`Deducción por vivir en ${nombres[c]}`, -dec.ciudad], ["Deducción por sueldo bajo", -dec.deduccion], ["IRPF del año", dec.total, 1]);
     }
     $("cuentas").innerHTML = N.bruto ? L.filter((q) => q[2] || Math.abs(q[1]) > 0.5).map(([t, v, f]) => `<li${f ? ' class="suma"' : ""}>${t}<b>${v < 0 ? "−" : ""}${e0(Math.abs(v))}</b></li>`).join("") : "";
-    $("cuentas-nota").textContent = !N.bruto ? "" : tramos === "renta" ? "Los mínimos ya están descontados en las dos partes." : esCiudad(c) ? "En Ceuta y Melilla la retención se reduce un 60 %." : P.temporal ? "Con contrato de menos de un año, la retención mínima es del 2 %." : "La retención se calcula igual en todas las comunidades, salvo País Vasco y Navarra.";
+    $("cuentas-nota").textContent = !N.bruto ? "" : P.margen > 1 && tramos === "nomina" ? `Este es el impuesto que te toca. Tu empresa te retendría el ${N2.format(N.tipo)}\u00a0%, porque cuenta también las variables del año anterior, y la diferencia se arregla en la declaración.` : tramos === "renta" ? "Los mínimos ya están descontados en las dos partes." : esCiudad(c) ? "En Ceuta y Melilla la retención se reduce un 60 %." : P.temporal ? "Con contrato de menos de un año, la retención mínima es del 2 %." : "La retención se calcula igual en todas las comunidades, salvo País Vasco y Navarra.";
   }
 
   function pintarRenta(N) {
@@ -335,7 +335,7 @@ ${r.empresa.length ? `<h3>Lo que paga la empresa por ti</h3><p>No sale de tu sue
     const n = 90;
     const L = Array.from({ length: n + 1 }, (_, i) => {
       const b = desde + ((tope - desde) * i) / n;
-      const q = nomina(b + N.fuera, N.perfil);
+      const q = nomina(b + N.fuera, { ...N.perfil, margen: 0 });
       return [b, (q.irpf / b) * 100, (q.ss / b) * 100];
     });
     const max = Math.max(45, ...L.map((q) => q[1] + q[2])) * 1.05;
@@ -348,7 +348,7 @@ ${r.empresa.length ? `<h3>Lo que paga la empresa por ti</h3><p>No sale de tu sue
 <text x="4" y="${H - 7}">${e0(desde)}</text><text x="${W - 4}" y="${H - 7}" text-anchor="end">${e0(tope)}</text><g></g>`;
     const g = svg.querySelector("g");
     const marca = (b) => {
-      const q = nomina(b + N.fuera, N.perfil);
+      const q = nomina(b + N.fuera, { ...N.perfil, margen: 0 });
       const x = X(b);
       const t = ((q.irpf + q.ss) / b) * 100;
       const lado = x > W * 0.66 ? "end" : x < W * 0.34 ? "start" : "middle";
@@ -368,8 +368,8 @@ ${r.empresa.length ? `<h3>Lo que paga la empresa por ti</h3><p>No sale de tu sue
   }
 
   function pintarAnios(N) {
-    const a = nomina(N.bruto, { ...N.perfil, anio: ANTES });
-    const b = nomina(N.bruto, { ...N.perfil, anio: DESPUES });
+    const a = nomina(N.bruto, { ...N.perfil, anio: ANTES, margen: 0 });
+    const b = nomina(N.bruto, { ...N.perfil, anio: DESPUES, margen: 0 });
     const d = b.paga - a.paga;
     $("anios-titulo").textContent = !N.bruto ? `De ${ANTES} a ${DESPUES}` : Math.abs(d) < 0.5 ? `En ${DESPUES} cobras casi lo mismo` : `En ${DESPUES} cobras ${e2(Math.abs(d))} ${d > 0 ? "más" : "menos"} al mes`;
     const [r, q] = [REGLAS[ANTES], REGLAS[DESPUES]];
@@ -411,7 +411,7 @@ ${r.empresa.length ? `<h3>Lo que paga la empresa por ti</h3><p>No sale de tu sue
   function pintarIrpf(N) {
     if (N.bruto !== ultimo) prueba = null;
     ultimo = N.bruto;
-    const T = prueba == null ? N : { ...nomina(prueba + N.fuera, N.perfil), perfil: N.perfil, fuera: N.fuera, escrito: prueba };
+    const T = prueba == null ? N : { ...nomina(prueba + N.fuera, { ...N.perfil, margen: 0 }), perfil: N.perfil, fuera: N.fuera, escrito: prueba };
     if (prueba == null) $("prueba").value = N.escrito;
     $("prueba-valor").textContent = e0(T.escrito);
     $("prueba-volver").hidden = prueba == null;

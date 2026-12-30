@@ -1,6 +1,6 @@
 import { ANTES, DESPUES } from "./anios.js";
 import { alVer, contar, pon } from "./animar.js";
-import { REGLAS, ULTIMAS_REGLAS, nomina } from "./fiscal.js";
+import { REGLAS, ULTIMAS_REGLAS, margenPara, nomina } from "./fiscal.js";
 import { MESES, crearMeses } from "./meses.js";
 import { declaracion } from "./renta.js";
 
@@ -48,13 +48,17 @@ export function proyectar(antes, variables, { subida, cambios }) {
   return { mes, extra, variables: v, total: mes * 12 + extra * 2 + Object.values(v).reduce((a, x) => a + x, 0) };
 }
 
-export function retencionJusta(bruto, fijo, perfil, comunidad) {
+export function margenDeEmpresa(antes, plan, variables) {
+  const previsto = plan.mes * 12 + plan.extra * 2 + antes.suelto + Object.values(variables).reduce((a, v) => a + v, 0);
+  return Math.max(0, previsto - plan.total);
+}
+
+export function ajusteRenta(bruto, perfil, comunidad) {
   const dec = declaracion(bruto, perfil, comunidad);
   if (!dec) return null;
   const N = nomina(bruto, perfil);
   const sujeto = bruto - N.flexible;
-  const corta = Math.min(N.tipo, nomina(fijo, perfil).tipo);
-  return { total: dec.total, tipo: N.tipo, corta, justa: sujeto > 0 ? Math.max(0, ((dec.total - N.aCuenta) / sujeto) * 100) : 0, falta: dec.total - N.aCuenta - (sujeto * corta) / 100 };
+  return { total: dec.total, devuelve: N.irpf - dec.total, justa: sujeto > 0 ? Math.max(0, ((dec.total - N.aCuenta) / sujeto) * 100) : 0 };
 }
 
 export function crearProximo({ $, D, numero, sueldo, comunidad, ponSueldo }) {
@@ -106,7 +110,10 @@ export function crearProximo({ $, D, numero, sueldo, comunidad, ponSueldo }) {
     } else abiertos.add(k);
     $(`y-${k}`).dispatchEvent(new Event("input", { bubbles: true }));
   });
-  const aplicar = () => ponSueldo({ ...guardado, modo: "bruto", anio: `${DESPUES}`, cantidad: cifra(plan.total), "mes-normal": cifra(plan.mes), "cada-extra": cifra(plan.extra) });
+  const aplicar = () => {
+    guardado = { ...guardado, margen: plan.margen };
+    ponSueldo({ ...guardado, modo: "bruto", anio: `${DESPUES}`, cantidad: cifra(plan.total), "mes-normal": cifra(plan.mes), "cada-extra": cifra(plan.extra) });
+  };
   function cambiarAnio(siguiente) {
     if (siguiente === !!guardado || !plan) return;
     if (siguiente) {
@@ -182,15 +189,21 @@ export function crearProximo({ $, D, numero, sueldo, comunidad, ponSueldo }) {
     }
     const subida = Math.max(-50, Math.min(100, numero($("y-subida").value)));
     const fuera = N.fuera;
-    const p26 = { ...N.perfil, anio: ANTES };
-    const p27 = { ...N.perfil, anio: DESPUES };
+    const p26 = { ...N.perfil, anio: ANTES, margen: 0 };
+    const p27 = { ...N.perfil, anio: DESPUES, margen: 0 };
     const modos = { fijo: Object.fromEntries(claves.map((k) => [k, 0])), previsto: cambios, todo: {} };
-    const haz = (q) => proyectar(antes, variables, { subida, cambios: modos[q] });
+    const suyo = Math.min(50, numero($("y-irpf").value));
+    const haz = (q) => {
+      const x = proyectar(antes, variables, { subida, cambios: modos[q] });
+      return { ...x, margen: suyo > 0 ? margenPara(x.total + fuera, p27, suyo) : margenDeEmpresa(antes, x, variables) };
+    };
+    const enNomina = (x) => nomina(x.total + fuera, { ...p27, margen: x.margen });
     const varia = suma(variables) > 1;
     if (!varia) nivel = "previsto";
     plan = haz(nivel);
     const A = nomina(antes.total + fuera, p26);
-    const B = nomina(plan.total + fuera, p27);
+    const B = enNomina(plan);
+    const limpio = nomina(plan.total + fuera, p27);
 
     $("y-reglas").textContent = REGLAS[DESPUES].provisional ? `Las reglas de ${DESPUES} aún no se han publicado del todo. Mientras tanto uso las de ${ULTIMAS_REGLAS}.` : "";
     $("y-estreno").textContent = mios.has("estreno") ? `Empieza un año nuevo y tus datos han pasado a ${ANTES}. Revísalos con lo que has cobrado de verdad.` : "";
@@ -210,7 +223,7 @@ export function crearProximo({ $, D, numero, sueldo, comunidad, ponSueldo }) {
       const k = x.querySelector("input").value;
       const q = haz(k);
       x.querySelector("input").checked = k === nivel;
-      contar(x.querySelector("strong"), nomina(q.total + fuera, p27).neto, e0);
+      contar(x.querySelector("strong"), enNomina(q).neto, e0);
       x.querySelector("small").textContent = `${e0(q.total)} brutos`;
     }
 
@@ -234,18 +247,15 @@ export function crearProximo({ $, D, numero, sueldo, comunidad, ponSueldo }) {
     ].filter(([, a, b]) => Math.abs(a) > 0.5 || Math.abs(b) > 0.5);
     $("y-tabla").innerHTML = `<table><thead><tr><th scope="col">Al año</th><th scope="col">${ANTES}</th><th scope="col">${DESPUES}</th><th scope="col">Cambio</th></tr></thead><tbody>${filas.map(([n, a, b, f]) => `<tr${f ? ' class="tuya"' : ""}><th scope="row">${n}</th><td>${e0(a)}</td><td>${e0(b)}</td><td>${Math.abs(b - a) < 0.5 ? "Igual" : `${b > a ? "+" : ""}${e0(b - a)}`}</td></tr>`).join("")}</tbody></table>`;
 
-    const queda = claves.filter((k) => plan.variables[k] > 1).map((k) => [CONCEPTOS[k][0], plan.variables[k], Math.max(0, B.neto - nomina(plan.total + fuera - plan.variables[k], p27).neto)]);
+    const queda = claves.filter((k) => plan.variables[k] > 1).map((k) => [CONCEPTOS[k][0], plan.variables[k], Math.max(0, limpio.neto - nomina(plan.total + fuera - plan.variables[k], p27).neto)]);
     $("y-queda-caja").hidden = !queda.length;
     pon($("y-queda"), queda.map(([n, v, q]) => `<div class="mas"><div>${n}<small>De ${e0(v)} brutos</small></div><b>${e0(q)}</b><span><i style="width:${Math.min(100, (q / v) * 100)}%"></i></span></div>`).join(""));
 
-    const R = retencionJusta(plan.total + fuera, plan.mes * 12 + plan.extra * 2 + fuera, p27, comunidad());
-    $("y-irpf-caja").hidden = !R;
-    if (R) {
-      const pide = Math.ceil(R.justa * 10) / 10;
-      const mira = R.tipo - R.corta > 0.3 && R.falta > 50;
-      $("y-irpf-titulo").textContent = pide - R.tipo > 0.1 ? `Para no pagar en la declaración, pide un ${pc(pide)} de IRPF` : `Con un ${N2.format(R.tipo)}\u00a0% de IRPF vas bien`;
-      $("y-irpf-texto").textContent = `${pide - R.tipo > 0.1 ? `Con este sueldo te retendrían el ${N2.format(R.tipo)}\u00a0%, un poco menos de lo que te tocaría en tu comunidad.` : "Es lo que te tocaría con este sueldo, y llega para cubrir la declaración."}${mira ? ` Mira tu nómina de enero: si la empresa solo cuenta tu sueldo fijo, te retendrá cerca del ${N2.format(R.corta)}\u00a0% y la declaración te saldría a pagar unos ${e0(R.falta)}.` : ""} Puedes pedir por escrito que te retengan más, nunca menos.`;
-    }
+    const R = ajusteRenta(plan.total + fuera, { ...p27, margen: plan.margen }, comunidad());
+    const tipo = `${N2.format(B.tipo)}\u00a0%`;
+    $("y-irpf-titulo").textContent = `Te retendrían el ${tipo}${!R || Math.abs(R.devuelve) < 100 ? "" : R.devuelve > 0 ? ` y Hacienda te devolvería unos ${e0(R.devuelve)}` : ` y la declaración saldría a pagar unos ${e0(-R.devuelve)}`}`;
+    $("y-irpf-texto").textContent = `${suyo > 0 ? "Es el porcentaje que has puesto." : plan.margen > 1 ? `Es el porcentaje que tocaría a tu empresa: tiene que contar, como mínimo, las variables que cobraste en ${ANTES}, aunque no sepas si las repetirás.` : "Es el que sale con este sueldo."}${R && R.devuelve >= 100 ? ` Con lo que has puesto te retendrían de más, y lo recuperas en la declaración que se hace en ${DESPUES + 1}.` : R && R.devuelve <= -100 ? ` Para no pagar entonces, puedes pedir por escrito que te retengan el ${pc(Math.ceil(R.justa * 10) / 10)}.` : ""}${suyo > 0 ? "" : ` Cuando tengas la nómina de enero, pon arriba el porcentaje que sale en ella.`}`;
+    if (guardado && Math.abs((guardado.margen ?? 0) - plan.margen) > 0.5) pendiente = true;
     if (pendiente) {
       pendiente = false;
       if (guardado) aplicar();
@@ -255,6 +265,7 @@ export function crearProximo({ $, D, numero, sueldo, comunidad, ponSueldo }) {
   alVer($("y-meses"), () => $("y-meses").closest(".pieza").classList.add("sale"));
   return {
     pintar,
+    margen: () => guardado?.margen ?? 0,
     meses: () => (vistas.meses && Math.abs(vistas.total - sueldo().escrito) < 2 ? vistas : null),
     fijo: (bruto, mes, extra, pagas) => {
       const variables = apuntadas();

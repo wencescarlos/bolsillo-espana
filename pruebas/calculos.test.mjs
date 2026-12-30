@@ -450,7 +450,7 @@ test("la paga extra propia se separa del mes normal y de las variables", async (
 });
 
 test("la simulación de 2027 parte de lo cobrado en 2026 y solo cuenta lo que se ha escrito", async () => {
-  const { repartir, proyectar, retencionJusta } = await import("../public/js/proximo.js");
+  const { repartir, proyectar, margenDeEmpresa, ajusteRenta } = await import("../public/js/proximo.js");
   const variables = { horas: 4000, formacion: 500, pluses: 0, comisiones: 0, beneficios: 3000, otros: 0 };
   const a = repartir({ bruto: 50000, mes: 2800, extra: 1500, pagas: 14, variables });
   assert.equal(a.suelto, 50000 - 2800 * 12 - 3000 - 7500);
@@ -464,8 +464,16 @@ test("la simulación de 2027 parte de lo cobrado en 2026 y solo cuenta lo que se
   const c = repartir({ bruto: 28000, mes: 0, extra: 0, pagas: 14, variables: { horas: 0 } });
   assert.ok(Math.abs(c.mes - 2000) < 1e-6 && Math.abs(c.extra - 2000) < 1e-6);
   const p = { anio: 2027, pagas: 14, edad: 35, situacion: 3, hijos: 0, hijosMenores3: 0, compartidos: true, discapacidad: 0, temporal: false, ceutaMelilla: false };
-  const r = retencionJusta(50000, 36600, p, "Castilla - La Mancha");
-  assert.ok(r.corta < r.tipo && r.falta > 0 && r.justa > r.corta);
+  const { margenPara } = await import("../public/js/fiscal.js");
+  const d = proyectar(a, variables, { subida: 0, cambios: { horas: 0, formacion: 0, beneficios: 0 } });
+  const margen = margenDeEmpresa(a, d, variables);
+  assert.ok(Math.abs(margen - (4000 + 500 + 3000 + a.suelto)) < 0.01);
+  const con = nomina(d.total, { ...p, margen });
+  assert.equal(con.tipo, nomina(50000, p).tipo);
+  assert.ok(Math.abs(con.irpf - (d.total * con.tipo) / 100) < 0.01);
+  assert.ok(ajusteRenta(d.total, { ...p, margen }, "Castilla - La Mancha").devuelve > 1000);
+  assert.ok(Math.abs(ajusteRenta(d.total, p, "Castilla - La Mancha").devuelve) < 100);
+  assert.ok(Math.abs(nomina(40000, { ...p, margen: margenPara(40000, p, 25) }).tipo - 25) < 0.02);
 });
 
 test("la página cambia de año sola y avisa si faltan las reglas nuevas", async () => {

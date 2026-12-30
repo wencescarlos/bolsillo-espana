@@ -136,8 +136,10 @@ export function pasos(dinero, perfil) {
 
 export function retencion(bruto, perfil) {
   if (!(bruto > 0)) return { tipo: 0, importe: 0, aCuenta: 0 };
-  const { tipo, importe, aCuenta } = pasos(bruto, perfil);
-  return { tipo, importe, aCuenta };
+  const { tipo, importe, aCuenta, especie, flexible } = pasos(bruto, perfil);
+  if (!perfil.margen) return { tipo, importe, aCuenta };
+  const previsto = pasos(Math.max(1, bruto + perfil.margen), perfil).tipo;
+  return { tipo: previsto, importe: redondear(((bruto - flexible) * previsto) / 100), aCuenta: redondear((especie * previsto) / 100) };
 }
 
 const LINEAS = ["comunes", "mei", "desempleo", "formacion", "fogasa"];
@@ -198,7 +200,18 @@ export function conMesNormal(bruto, perfil, mes, extra = 0) {
   return { ...perfil, proporcion: resto / 2 / mes, unidas: true, fija: extra * 2 < resto ? extra : 0 };
 }
 
-export const soloSueldo = (perfil) => ({ ...perfil, especie: 0, plan: 0, flexible: 0, sindicato: 0 });
+export function margenPara(bruto, perfil, porcentaje) {
+  let a = -bruto;
+  let b = 2e6;
+  for (let i = 0; i < 60; i++) {
+    const m = (a + b) / 2;
+    if (pasos(Math.max(1, bruto + m), perfil).tipo < porcentaje) a = m;
+    else b = m;
+  }
+  return b;
+}
+
+export const soloSueldo = (perfil) => ({ ...perfil, especie: 0, plan: 0, flexible: 0, sindicato: 0, margen: 0 });
 
 export function brutoDesdePaga(paga, perfil, extra = 0) {
   let a = 0;
