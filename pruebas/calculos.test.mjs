@@ -652,3 +652,61 @@ test("cada apartado dice qué le falta", async () => {
   assert.deepEqual(queFalta("energia", () => false), []);
   assert.ok(Object.keys(PIDE).every((k) => !queFalta(k, () => true).length));
 });
+
+test("préstamo personal", async () => {
+  const { prestamo, adelantarPrestamo } = await import("../public/js/prestamo.js");
+  const { tae } = await import("../public/js/hipoteca.js");
+  const P = prestamo({ importe: 10000, interes: 8, meses: 60 });
+  assert.ok(Math.abs(P.cuota - 202.76) < 0.01);
+  assert.ok(Math.abs(P.tae - ((1 + 0.08 / 12) ** 12 - 1) * 100) < 1e-6);
+  const caro = prestamo({ importe: 10000, interes: 8, meses: 60, apertura: 2, seguro: 10 });
+  assert.ok(caro.tae > P.tae + 2);
+  assert.ok(Math.abs(caro.coste - P.coste - 200 - 600) < 1e-6);
+  assert.ok(Math.abs(tae(1000, [...Array(11).fill(0), 1100]) - 10) < 1e-6);
+  assert.equal(prestamo({ importe: 1200, interes: 0, meses: 12 }).tae, 0);
+  const antes = adelantarPrestamo({ importe: 10000, interes: 8, meses: 60, extra: 2000, pagadas: 24 });
+  assert.equal(antes.comision, 1);
+  assert.ok(antes.porPlazo.ahorra > antes.porCuota.ahorra);
+  assert.equal(adelantarPrestamo({ importe: 10000, interes: 8, meses: 60, extra: 2000, pagadas: 48 }).comision, 0.5);
+});
+
+test("hipoteca fija, variable y mixta", async () => {
+  const { calcularOferta, empate } = await import("../public/js/ofertas-hipoteca.js");
+  const { resumen, plan, pendiente } = await import("../public/js/hipoteca.js");
+  const base = { capital: 150000, anios: 25, hoy: 3, luego: 3 };
+  const fija = { ...base, clase: "fija", interes: 3.5 };
+  const variable = { ...base, clase: "variable", diferencial: 0.5 };
+  const r = resumen(150000, 3.5, 25);
+  for (const x of [fija, variable, { ...base, clase: "mixta", interes: 3.5, fijos: 10, diferencial: 0.5 }]) {
+    const R = calcularOferta(x);
+    assert.ok(Math.abs(R.total - r.total) < 1e-4);
+    assert.ok(Math.abs(R.tae - ((1 + 0.035 / 12) ** 12 - 1) * 100) < 1e-6);
+  }
+  assert.ok(Math.abs(empate(fija, variable) - 3) < 1e-6);
+  assert.ok(empate({ ...fija, seguros: 300 }, variable) > 3);
+  assert.ok(calcularOferta({ ...variable, luego: 6 }).mayor > calcularOferta(fija).mayor);
+  const P = plan({ capital: 150000, meses: 300, tipo: () => 3.5 });
+  assert.equal(P.debe.length, 26);
+  assert.ok(Math.abs(P.debe[10] - pendiente(150000, 3.5, 300, 120)) < 1e-4);
+});
+
+test("ahorros para comprar una casa", async () => {
+  const { loNecesario, precioPorAhorro, precioPorSueldo } = await import("../public/js/necesitas.js");
+  const { cuota } = await import("../public/js/hipoteca.js");
+  const gasto = (precio, prestamo) => gastosCompra({ precio, comunidad: "Aragón", nueva: false, prestamo });
+  const R = loNecesario({ precio: 200000, presta: 80, muebles: 5000, colchon: 3000, gasto });
+  assert.ok(Math.abs(R.entrada - 40000) < 1e-6);
+  assert.ok(Math.abs(R.total - 48000 - gasto(200000, true).total) < 1e-6);
+  const p = precioPorAhorro({ ahorros: R.total, presta: 80, muebles: 5000, colchon: 3000, gasto });
+  assert.ok(Math.abs(p - 200000) < 1);
+  assert.equal(precioPorAhorro({ ahorros: 500, presta: 80, gasto }), 0);
+  const s = precioPorSueldo({ neto: 2000, cuotas: 100, interes: 3, anios: 30, presta: 80 });
+  assert.ok(Math.abs(cuota(s * 0.8, 3, 360) - 600) < 1e-6);
+});
+
+test("los miles escritos con punto no se toman por decimales", async () => {
+  const { conMiles, conPuntos } = await import("../public/js/cifras.js");
+  assert.equal(conPuntos(conMiles("180,000"), ""), "180.000");
+  assert.equal(conPuntos(conMiles("1.250,000"), ""), "1.250.000");
+  assert.equal(conPuntos(conMiles("180,50"), ""), "180,50");
+});

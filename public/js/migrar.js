@@ -19,7 +19,14 @@ const EJEMPLOS = {
 const cifra = (t) => +String(t ?? "").replace(/\./g, "").replace(",", ".") || 0;
 
 export function sinEjemplos(s, ahora = new Date()) {
-  if (!s || s.version >= 2) return s;
+  if (!s || s.version >= 3) return s;
+  const c = { ...s.campos };
+  if (["0,6", "3"].includes(c.interes)) c.interes = c["ad-interes"] = "";
+  return { ...sinAntiguos({ ...s, campos: c }, ahora), version: 3 };
+}
+
+function sinAntiguos(s, ahora) {
+  if (s.version >= 2) return s;
   const c = { ...s.campos };
   const hechos = s.datos ? s.datos.hechos : ["sueldo", "lugar", "familia"];
   const edad = +c.edad || 35;
@@ -35,5 +42,5 @@ export function sinEjemplos(s, ahora = new Date()) {
   if (!c.precio) c["ad-debe"] = c["ad-anios"] = c["ad-interes"] = "";
   const mios = s.mios ?? [];
   for (const id of Object.keys(c)) if (id.startsWith("g-") && !mios.includes(id.slice(2))) c[id] = "";
-  return { ...s, campos: c, mios, version: 2, datos: { ...(s.datos ?? {}), hechos: hechos.filter((k) => k !== "ahorro" || c.ahorrado) } };
+  return { ...s, campos: c, mios, datos: { ...(s.datos ?? {}), hechos: hechos.filter((k) => k !== "ahorro" || c.ahorrado) } };
 }

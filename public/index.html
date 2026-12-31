@@ -26,6 +26,9 @@
 <link rel="preload" href="fuentes/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/estilo.css">
 <link rel="modulepreload" href="js/adelantar.js">
+<link rel="modulepreload" href="js/prestamo.js">
+<link rel="modulepreload" href="js/ofertas-hipoteca.js">
+<link rel="modulepreload" href="js/necesitas.js">
 <link rel="modulepreload" href="js/ahorro.js">
 <link rel="modulepreload" href="js/animar.js">
 <link rel="modulepreload" href="js/anios.js">
@@ -1073,6 +1076,43 @@
     <p class="nota">Solo pueden subirlo una vez al año, si el contrato lo prevé y te avisan por escrito. Vale para vivienda habitual, no para locales ni alquileres de temporada. Sigue el Real Decreto-ley 29/2026, vigente desde el 8 de octubre. Es una orientación, no un consejo legal. El precio de referencia se consulta en la web del Ministerio de Vivienda.</p>
   </section>
 
+  <section class="ancho" id="necesitas">
+    <h2 id="ca-titulo">¿Cuánto necesito para comprar una casa?</h2>
+    <p id="ca-texto" aria-live="polite"></p>
+    <div class="campos corta">
+      <label>Precio de la casa<span class="euro"><input data-copia="precio" inputmode="decimal" maxlength="11"><i>€</i></span></label>
+      <label>Lo que tienes ahorrado<span class="euro"><input data-copia="ahorrado" inputmode="decimal" maxlength="11"><i>€</i></span></label>
+      <label>Dónde está la casa<select data-copia="gc-comunidad"></select></label>
+      <label>La casa es<select data-copia="gc-clase"></select></label>
+      <label>Muebles y reforma<span class="euro"><input id="ca-muebles" inputmode="decimal" value="" maxlength="11"><i>€</i></span></label>
+      <label>Ahorros que no quieres tocar<span class="euro"><input id="ca-colchon" inputmode="decimal" value="" maxlength="11"><i>€</i></span></label>
+      <label>Puedes guardar al mes<span class="euro"><input id="ca-mes" inputmode="decimal" value="" maxlength="11"><i>€</i></span></label>
+    </div>
+    <label class="mando" for="ca-presta"><span>El banco te presta el <b id="ca-presta-valor"></b> del precio</span><input id="ca-presta" type="range" min="50" max="100" step="5" value="80"></label>
+    <div id="ca-datos">
+      <div id="ca-barra"></div>
+      <div class="dos aparte">
+        <div><h3>Lo que necesitas ahorrado</h3><ul class="lista partida" id="ca-partes"></ul></div>
+        <div><h3>Lo que cuesta la casa</h3><ul class="lista partida" id="ca-total"></ul></div>
+      </div>
+      <h3 class="aparte">Según lo que te preste el banco</h3>
+      <div class="tabla" id="ca-tabla" tabindex="0" role="region" aria-label="Ahorros necesarios según lo que presta el banco"></div>
+      <button type="button" class="accion" id="ca-usar">Usar esta entrada en Hipoteca</button>
+      <p id="ca-usado" aria-live="polite"></p>
+    </div>
+    <h3 class="aparte" id="ca-tope-titulo"></h3>
+    <p id="ca-tope-texto"></p>
+    <div class="campos corta">
+      <label>Sueldo neto al mes de quien compra contigo<span class="euro"><input id="ca-otro" inputmode="decimal" value="" maxlength="11"><i>€</i></span></label>
+      <label>Otras cuotas que pagáis al mes<span class="euro"><input id="ca-cuotas" inputmode="decimal" value="" maxlength="11"><i>€</i></span></label>
+      <label>Años de hipoteca<input data-copia="plazo" type="number" min="5" max="40" inputmode="numeric"></label>
+      <label>Tipo<select data-copia="clase"></select></label>
+      <label><span data-rotulo></span><span class="euro"><input data-copia="interes" inputmode="decimal" maxlength="5"><i>%</i></span></label>
+    </div>
+    <ul class="lista partida" id="ca-tope"></ul>
+    <p class="nota" id="ca-nota">Lo habitual es que el banco preste hasta el 80&nbsp;% del precio o de la tasación, lo que sea menor, y que la cuota no pase del 30 al 35&nbsp;% de lo que entra en casa. Aquí se usa el 35&nbsp;%. Los impuestos y gastos son los de <a href="#gastos-compra">Gastos de compra</a>. Es una estimación, no una oferta.</p>
+  </section>
+
   <section class="ancho" id="hipoteca">
     <h2 id="hipoteca-titulo">La hipoteca</h2>
     <div class="dos">
@@ -1081,27 +1121,75 @@
         <label>Ahorros para la entrada<span class="euro"><input id="aporte" inputmode="decimal" value=""><i>€</i></span></label>
         <label>Años<input id="plazo" type="number" min="5" max="40" value="30" inputmode="numeric"></label>
         <label>Tipo<select id="clase"><option value="variable">Variable: euríbor más diferencial</option><option value="fija">Fija</option></select></label>
-        <label><span id="interes-rotulo"></span><span class="euro"><input id="interes" inputmode="decimal" value="0,6"><i>%</i></span></label>
+        <label><span data-rotulo></span><span class="euro"><input id="interes" inputmode="decimal" value="" maxlength="5"><i>%</i></span></label>
       </form>
       <div>
         <p class="fuerte" id="hipoteca-texto"></p>
         <dl class="datos" id="hipoteca-datos"></dl>
       </div>
     </div>
-    <figure><figcaption>Euríbor a un año, media de cada mes</figcaption><svg id="euribor" class="grafica" role="img"></svg></figure>
+    <div id="hi-datos">
+      <h3 class="aparte">Lo que irías debiendo</h3>
+      <svg id="hi-grafica" class="grafica alta" role="img"></svg>
+      <details class="bloque"><summary><h3>Año a año</h3></summary>
+        <div class="tabla" id="hi-anual" tabindex="0" role="region" aria-label="Lo que pagas cada año"></div>
+      </details>
+    </div>
+    <figure class="aparte"><figcaption>Euríbor a un año, media de cada mes</figcaption><svg id="euribor" class="grafica" role="img"></svg></figure>
     <p id="revision"></p>
     <p class="nota">Es una estimación, no una oferta. Las condiciones reales las pone cada banco y pueden incluir comisiones, seguros y otros gastos.</p>
+  </section>
+
+  <section class="ancho" id="fija-variable">
+    <h2 id="oh-titulo">¿Fija, variable o mixta?</h2>
+    <p id="oh-texto" aria-live="polite"></p>
+    <div class="campos corta">
+      <label>Precio de la casa<span class="euro"><input data-copia="precio" inputmode="decimal" maxlength="11"><i>€</i></span></label>
+      <label>Ahorros para la entrada<span class="euro"><input data-copia="aporte" inputmode="decimal" maxlength="11"><i>€</i></span></label>
+      <label>Años<input data-copia="plazo" type="number" min="5" max="40" inputmode="numeric"></label>
+    </div>
+    <div class="ofertas-banco">
+      <fieldset><legend>Oferta fija</legend>
+        <label>Interés<span class="euro"><input id="oh-f" inputmode="decimal" value="" maxlength="5"><i>%</i></span></label>
+        <label>Seguros y productos, al año<span class="euro"><input id="oh-f-seguros" inputmode="decimal" value="" maxlength="11"><i>€</i></span></label>
+      </fieldset>
+      <fieldset><legend>Oferta variable</legend>
+        <label>Diferencial sobre el euríbor<span class="euro"><input id="oh-v" inputmode="decimal" value="" maxlength="5"><i>%</i></span></label>
+        <label>Seguros y productos, al año<span class="euro"><input id="oh-v-seguros" inputmode="decimal" value="" maxlength="11"><i>€</i></span></label>
+      </fieldset>
+      <fieldset><legend>Oferta mixta</legend>
+        <label>Interés de los primeros años<span class="euro"><input id="oh-m" inputmode="decimal" value="" maxlength="5"><i>%</i></span></label>
+        <label>Cuántos años es fija<input id="oh-m-anios" inputmode="numeric" value="" maxlength="2"></label>
+        <label>Diferencial después<span class="euro"><input id="oh-m-dif" inputmode="decimal" value="" maxlength="5"><i>%</i></span></label>
+        <label>Seguros y productos, al año<span class="euro"><input id="oh-m-seguros" inputmode="decimal" value="" maxlength="11"><i>€</i></span></label>
+      </fieldset>
+    </div>
+    <p class="nota" id="oh-medias"></p>
+    <div id="oh-datos">
+      <label class="mando" for="m-oh-euribor"><span>El euríbor se quedaría en el <b id="oh-euribor-valor"></b></span><input id="m-oh-euribor" type="range" min="-0.5" max="7" step="0.25" value="3"></label>
+      <p class="fuerte" id="oh-corte"></p>
+      <div class="tabla" id="oh-tabla" tabindex="0" role="region" aria-label="Comparación de las ofertas"></div>
+      <h3 class="aparte">La cuota, año a año</h3>
+      <svg id="oh-grafica" class="grafica alta" role="img"></svg>
+      <ul class="leyenda corta" id="oh-leyenda"></ul>
+      <div id="oh-prueba">
+        <h3 class="aparte">Si el euríbor sube o baja</h3>
+        <p>La cuota al mes cuando ya toca pagar con el euríbor.</p>
+        <div class="tabla" id="oh-casos" tabindex="0" role="region" aria-label="Cuota según el euríbor"></div>
+      </div>
+      <p class="nota" id="oh-nota">La variable paga el primer año con el euríbor de ahora y, desde el segundo, con el que elijas en el mando. Nadie sabe cuánto valdrá: prueba varios. En «Seguros y productos» pon lo que cuesta al año lo que te exigen para darte ese interés. No cuenta la tasación ni la comisión de apertura. Es una estimación, no una oferta ni una recomendación.</p>
+    </div>
   </section>
 
   <section class="ancho" id="gastos-compra">
     <h2 id="compra-titulo">Lo que cuesta comprar</h2>
     <p id="compra-texto" aria-live="polite"></p>
     <div class="campos corta">
+      <label>Precio de la casa<span class="euro"><input data-copia="precio" inputmode="decimal" maxlength="11"><i>€</i></span></label>
       <label>Dónde está la casa<select id="gc-comunidad"></select></label>
       <label>La casa es<select id="gc-clase"><option value="usada">De segunda mano</option><option value="nueva">Nueva</option></select></label>
       <label><span id="gc-tipo-rotulo">Impuesto de transmisiones</span><span class="euro"><input id="gc-tipo" inputmode="decimal" value="" maxlength="5"><i>%</i></span></label>
     </div>
-    <p class="nota">El precio y la entrada son los que pongas en <a href="#hipoteca">Hipoteca</a>.</p>
     <p class="aviso" id="gc-aviso" hidden>En Ceuta y Melilla la casa nueva paga otro impuesto, el IPSI, que no está en este cálculo. Ves el de segunda mano.</p>
     <div id="gc-datos">
       <div class="dos aparte">
@@ -1117,6 +1205,8 @@
     <p id="comprar-texto" aria-live="polite"></p>
     <label class="mando" for="co-anios"><span>Te quedarías <b id="co-anios-valor"></b></span><input id="co-anios" type="range" min="1" max="40" value="10"></label>
     <div class="campos corta">
+      <label>Precio de la casa<span class="euro"><input data-copia="precio" inputmode="decimal" maxlength="11"><i>€</i></span></label>
+      <label>Ahorros para la entrada<span class="euro"><input data-copia="aporte" inputmode="decimal" maxlength="11"><i>€</i></span></label>
       <label>Alquiler de una casa parecida, al mes<span class="euro"><input id="co-alquiler" inputmode="decimal" value="" maxlength="9"><i>€</i></span></label>
       <label>El precio de la casa sube al año<span class="euro"><input id="co-casa" inputmode="decimal" value="2" maxlength="5"><i>%</i></span></label>
       <label>El alquiler sube al año<span class="euro"><input id="co-sube" inputmode="decimal" value="2" maxlength="5"><i>%</i></span></label>
@@ -1151,6 +1241,50 @@
       <ul class="leyenda corta" id="ad-leyenda"><li><i style="background:#7d979f"></i>Sin adelantar</li><li><i style="background:#2f6f9f"></i>Menos cuota</li><li><i style="background:#f47b20"></i>Menos años</li></ul>
       <ul class="reglas" id="ad-claves"></ul>
       <p class="nota" id="ad-nota">Empieza con los datos de <a href="#hipoteca">Hipoteca</a>: pon los de la tuya. La comisión está en tu contrato. En las hipotecas firmadas desde junio de 2019, la ley pone un tope: en las variables, un 0,25&nbsp;% los tres primeros años o un 0,15&nbsp;% los cinco primeros, y después nada. En las fijas, un 2&nbsp;% los diez primeros años y un 1,5&nbsp;% después. Supone que el interés no cambia.</p>
+    </div>
+  </section>
+
+  <section class="ancho" id="prestamo">
+    <h2 id="pr-titulo">Préstamo personal</h2>
+    <p id="pr-texto" aria-live="polite"></p>
+    <div class="campos corta">
+      <label>Cuánto pides<span class="euro"><input id="pr-importe" inputmode="decimal" value="" maxlength="11"><i>€</i></span></label>
+      <label>Meses para devolverlo<input id="pr-meses" inputmode="numeric" value="" maxlength="3"></label>
+      <label>Interés (TIN)<span class="euro"><input id="pr-interes" inputmode="decimal" value="" maxlength="5"><i>%</i></span></label>
+      <label>Comisión de apertura<span class="euro"><input id="pr-apertura" inputmode="decimal" value="" maxlength="5"><i>%</i></span></label>
+      <label>Seguro al mes<span class="euro"><input id="pr-seguro" inputmode="decimal" value="" maxlength="11"><i>€</i></span></label>
+    </div>
+    <p class="nota" id="pr-medias">Como referencia, los préstamos al consumo nuevos de octubre de 2026 salieron de media al 7,54&nbsp;% TAE, según el Banco de España.</p>
+    <p class="aviso" id="pr-aviso" hidden>Es un préstamo muy caro. Desde el 25 de febrero de 2027, el tope general de la TAE en los préstamos al consumo es el 22&nbsp;%.</p>
+    <div id="pr-datos">
+      <div class="dos aparte">
+        <div><h3>Lo que pagas</h3><ul class="lista partida" id="pr-partes"></ul></div>
+        <div><h3>Lo que te queda por devolver</h3><svg id="pr-grafica" class="grafica alta" role="img"></svg></div>
+      </div>
+      <h3 class="aparte">Más o menos meses</h3>
+      <div class="tabla" id="pr-plazos" tabindex="0" role="region" aria-label="Cuota y coste según los meses"></div>
+      <details class="bloque"><summary><h3>Compararlo con otra oferta</h3></summary>
+        <div class="campos corta">
+          <label>Interés (TIN)<span class="euro"><input id="pr-b-interes" inputmode="decimal" value="" maxlength="5"><i>%</i></span></label>
+          <label>Comisión de apertura<span class="euro"><input id="pr-b-apertura" inputmode="decimal" value="" maxlength="5"><i>%</i></span></label>
+          <label>Seguro al mes<span class="euro"><input id="pr-b-seguro" inputmode="decimal" value="" maxlength="11"><i>€</i></span></label>
+        </div>
+        <p id="pr-b-texto" aria-live="polite"></p>
+        <div class="tabla" id="pr-comparar" tabindex="0" role="region" aria-label="Comparación de los dos préstamos"></div>
+      </details>
+      <details class="bloque"><summary><h3>Si lo pagas antes</h3></summary>
+        <div class="campos corta">
+          <label>Quieres adelantar<span class="euro"><input id="pr-extra" inputmode="decimal" value="" maxlength="11"><i>€</i></span></label>
+          <label>Cuotas que llevarías pagadas<input id="pr-cuando" inputmode="numeric" value="" maxlength="3"></label>
+        </div>
+        <p id="pr-extra-texto" aria-live="polite"></p>
+        <ul class="lista partida" id="pr-adelanta"></ul>
+        <p class="nota">Cuenta la comisión más alta que permite la ley: el 1&nbsp;% de lo que adelantas, o el 0,5&nbsp;% si te queda un año o menos. Puede que tu contrato no cobre nada.</p>
+      </details>
+      <details class="bloque"><summary><h3>Año a año</h3></summary>
+        <div class="tabla" id="pr-anual" tabindex="0" role="region" aria-label="Lo que pagas cada año"></div>
+      </details>
+      <p class="nota" id="pr-nota">La TAE cuenta el interés, la comisión y el seguro que pongas: es la cifra para comparar ofertas. Puedes echarte atrás en los 14 días siguientes a firmar. Es una estimación, no una oferta.</p>
     </div>
   </section>
 

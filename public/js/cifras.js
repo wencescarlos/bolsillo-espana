@@ -13,7 +13,10 @@ export function duda(valor, mes) {
   return valor > 250000 ? "Parece mucho para un año. ¿Sobra un cero?" : valor < 4000 ? "Parece poco para un año. ¿Es lo que cobras al mes, o falta un cero?" : "";
 }
 
+export const conMiles = (texto) => (/^[\d.]+,\d{3}$/.test(texto) ? texto.replace(",", "") : texto);
+
 export function vigilarCifras() {
+  const conPunto = new WeakSet();
   const suya = (el) => el.matches?.('input[inputmode="decimal"]');
   document.addEventListener(
     "input",
@@ -21,7 +24,9 @@ export function vigilarCifras() {
       const el = e.target;
       if (!suya(el) || !e.inputType || e.isComposing || e.inputType === "insertFromPaste") return;
       const punto = e.data === "." && el.selectionStart === el.value.length;
-      const nuevo = conPuntos(el.value, punto ? "." : "");
+      if (punto && el.nextElementSibling?.textContent !== "%") conPunto.add(el);
+      const nuevo = conPuntos(conPunto.has(el) && !punto ? conMiles(el.value) : el.value, punto ? "." : "");
+      if (!nuevo.includes(",")) conPunto.delete(el);
       if (nuevo === el.value) return;
       const detras = el.value.slice(el.selectionStart).replace(/\./g, "").length;
       el.value = nuevo;

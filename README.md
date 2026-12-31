@@ -41,10 +41,13 @@ Es una web estática, sin compilación. Lo que escribe cada persona no sale de s
 | `public/js/ofertas.js` | Comparador de dos trabajos |
 | `public/js/compra.js` | Impuestos y gastos de comprar en cada comunidad |
 | `public/js/adelantar.js` | Adelantar hipoteca: menos años o menos cuota |
+| `public/js/necesitas.js` | Ahorros que hacen falta para comprar y precio máximo según ahorros e ingresos |
+| `public/js/ofertas-hipoteca.js` | Comparación de hipoteca fija, variable y mixta con distintos euríbor |
+| `public/js/prestamo.js` | Préstamo personal: cuota, TAE, comparación y pago anticipado |
 | `public/js/comprar.js` | Comprar o alquilar una casa |
 | `public/js/privado.js` | Plan de pensiones privado: límites, IRPF y comparación con un fondo |
 | `public/js/simulador.js` | Simulador a futuro, con planes y escenarios |
-| `public/js/hipoteca.js` | Cuota, intereses y capital pendiente |
+| `public/js/hipoteca.js` | Cuota, intereses, TAE, cuadro anual y capital pendiente |
 | `public/js/mapa.js`, `public/js/territorio.js` | Contornos y datos de las 50 provincias, Ceuta y Melilla |
 | `public/js/pais.js` | Indicadores de España y comparación con la Unión Europea |
 | `public/js/graficas.js`, `public/js/app.js` | Gráficas y funcionamiento de la página |
@@ -71,6 +74,7 @@ Es una web estática, sin compilación. Lo que escribe cada persona no sale de s
 | Renta por municipio y distrito | INE, Atlas de distribución de renta de los hogares |
 | España y la Unión Europea, y gasto público por funciones | Eurostat |
 | Euríbor a un año | Banco de España, serie D_1NBAF472 |
+| Interés de las hipotecas nuevas | INE, series HPT64406, HPT64407 y HPT64408 |
 | Luz por horas (PVPC) | Red Eléctrica |
 | Bombona de butano | BOE |
 | Gasolina y gasóleo | Ministerio para la Transición Ecológica |
@@ -92,6 +96,8 @@ También cambian cada año las escalas y los mínimos autonómicos, en `public/j
 Las cuantías de las pensiones están en `CUANTIAS`, dentro de `public/js/pension.js`. Cambian cada enero. En ese archivo están también los recortes por adelantar la jubilación.
 
 La indemnización por despido está en `indemnizacion`, dentro de `public/js/pagas.js`. El Gobierno ha anunciado una reforma: si se aprueba, hay que revisarla.
+
+La TAE media de los préstamos al consumo está escrita en el apartado `prestamo` de `public/index.html`, con su mes. También el tope del 22 %, que cambiará cuando se apruebe el reglamento del Real Decreto-ley 44/2026.
 
 El cálculo no cubre los regímenes forales de Navarra y el País Vasco.
 

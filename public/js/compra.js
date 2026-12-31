@@ -93,7 +93,7 @@ export function crearCompra({ $, numero, hipoteca, comunidad, comunidades }) {
     $("gc-datos").hidden = !listo;
     if (!listo) {
       $("compra-titulo").textContent = "Lo que cuesta comprar";
-      $("compra-texto").textContent = "Escribe el precio de la casa en el apartado de la hipoteca.";
+      $("compra-texto").textContent = "Escribe el precio de la casa.";
       return;
     }
     $("gc-tipo-rotulo").textContent = G.nueva ? "Actos jurídicos documentados" : "Impuesto de transmisiones";
@@ -112,6 +112,11 @@ export function crearCompra({ $, numero, hipoteca, comunidad, comunidades }) {
   return {
     pintar,
     parte: () => datos().G.parte,
+    para: (precio, prestamo) => {
+      const { c, nueva, tipo } = datos();
+      return gastosCompra({ precio, comunidad: c, nueva, tipo, prestamo });
+    },
+    calculados: () => [...(mia ? [] : ["gc-comunidad"]), ...(tipoMio ? [] : ["gc-tipo"])],
     recuperar: (s) => {
       mia = !!s["gc-comunidad"];
       tipoMio = false;

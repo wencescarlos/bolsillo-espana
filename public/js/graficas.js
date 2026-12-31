@@ -66,7 +66,7 @@ export function horas(svg, valores, ahora, formato) {
       : "");
 }
 
-export function evolucion(svg, { series, elegido, titulo, detalle, fin: rotulo }) {
+export function evolucion(svg, { series, elegido, titulo, detalle, inicio = "Hoy", fin: rotulo }) {
   const W = svg.clientWidth;
   const H = svg.clientHeight;
   if (!W) return;
@@ -78,7 +78,7 @@ export function evolucion(svg, { series, elegido, titulo, detalle, fin: rotulo }
   const Y = (v) => H - 28 - ((v - min) / (max - min)) * (H - 86);
   const linea = (l) => l.map((v, t) => `${t ? "L" : "M"}${X(t).toFixed(1)} ${Y(v).toFixed(1)}`).join("");
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-  pon(svg, `<path d="M5 ${Y(0)}H${W - 5}" stroke="#cfdad8" stroke-width="1.5"/>${series.map((s) => `<path d="${linea(s.valores)}" fill="none" stroke="${s.color}" stroke-width="3.5" stroke-linejoin="round"/>`).join("")}<text x="5" y="${H - 7}">Hoy</text><text x="${W - 5}" y="${H - 7}" text-anchor="end">${rotulo}</text><g></g>`);
+  pon(svg, `<path d="M5 ${Y(0)}H${W - 5}" stroke="#cfdad8" stroke-width="1.5"/>${series.map((s) => `<path d="${linea(s.valores)}" fill="none" stroke="${s.color}" stroke-width="3.5" stroke-linejoin="round"/>`).join("")}<text x="5" y="${H - 7}">${inicio}</text><text x="${W - 5}" y="${H - 7}" text-anchor="end">${rotulo}</text><g></g>`);
   const g = svg.querySelector("g");
   const marca = (t) => {
     const x = X(t);

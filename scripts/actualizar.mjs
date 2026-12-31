@@ -346,6 +346,19 @@ async function euribor() {
   return { descripcion: s.descripcionCorta, mensual: datos };
 }
 
+async function hipotecas() {
+  const salida = {};
+  for (const [clave, cod, nombre] of [["total", "HPT64408", "Total"], ["fija", "HPT64407", "Fijo"], ["variable", "HPT64406", "Variable"]]) {
+    const s = await pedir(`${INE}DATOS_SERIE/${cod}?nult=3&tip=A`);
+    exigir(partes(s.Nombre)[0] === "Viviendas" && partes(s.Nombre).includes(nombre), `Hipotecas: la serie ${cod} es ${s.Nombre}`);
+    const [cuando, valor] = puntos(s).at(-1) ?? [];
+    exigir(valor > 0 && valor < 15, `Hipotecas: ${clave} fuera de rango`);
+    salida.mes = cuando;
+    salida[clave] = valor;
+  }
+  return salida;
+}
+
 const fechaMadrid = (d) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid" }).format(d);
 
 async function luz() {
@@ -680,7 +693,7 @@ async function gasto() {
 await mkdir(CARPETA, { recursive: true });
 const estado = await leer("estado.json", {});
 let fallos = 0;
-for (const [nombre, fuente] of Object.entries({ ipc, vivienda, euribor, luz, carburantes, butano, provincias, pais, europa, gasto, hogares, salarios, vida, alquiler, futuro })) {
+for (const [nombre, fuente] of Object.entries({ ipc, vivienda, euribor, luz, carburantes, butano, provincias, pais, europa, gasto, hogares, salarios, vida, alquiler, futuro, hipotecas })) {
   try {
     await guardar(`${nombre}.json`, await fuente());
     estado[nombre] = { leido: fechaMadrid(HOY) };
@@ -692,4 +705,4 @@ for (const [nombre, fuente] of Object.entries({ ipc, vivienda, euribor, luz, car
   }
 }
 await guardar("estado.json", estado);
-if (fallos === 15) process.exit(1);
+if (fallos === 16) process.exit(1);

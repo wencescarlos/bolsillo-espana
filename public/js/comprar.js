@@ -52,7 +52,7 @@ export function crearComprar({ $, numero, hipoteca, gastos }) {
     $("co-datos").hidden = !listo;
     if (!listo) {
       $("comprar-titulo").textContent = "¿Comprar o alquilar?";
-      $("comprar-texto").textContent = H.precio > 0 && H.tipo != null ? "Escribe lo que pagarías de alquiler por una casa parecida." : H.precio > 0 ? "El euríbor no está disponible ahora. Prueba con una hipoteca fija." : "Escribe el precio de la casa en el apartado de la hipoteca.";
+      $("comprar-texto").textContent = H.precio > 0 && H.tipo != null ? "Escribe lo que pagarías de alquiler por una casa parecida." : H.precio > 0 && H.sinInteres ? "Escribe el interés de la hipoteca en su apartado." : H.precio > 0 ? "El euríbor no está disponible ahora. Prueba con una hipoteca fija." : "Escribe el precio de la casa.";
       return;
     }
     const R = comparar({ precio: H.precio, entrada: H.entrada, interes: H.tipo, plazo: H.anios, alquiler, compra: gastos(), mantener: n("co-mantener", 10), casaSube: n("co-casa", 15), alquilerSube: n("co-sube", 15), gana: n("co-gana", 15) });

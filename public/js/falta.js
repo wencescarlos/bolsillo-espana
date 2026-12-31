@@ -25,6 +25,7 @@ export const PIDE = {
   ahorro: ["sueldo"],
   gastos: ["gastos"],
   "gastos-compra": ["lugar"],
+  necesitas: ["lugar"],
   simulador: ["sueldo", "lugar", "familia", "cotizados", "gastos", "ahorro"],
   pension: ["sueldo", "lugar", "familia", "cotizados"],
   "plan-pensiones": ["sueldo", "lugar", "familia", "cotizados"],

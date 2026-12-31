@@ -30,8 +30,11 @@ import { animarEntradas, contar, pon } from "./animar.js";
 import { GASTOS, GRUPOS, orientativos } from "./gastos.js";
 import { crearAhorro } from "./ahorro.js";
 import { crearSociedad } from "./sociedad.js";
-import { resumen, capitalMaximo, cuota, pendiente } from "./hipoteca.js";
-import { lineas, horas } from "./graficas.js";
+import { resumen, capitalMaximo, cuota, pendiente, plan, tablaAnual } from "./hipoteca.js";
+import { crearPrestamo } from "./prestamo.js";
+import { crearOfertasHipoteca } from "./ofertas-hipoteca.js";
+import { crearNecesitas } from "./necesitas.js";
+import { evolucion, lineas, horas } from "./graficas.js";
 import { COMUNIDAD, PROVINCIAS, crearTerritorio } from "./territorio.js";
 import { crearPais } from "./pais.js";
 
@@ -344,15 +347,16 @@ function pintarHipoteca() {
   const variable = $("clase").value === "variable";
   const E = D.euribor?.mensual;
   const eu = E?.at(-1)[1] ?? 0;
+  const sinInteres = !$("interes").value.trim();
   const falta = variable && !E;
   $("hipoteca-datos").hidden = falta;
-  $("interes-rotulo").textContent = variable ? "Diferencial" : "Interés";
+  for (const x of document.querySelectorAll("[data-rotulo]")) x.textContent = variable ? "Diferencial sobre el euríbor" : "Interés";
   const propio = entre("interes", 25);
   const tipo = variable ? eu + propio : propio;
   const precio = entre("precio", 2e7);
   const entrada = entre("aporte", 2e7);
   const capital = Math.max(0, precio - entrada);
-  const anios = Math.max(1, Math.min(40, +$("plazo").value || 30));
+  const anios = Math.max(1, Math.min(40, Math.round(+$("plazo").value) || 30));
   const r = resumen(capital, tipo, anios);
   const parte = N.mes ? (r.cuota / N.mes) * 100 : 0;
   $("hipoteca-titulo").textContent = r.cuota ? `Pagarías ${eur(r.cuota)} al mes` : "La hipoteca";
@@ -372,13 +376,26 @@ function pintarHipoteca() {
     ["Con tu sueldo, préstamo al 35 %", eur(capitalMaximo(N.mes * 0.35, tipo, anios))],
     ["Entrada del 20 % y gastos", eur(precio * (0.2 + compra.parte() / 100))],
   ];
+  $("hi-datos").hidden = !(precio && capital) || falta || sinInteres;
+  if (!$("hi-datos").hidden) {
+    const P = plan({ capital, meses: anios * 12, tipo: () => tipo });
+    const medio = Math.max(1, Math.round(anios / 2));
+    evolucion($("hi-grafica"), { series: [{ color: "#f47b20", valores: P.debe }], elegido: medio, fin: `${anios} ${anios === 1 ? "año" : "años"}`, titulo: (t) => (t ? `Dentro de ${t} ${t === 1 ? "año" : "años"}` : "Hoy"), detalle: (t) => `Deberías ${eur(P.debe[t])}` });
+    $("hi-grafica").setAttribute("aria-label", `Lo que debes cada año. Dentro de ${medio} años, ${eur(P.debe[medio])}.`);
+    $("hi-anual").innerHTML = tablaAnual(P, eur);
+  }
+  if (precio && capital && sinInteres) {
+    $("hipoteca-datos").hidden = true;
+    $("hipoteca-titulo").textContent = "La hipoteca";
+    $("hipoteca-texto").textContent = variable ? "Escribe el diferencial: lo que el banco suma al euríbor." : "Escribe el interés que te ofrece el banco.";
+  }
   if (!precio) {
     $("hipoteca-datos").hidden = true;
     $("hipoteca-titulo").textContent = "La hipoteca";
     $("hipoteca-texto").textContent = "Escribe el precio de la casa y lo que pondrías de entrada.";
   }
   $("hipoteca-datos").innerHTML = datos.map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join("");
-  if (falta) {
+  if (falta && precio && capital) {
     $("hipoteca-titulo").textContent = "La hipoteca";
     $("hipoteca-texto").textContent = cargado ? "El euríbor no está disponible ahora. Prueba con un interés fijo." : "Buscando el último euríbor…";
   }
@@ -386,7 +403,7 @@ function pintarHipoteca() {
   $("euribor").setAttribute("aria-label", `Euríbor a un año: ${n2.format(eu)} % en ${mesLargo(E.at(-1)[0])}`);
   lineas($("euribor"), { puntos: E.filter(([m]) => m >= "2008-01"), formato: (v) => `${n2.format(v)} %`, color: "#2f6f9f", cero: true });
   const [m0, antes] = E.at(-13) ?? [];
-  if (variable && capital && m0 && anios > 1) {
+  if (variable && capital && !sinInteres && m0 && anios > 1) {
     const c0 = cuota(capital, antes + propio, anios * 12);
     const c1 = cuota(pendiente(capital, antes + propio, anios * 12, 12), eu + propio, anios * 12 - 12);
     const d = c1 - c0;
@@ -408,6 +425,7 @@ function pintarFuentes() {
     ["futuro", "Proyección de la población", "INE", "https://www.ine.es/dyngs/INEbase/listaoperaciones.htm", D.futuro && `de ${D.futuro.serie[0][0]} a ${D.futuro.serie.at(-1)[0]}`],
     ["gasto", "Gasto público por funciones", "Eurostat", "https://ec.europa.eu/eurostat/databrowser/view/gov_10a_exp/default/table", D.gasto && `año ${D.gasto.anio}`],
     ["euribor", "Euríbor a un año", "Banco de España", "https://www.bde.es/webbe/es/estadisticas/", D.euribor && mesLargo(D.euribor.mensual.at(-1)[0])],
+    ["hipotecas", "Interés de las hipotecas nuevas", "INE", "https://www.ine.es/dyngs/INEbase/es/operacion.htm?c=Estadistica_C&cid=1254736170236&menu=ultiDatos&idp=1254735576757", D.hipotecas && mesLargo(D.hipotecas.mes)],
     ["luz", "Precio de la luz (PVPC)", "Red Eléctrica", "https://www.ree.es/es/datos/apidatos", D.luz && diaLargo(D.luz.dia)],
     ["butano", "Bombona de butano", "BOE", D.butano ? `https://www.boe.es/buscar/doc.php?id=${D.butano.precios.at(-1).boe}` : "https://www.boe.es", D.butano && diaLargo(D.butano.precios.at(-1).publicado)],
     ["carburantes", "Precio de las gasolineras", "Ministerio para la Transición Ecológica", "https://geoportalgasolineras.es/", D.carburantes && diaLargo(D.carburantes.dia)],
@@ -426,7 +444,7 @@ const pintarTerritorio = crearTerritorio({
   credito: () => {
     const v = $("clase").value === "variable";
     const eu = D.euribor?.mensual.at(-1)[1];
-    return { tipo: entre("interes", 25) + (v ? (eu ?? 2.5) : 0), anios: Math.max(5, Math.min(40, +$("plazo").value || 30)) };
+    return { tipo: $("interes").value.trim() ? entre("interes", 25) + (v ? (eu ?? 2.5) : 0) : D.hipotecas?.total ?? 3, anios: Math.max(5, Math.min(40, +$("plazo").value || 30)) };
   },
 });
 const pintarPais = crearPais({ $, D });
@@ -536,12 +554,38 @@ const ofertas = crearOfertas({
 });
 const hipoteca = () => {
   const E = D.euribor?.mensual;
-  const propio = entre("interes", 25);
-  return { precio: entre("precio", 2e7), entrada: entre("aporte", 2e7), anios: Math.max(1, Math.min(40, +$("plazo").value || 30)), tipo: $("clase").value === "fija" ? propio : E ? E.at(-1)[1] + propio : null };
+  const propio = $("interes").value.trim() ? entre("interes", 25) : null;
+  const variable = $("clase").value === "variable";
+  return { precio: entre("precio", 2e7), entrada: entre("aporte", 2e7), anios: Math.max(1, Math.min(40, Math.round(+$("plazo").value) || 30)), sinInteres: propio == null, tipo: propio == null ? null : !variable ? propio : E ? E.at(-1)[1] + propio : null };
 };
 const compra = crearCompra({ $, numero, hipoteca, comunidad: () => $("comunidad").value, comunidades: COMUNIDADES });
 const comprar = crearComprar({ $, numero, hipoteca, gastos: compra.parte });
 const adelanto = crearAdelantar({ $, numero, hipoteca });
+const ahorradoYa = () => ($("ahorrado").value.trim() ? Math.max(0, numero($("ahorrado").value)) : null);
+const necesitas = crearNecesitas({
+  $,
+  numero,
+  hipoteca,
+  compra,
+  ahorrado: ahorradoYa,
+  sueldo: () => N?.mes ?? 0,
+  sobra: () => (N?.mes > 0 && mios.size ? N.mes + otros() - total(gastos()) : 0),
+});
+const ofertasHipoteca = crearOfertasHipoteca({ $, numero, hipoteca, euribor: () => D.euribor?.mensual.at(-1)[1] ?? null, medias: () => D.hipotecas, neto: () => N?.mes ?? 0, mes: mesLargo });
+const prestamo = crearPrestamo({ $, numero, neto: () => N?.mes ?? 0 });
+const copias = [...document.querySelectorAll("[data-copia]")];
+for (const x of copias) {
+  const real = $(x.dataset.copia);
+  if (x.tagName === "SELECT") x.innerHTML = real.innerHTML;
+  x.addEventListener("input", (e) => {
+    e.stopPropagation();
+    real.value = x.value;
+    real.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
+const copiar = () => {
+  for (const x of copias) if (x !== document.activeElement || x.tagName === "SELECT") x.value = $(x.dataset.copia).value;
+};
 
 const sociedad = crearSociedad({
   sabeLugar: () => datos.hecho("lugar"),
@@ -573,7 +617,7 @@ const panel = crearPanel({
   comunidad: () => $("comunidad").value,
   nombres: COMUNIDADES,
   tipoCasa: () => casa,
-  ahorrado: () => ($("ahorrado").value.trim() ? Math.max(0, numero($("ahorrado").value)) : null),
+  ahorrado: ahorradoYa,
   tiene,
   sinPoner,
   credito: hipoteca,
@@ -586,7 +630,8 @@ crearBuscar({ $ });
 
 function foto() {
   const campos = Object.fromEntries([...document.querySelectorAll("input[id]:not([type=checkbox]):not([type=file]):not([id^=m-]),select[id]:not([id^=m-])")].map((x) => [x.id, x.value]));
-  return { version: 2, campos, radios: Object.fromEntries(["modo", "pagas", "anio"].map((n) => [n, radio(n)])), casa, proporcion, antesMio, personasMias, mios: [...mios], nominaMia: pagasExtra.mia(), visto: ACTUAL, proximo: proximo.estado(), datos: datos.estado() };
+  for (const id of [...adelanto.calculados(), ...compra.calculados()]) delete campos[id];
+  return { version: 3, campos, radios: Object.fromEntries(["modo", "pagas", "anio"].map((n) => [n, radio(n)])), casa, proporcion, antesMio, personasMias, mios: [...mios], nominaMia: pagasExtra.mia(), visto: ACTUAL, proximo: proximo.estado(), datos: datos.estado() };
 }
 
 function guardar() {
@@ -657,6 +702,10 @@ function todo() {
   compra.pintar();
   comprar.pintar();
   adelanto.pintar();
+  necesitas.pintar();
+  ofertasHipoteca.pintar();
+  prestamo.pintar();
+  copiar();
   ofertas.pintar();
   sociedad.pintar();
   pintarTerritorio();
@@ -710,7 +759,7 @@ document.addEventListener("input", (e) => {
     mios.delete("casa");
   }
   if (e.target.id?.startsWith("g-")) mios[e.target.value.trim() ? "add" : "delete"](e.target.id.slice(2));
-  if (e.target.id === "clase") $("interes").value = e.target.value === "variable" ? "0,6" : "3";
+  if (e.target.id === "clase") $("interes").value = "";
   if (e.target.id === "sueldo-antes") antesMio = e.target.value.trim() !== "";
   if (e.target.id === "personas") personasMias = true;
   if (["hijos", "situacion", "pareja"].includes(e.target.id) && !personasMias) $("personas").value = Math.min(5, 1 + +$("hijos").value + ($("situacion").value === "2" || ["casado", "hecho"].includes($("pareja").value) ? 1 : 0));
@@ -759,7 +808,7 @@ addEventListener("resize", () => {
 vistas.empezar();
 document.documentElement.dataset.listo = "si";
 await Promise.all(
-  ["ipc", "vivienda", "euribor", "luz", "butano", "carburantes", "provincias", "pais", "europa", "gasto", "hogares", "salarios", "vida", "alquiler", "futuro", "estado"].map(async (k) => {
+  ["ipc", "vivienda", "euribor", "luz", "butano", "carburantes", "provincias", "pais", "europa", "gasto", "hogares", "salarios", "vida", "alquiler", "futuro", "hipotecas", "estado"].map(async (k) => {
     try {
       const r = await fetch(`datos/${k}.json`);
       if (r.ok) D[k] = await r.json();

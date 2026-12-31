@@ -6,7 +6,7 @@ const N0 = nf(0);
 const N2 = nf(2);
 const e0 = (v) => `${v < -0.5 ? "−" : ""}${N0.format(Math.abs(v))}\u00a0€`;
 const pc = (v) => `${N2.format(v)}\u00a0%`;
-const tiempo = (total) => {
+export const tiempo = (total) => {
   const m = Math.round(total);
   const a = Math.floor(m / 12);
   const r = m % 12;
@@ -40,7 +40,7 @@ export function crearAdelantar({ $, numero, hipoteca }) {
 
   function pintar() {
     const H = hipoteca();
-    const propone = { "ad-debe": N0.format(Math.max(0, H.precio - H.entrada)), "ad-anios": String(H.anios), "ad-interes": H.tipo == null ? "3" : N2.format(H.tipo) };
+    const propone = { "ad-debe": N0.format(Math.max(0, H.precio - H.entrada)), "ad-anios": String(H.anios), "ad-interes": H.tipo == null ? "" : N2.format(H.tipo) };
     for (const [id, v] of Object.entries(propone)) if (H.precio > 0 && !mios.has(id) && document.activeElement !== $(id)) $(id).value = v;
     const debe = n("ad-debe", 1e8);
     const meses = Math.round(Math.max(1, n("ad-anios", 40)) * 12);
@@ -81,5 +81,5 @@ export function crearAdelantar({ $, numero, hipoteca }) {
     $("ad-grafica").setAttribute("aria-label", `Lo que debes cada año. Dentro de ${elegido} años, ${e0(series[0].valores[elegido])} sin adelantar y ${e0(series[2].valores[elegido])} bajando los años.`);
   }
 
-  return { pintar, recuperar: (c) => campos.forEach((id) => c[id] && mios.add(id)) };
+  return { pintar, calculados: () => campos.filter((id) => !mios.has(id)), recuperar: (c) => campos.forEach((id) => c[id] && mios.add(id)) };
 }
