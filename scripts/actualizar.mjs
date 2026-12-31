@@ -81,11 +81,14 @@ const DETALLE = {
   cafe: "Café y sucedáneos de café",
 };
 
+const sinAvance = (s) => ({ ...s, Data: (s.Data ?? []).filter((d) => d.T3_TipoDato !== "Avance") });
+const tablaIPC = async (tabla) => (await tablaINE(`${INE}DATOS_TABLA/${tabla}?nult=2&tip=A`)).map(sinAvance);
+
 async function ipc() {
   const [grupos, subclases, comunidades] = await Promise.all([
-    pedir(`${INE}DATOS_TABLA/76125?nult=1&tip=A`),
-    pedir(`${INE}DATOS_TABLA/76128?nult=1&tip=A`),
-    pedir(`${INE}DATOS_TABLA/76136?nult=1&tip=A`),
+    tablaIPC(76125),
+    tablaIPC(76128),
+    tablaIPC(76136),
   ]);
   const buscar = (tabla, nombre, dato) => {
     const s = tabla.find((x) => {
@@ -99,7 +102,7 @@ async function ipc() {
       .join(" | ")}`);
     return s.COD;
   };
-  const serie = async (cod, desde) => puntos(await pedir(`${INE}DATOS_SERIE/${cod}?date=${desde}:&tip=A`));
+  const serie = async (cod, desde) => puntos(sinAvance(await pedir(`${INE}DATOS_SERIE/${cod}?date=${desde}:&tip=A`)));
   const partidas = {};
   for (const [tabla, lista] of [[grupos, PARTIDAS], [subclases, DETALLE]])
     for (const [clave, nombre] of Object.entries(lista))
@@ -110,16 +113,18 @@ async function ipc() {
       };
   const ultimo = partidas.general.anual.at(-1);
   exigir(ultimo && Math.abs(ultimo[1]) < 25, "IPC general fuera de rango");
-  const anuales = (tabla) => tabla.filter((x) => partes(x.Nombre).at(-1) === "Variación anual" && x.Data[0]?.Valor != null);
+  const anuales = (tabla) => tabla.filter((x) => partes(x.Nombre).at(-1) === "Variación anual" && x.Data.at(-1)?.Valor != null);
+  const zonas = anuales(comunidades);
+  exigir(anuales(subclases).length > 100 && zonas.length > 100, "IPC: faltan productos o comunidades");
   return {
     mes: ultimo[0],
     partidas,
     subclases: anuales(subclases)
-      .map((x) => [partes(x.Nombre).slice(1, -1).join(". "), x.Data[0].Valor])
+      .map((x) => [partes(x.Nombre).slice(1, -1).join(". "), x.Data.at(-1).Valor])
       .filter(([n]) => n !== "Índice general"),
     comunidades: Object.fromEntries(
-      anuales(comunidades)
-        .map((x) => [partes(x.Nombre), x.Data[0].Valor])
+      zonas
+        .map((x) => [partes(x.Nombre), x.Data.at(-1).Valor])
         .filter(([p]) => p[1] === "Índice general" && p[0] !== "Nacional")
         .map(([p, v]) => [p[0], v]),
     ),
@@ -194,7 +199,7 @@ async function provincias() {
   const epa = await tablaINE(`${INE}DATOS_TABLA/65349?nult=1&tip=A`);
   capas.paro = await porProvincia(epa, ["Tasa de paro de la población", "Ambos sexos"], ultimo);
   capas.actividad = await porProvincia(epa, ["Tasa de actividad", "Ambos sexos"], ultimo);
-  capas.ipc = await porProvincia(76141, ["Índice general", "Variación anual"], ultimo);
+  capas.ipc = await porProvincia(await tablaIPC(76141), ["Índice general", "Variación anual"], ultimo);
   const pc = await tablaINE(`${INE}DATOS_TABLA/82285?nult=1&tip=A`);
   capas.pib = await porProvincia(pc, ["Dato base"], ultimo);
   const pib = await tablaINE(`${INE}DATOS_TABLA/82284?nult=1&tip=A`);
